@@ -56,27 +56,30 @@ More commands:
 
 ```sh
 bca check                   # health gate for CI
-bca view                    # what there is to see: the lenses and stories of the app, in the terminal
+bca view                    # what there is to see: the levels, viewpoints, statuses, and stories of the app
 bca export -o atlas.html   # the view as one offline HTML file to share
 ```
 
 In VS Code, install the **BC Atlas** extension and open an AL project:
 
-![The BC Atlas view: a toolbar and the graph. The overview of an app in three columns (application interfaces, application components, data objects), a codeunit selected with its facts and relations](./docs/generated/images/view.png)
+![The BC Atlas view: the map of an app in three columns (application interfaces, application components, data objects), a codeunit selected with its facts and relations](./docs/generated/images/view.png)
 
-One view: a toolbar and the graph. A **lens** shows a part of the one graph
-BC Atlas reads from the source (overview, system, apps, data, events, health),
-in **2D**, as a **diagram**, or in **3D**; **Check** puts
-the findings on the nodes; a **story** walks through it step by step, as
-documentation, test, and demonstration. [Guide](./docs/vscode.md)
+One page with three areas: **Start** (how the project stands), **Map**, and
+**Setup** (what is read, and what the words mean). On the map three switches
+choose the part of the one graph BC Atlas reads from the source: the
+**level** (how close), the **viewpoint** (which elements and relationships),
+and the **status** (what the colors say); in **2D**, as a **diagram**, or in
+**3D**. **Check** puts the findings on the nodes; a **story** walks through
+it step by step, as documentation, test, and demonstration.
+[Guide](./docs/vscode.md)
 
 ## Features at a glance
 
 | Area | Command | What you get |
 | --- | --- | --- |
-| **Show** | BC Atlas extension | The view in the editor: a toolbar and the graph. Every object, app, namespace, and finding is a node of one graph; a lens shows a part of it as a 2D graph, a diagram, or a 3D graph; stories walk through it; everything exports. The graph follows the source and the editor; findings in the Problems panel; CodeLens above AL objects; the MCP server for agents. [Guide](./docs/vscode.md) |
+| **Show** | BC Atlas extension | The view in the editor: Start, Map, and Setup. Every object, app, and namespace is a node of one graph; level, viewpoint, and status choose a part of it, as a 2D graph, a diagram, or a 3D graph; stories walk through it; everything exports. The graph follows the source and the editor; findings in the Problems panel; CodeLens above AL objects; the MCP server for agents. [Guide](./docs/vscode.md) |
 | | `bca export` | The same view as one offline HTML file to share. |
-| | `bca view` | The view without a window, for the terminal, pipelines, and agents: any lens, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. `bca view --lens data --form diagram -o data.svg`, `bca view --story fix`, `bca view --inside codeunit:50100`. The same code draws the app and writes these files. [Reference](./docs/cli-reference.md#view) |
+| | `bca view` | The view without a window, for the terminal, pipelines, and agents: any level, viewpoint, status, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. `bca view --level objects --viewpoint information --form diagram -o information.svg`, `bca view --story fix`, `bca view --inside codeunit:50100`. The same code draws the app and writes these files. [Reference](./docs/cli-reference.md#view) |
 | | MCP App (`bc_atlas_view`) | The same view inside the conversation, in every client that renders [MCP Apps](./docs/agent-integration.md#the-view-in-the-chat-mcp-app). Released together with the extension. |
 | **Document** | `bca docs` | The one documentation of a repository: how it works, how its apps and namespaces are connected (`architecture.md`), and the system explained from the whole down to each procedure, one page per app, namespace, and object, each with a picture. In sync with the source (`--check`). [Guide](./docs/layers.md), [example](./examples/docs/multi-app/README.md) |
 | | | In the same folder, user guides from AL UI tests (`[SCENARIO]`, `[GIVEN]`, `[WHEN]`, `[THEN]`) as Markdown or HTML, with real captions and translations, a flow diagram per scenario, and a process per use case; `bca docs tag` drafts the tags of tests that have none. [Guide](./docs/al-ui-test-documentation.md), [example](./examples/docs/warehouse-app/guides/index.md) |
@@ -87,25 +90,26 @@ documentation, test, and demonstration. [Guide](./docs/vscode.md)
 Run `bca` for the same overview in your terminal and `bca help <command>` for
 options and examples.
 
-## Lenses
+## The switches of the map
 
-A lens is a part of the one graph. `bca view` lists the lenses a project has;
-one with nothing in it is left out.
+Three switches choose a part of the one graph. `bca view` lists what a
+project has.
 
-| Lens | Answers | Example |
+| Switch | Values | Answers |
 | --- | --- | --- |
-| `overview` | How does it work, from the application interfaces to the data objects? | `bca view --lens overview -o overview.svg` |
-| `system` | What is there, and what does each object do with the others? | `bca view --lens system` |
-| `apps` | Which apps use which, declared or not? | `bca view --lens apps --form diagram -o apps.svg` |
-| `modules` | How do the namespaces depend on each other? | `bca view --lens modules` |
-| `data` | Which code reads and writes which tables? | `bca view --lens data --form diagram -o data.svg` |
-| `calls` | Which objects call which? | `bca view --lens calls` |
-| `events` | Which subscribers react to which publishers? | `bca view --lens events` |
-| `contracts` | Which types implement an interface? | `bca view --lens contracts` |
-| `pages` | How do pages, reports, and their source tables connect? | `bca view --lens pages` |
-| `security` | What do the permission sets permit and include? | `bca view --lens security` |
-| `visibility` | What is public, internal, or local, and what can it be? | `bca view --lens visibility` |
-| `health` | What did the health check find, on what? | `bca view --lens health --check` |
+| `--level` | `landscape`, `apps`, `modules`, `objects`, `procedures` | How close: how it works in three columns, the apps, the namespaces, every object, or one object from the inside (`--inside`). |
+| `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, permission sets. |
+| `--status` | `health`, `guides`, `permissions`, `coupling`, `visibility` | What the colors say: the worst finding, what a user guide reaches, what a permission set permits, how stable a node is, what is public. |
+
+```sh
+bca view --level landscape -o landscape.svg
+bca view --level objects --viewpoint information --form diagram -o information.svg
+bca view --level modules --viewpoint cooperation
+bca view --level objects --status coupling -f md
+```
+
+The lenses of earlier versions are combinations of the switches:
+[the table](./docs/cli-reference.md#from-lenses-to-switches).
 
 `--inside codeunit:50100` opens one object to its procedures and what each
 does; `--focus "table:Sales Header" --depth 2` shows a node and what is near it.
@@ -114,11 +118,11 @@ does; `--focus "table:Sales Header" --depth 2` shows a node and what is near it.
 
 Drawn by `bca view` from the checked-in [warehouse example](./examples/README.md).
 
-![The overview of the warehouse example: application interfaces, application components, and data objects in three columns](./docs/generated/images/overview-lens.png)
+![The landscape of the warehouse example: application interfaces, application components, and data objects in three columns](./docs/generated/images/landscape-view.png)
 
-| Data | Pages |
+| Information structure | Application usage |
 | --- | --- |
-| ![The data lens: the code that reads and writes the table](./docs/generated/images/data-lens.png) | ![The pages lens: a page, its extension, and its source table](./docs/generated/images/pages-lens.png) |
+| ![The information structure viewpoint: the code that reads and writes the table](./docs/generated/images/information-view.png) | ![The application usage viewpoint: a page, its extension, and its source table](./docs/generated/images/usage-view.png) |
 
 ## What BC Atlas understands
 
@@ -141,7 +145,7 @@ Drawn by `bca view` from the checked-in [warehouse example](./examples/README.md
   unresolved references.
 
 Calls are resolved from the source, by name and number of arguments. Colors
-of relations are the same in every lens, and every relation keeps its evidence
+of relations are the same on every level and in every viewpoint, and every relation keeps its evidence
 (operations, source procedures, locations).
 
 ## Guard it in CI
@@ -167,9 +171,9 @@ bca check --fail-on warning
 ## See how it works
 
 ```sh
-bca view --lens overview                      # which interfaces, with which components, on which data objects
-bca view --lens overview -o overview.svg      # the same as a picture, in three columns
-bca export -o atlas.html                      # the view as one file; it opens on the overview
+bca view --level landscape                    # which interfaces, with which components, on which data objects
+bca view --level landscape -o landscape.svg   # the same as a picture, in three columns
+bca export -o atlas.html                      # the view as one file; it opens on the landscape
 ```
 
 The overview is the first thing the view shows: application interfaces, application components, and data objects
@@ -213,8 +217,8 @@ itself as an MCP App. See
   -> resolved model with evidence         (src/resolver.js, call analysis, semantics)
   -> one project: selection and insights  (src/project.js)
   -> health findings                      (src/health.js)
-  -> the atlas: everything as one graph with lenses, findings, and stories (src/app/atlas.js)
-  -> the view: a toolbar and the graph, in VS Code (vscode/), as one file, or as text and pictures (src/app)
+  -> the atlas: everything as one graph with levels, viewpoints, statuses, findings, and stories (src/app/atlas.js)
+  -> the view: Start, Map, and Setup, in VS Code (vscode/), as one file, or as text and pictures (src/app)
   -> the documentation: pages and guides  (src/app/layers.js, src/docs)
 ```
 

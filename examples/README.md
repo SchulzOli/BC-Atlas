@@ -13,11 +13,11 @@ npm run examples
 ```
 
 The command writes three pictures of the warehouse example to
-`examples/output`, each a lens of the view as `bca view` draws it:
+`examples/output`, each a view of the map as `bca view` draws it:
 
-- `overview.svg` shows how it works: the screens, the logic, and the data;
-- `data.svg` shows the tables and the code that reads and writes them;
-- `pages.svg` shows the pages and what they show.
+- `landscape.svg` shows how it works: the screens, the logic, and the data;
+- `information.svg` shows the tables and the code that reads and writes them;
+- `usage.svg` shows the pages and what they show.
 
 It writes the [documentation of the warehouse example](./docs/warehouse-app/README.md)
 as `bca docs` does: the pages of the system, and in `guides/` the
@@ -41,12 +41,12 @@ node src/cli.js docs examples/multi-app -o examples/docs/multi-app
 [`pipeline.yml`](./pipeline.yml) is BC Atlas in a pipeline, in three lines:
 `bca check`, `bca docs --check`, and `bca export`.
 
-Export the view of an example, draw a lens, or check it:
+Export the view of an example, draw a part of the map, or check it:
 
 ```sh
 node src/cli.js export examples/warehouse-app -o warehouse.html
-node src/cli.js view examples/warehouse-app --lens contracts --form diagram -o contracts.svg
-node src/cli.js view examples/warehouse-app --lens events -o events.svg
+node src/cli.js view examples/warehouse-app --level objects --viewpoint structure --form diagram -o structure.svg
+node src/cli.js view examples/warehouse-app --level objects --viewpoint cooperation -o cooperation.svg
 node src/cli.js check examples/warehouse-app
 ```
 
@@ -55,6 +55,6 @@ The documentation website hosts the examples as exported apps:
 [multi-app](https://schulzoli.github.io/BC-Atlas/examples/app/html/multi-app.html),
 and [purchasing](https://schulzoli.github.io/BC-Atlas/examples/app/html/purchasing-app.html).
 
-The images `overview-lens.png`, `data-lens.png`, and `pages-lens.png` in
+The images `landscape-view.png`, `information-view.png`, and `usage-view.png` in
 `docs/generated/images` are PNG renderings of the SVG files in
 `examples/output`; `npm run examples` writes both.

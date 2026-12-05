@@ -15,7 +15,7 @@ the VS Code extension: understand (`view`), check (`check`), document
 
 | Task | Command | Purpose |
 | --- | --- | --- |
-| Understand | `view` | The BC Atlas view without a window: any lens, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. |
+| Understand | `view` | The BC Atlas view without a window: any level, viewpoint, status, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. |
 | Check | `check` | Assess the health of the code and fail CI on cycles, forbidden dependencies, or diagnostics. |
 | Document | `docs` | Write the one documentation of a project from its code and its UI tests, in sync with the source. |
 | Document | `docs tag` | Write the documentation tags of AL UI tests: draft them, or set and remove one. |
@@ -57,34 +57,36 @@ Global flags: `-h`, `--help` shows help; `-V`, `--version` shows the version.
 ### `view`
 
 ```text
-bca view [app-root] [--lens <id> | --story <id> | --inside <node>] [--form <form>] [-f <format>] [-o <path>] [options]
+bca view [app-root] [--level <id>] [--viewpoint <id>] [--status <id>] [--story <id> | --inside <node>] [--form <form>] [-f <format>] [-o <path>] [options]
 ```
 
 The BC Atlas view without a window. Everything BC Atlas reads from the AL
-source is one graph, and the app shows it with a toolbar
+source is one graph, and the app shows it as a map with three switches
 ([The BC Atlas view](./vscode.md#the-bc-atlas-view)). `bca view` does what
-that toolbar does, from a terminal, a pipeline, or an agent: one
+the map does, from a terminal, a pipeline, or an agent: one
 implementation draws the page and writes these files, so they always agree.
 
 ```sh
-bca view ./app                                            # what there is to see: lenses and stories
-bca view ./app --lens overview                            # how it works: interfaces, components, data objects
-bca view ./app --lens overview -o overview.svg            # the same as a picture, in columns
-bca view ./app --lens data                                # the Data lens as text: nodes by group, what each does
-bca view ./app --lens health --check                      # the findings with their fixes, on the objects they are about
-bca view ./app --lens data --form diagram -o data.svg     # the same lens as a picture
+bca view ./app                                            # what there is to see: levels, viewpoints, statuses, stories
+bca view ./app --level landscape                          # how it works: interfaces, components, data objects
+bca view ./app --level landscape -o landscape.svg         # the same as a picture, in columns
+bca view ./app --level objects --viewpoint information    # as text: data objects and the code that reads and writes them
+bca view ./app --level objects --viewpoint information --form diagram -o information.svg
+bca view ./app --level modules --viewpoint cooperation    # the same question, one level up
+bca view ./app --level objects --status health            # the findings with their fixes, on the objects they are about
+bca view ./app --level objects --status coupling -f md    # what is stable, balanced, or unstable
 bca view ./app --inside codeunit:50100 --form diagram -o posting.png
 bca view ./app --inside "Contoso Core"                    # how an app or a namespace works: its interfaces, components, data objects
-bca view ./app --lens system --inside "Contoso Core"      # its objects, and everything they do with each other
+bca view ./app --level objects --inside "Contoso Core"    # its objects, and everything they do with each other
 bca view ./app --focus "table:Sales Header" --depth 2
 bca view ./app --story fix                                # a story, step by step
 bca view ./app --stories -o docs/system.md                # every story as one document
-bca view ./app --lens system --rows relations -o relations.csv
+bca view ./app --level objects --rows relations -o relations.csv
 ```
 
 | In the app | `bca view` |
 | --- | --- |
-| Lens | `--lens` |
+| Level, Viewpoint, Status | `--level`, `--viewpoint`, `--status` |
 | 2D, Diagram, 3D | `--form 2d`, `diagram`, `3d` (for `svg` and `png`) |
 | Find | `--find` |
 | Check | `--check` |
@@ -92,28 +94,29 @@ bca view ./app --lens system --rows relations -o relations.csv
 | Double-click an object, an app, or a namespace | `--inside` |
 | Neighbors on a node | `--focus`, `--depth` |
 | The legend: hide a kind of node or relation | `--hide`, `--off` |
-| View: color, size, group | `--color`, `--size`, `--group` |
+| Display: size, group | `--size`, `--group` |
 | Click a node | `--select` (in a picture), or `--focus` |
 | Export: Picture, Drawing | `--format png`, `svg` |
 | Export: Nodes, Relations | `--format csv`, `--rows nodes` or `relations` |
-| Export: This lens, Documentation | `--format md`; with `--stories` |
+| Export: This view, Documentation | `--format md`; with `--stories` |
 | Export: Link | `--format link`: the address that opens this view in the app |
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `--lens` | id | What the graph shows: `overview` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `system`, `apps`, `modules`, `data`, `calls`, `events`, `contracts`, `pages`, `security`, `visibility`, and `health`. A lens with nothing in it does not exist for a project; `bca view` without options lists the lenses a project has. |
-| `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--lens system` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
+| `--level` | id | How close: `landscape` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `apps`, `modules`, `objects`, or `procedures` (one object from the inside; needs `--inside`). |
+| `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
+| `--status` | id | What the colors say: `health` (the worst finding; the same as `--check`), `guides` (what a user guide documents and reaches), `permissions` (what a permission set permits), `coupling` (stable, balanced, unstable), or `visibility` (public, internal, local). Without it each node has the color of what it is. Markdown and CSV get a column for it. |
+| `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--level objects` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
 | `--depth` | n | How many steps from the `--focus` node. Default: `1`. |
 | `--find` | text | In a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them. |
 | `--hide` | kinds | Kinds of node to leave out, as the legend names them (`codeunit`, `table`, `other apps`), comma-separated or repeated. |
 | `--off` | kinds | Kinds of relation to leave out (`uses`, `reads`, `permits`), comma-separated or repeated. |
 | `--check` | flag | In a picture, a ring on every node with a finding; in text, the findings with their fixes below each node. |
-| `--story` | id | A story instead of a lens: its steps with their texts. `bca view` without options lists the stories of the project. |
-| `--step` | n | One step of the `--story`, from 1: its nodes, in its lens. |
+| `--story` | id | A story instead of a part of the map: its steps with their texts. `bca view` without options lists the stories of the project. |
+| `--step` | n | One step of the `--story`, from 1: its nodes, on its level and in its viewpoint. |
 | `--stories` | flag | Every story of the system as one document (`text` or `md`). |
-| `--form` | form | The form of a picture: `2d`, `diagram`, or `3d`. Without it, the form the lens reads best in: `diagram` for the overview and the apps, `2d` for the rest. |
-| `--color` | by | Color the nodes by `type`, `namespace`, `app`, `level`, or `findings` instead of what the lens does. |
+| `--form` | form | The form of a picture: `2d`, `diagram`, or `3d`. Without it, the form the level reads best in: `diagram` for the landscape and the apps, `2d` for the rest. |
 | `--size` | by | Size the nodes by `relations`, `usedBy`, `uses`, `lines`, `complexity`, `objects`, or `findings`. |
 | `--group` | by | Hold the nodes together by `namespace`, `app`, `kind`, or `none`. |
 | `--select` | node | The selected node of a picture: it and its relations stand out. |
@@ -126,12 +129,37 @@ bca view ./app --lens system --rows relations -o relations.csv
 | `--config` | path | Configuration file. Default: `<app-root>/.bca.json` when present. |
 | `--paths` | glob | Only analyze AL files below these project-relative folders or globs. |
 
-- Without a lens, a story, or an object, `text` lists the lenses and stories
-  of the project.
+- Without a switch, a story, or an object, `text` lists the levels,
+  viewpoints, statuses, and stories of the project. A value the project does
+  not have is an error that names the ones it has.
 - The same options give the same output every time, also for pictures. SVG
   and PNG are drawn by BC Atlas itself, without a browser.
 - Text, CSV, and Markdown hold what shows: what `--hide`, `--off`,
   `--find`, and `--focus` leave.
+
+#### From lenses to switches
+
+Earlier versions had twelve lenses (`--lens`). Each is a combination of the
+three switches; the same names open the page (`#level=…&viewpoint=…`) and the
+MCP tool `bc_atlas_view`.
+
+| Lens | Now |
+| --- | --- |
+| `overview` | `--level landscape` |
+| `system` | `--level objects` |
+| `apps` | `--level apps` |
+| `modules` | `--level modules` |
+| `data` | `--level objects --viewpoint information` |
+| `calls`, `events` | `--level objects --viewpoint cooperation` |
+| `contracts` | `--level objects --viewpoint structure` |
+| `pages` | `--level objects --viewpoint usage` |
+| `security` | `--level objects --viewpoint organization` |
+| `visibility` | `--level objects --status visibility` |
+| `health` | `--level objects --status health` |
+
+The rules of the health check are no longer nodes of the map: a finding shows
+as a ring on the nodes it is about, and `bca check` lists them by rule.
+`--color` is replaced by `--status`.
 
 ## Check
 
@@ -195,7 +223,7 @@ bca docs ./app -o docs/system --pictures none      # another folder, no pictures
 | `--check` | flag | Write nothing; fail (exit code 1) when the documentation is not in sync with the source, or a documentation tag of a UI test is not valid. |
 | `--list` | flag | Write nothing; list the documented UI tests with their IDs and what is wrong with them, and the UI tests without documentation. |
 | `--formats` | formats | The formats of the user guides, comma-separated: `markdown` (a page per guide), `html` (all guides as one page). Default: `docs.formats` in `.bca.json`, else `markdown`. |
-| `--pictures` | `auto`, `all`, `none` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all). The system, apps, namespaces, and lenses always get one unless `none`. |
+| `--pictures` | `auto`, `all`, `none` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all). The system, apps, namespaces, and views always get one unless `none`. |
 | `--language` | tag | Language of the user guides, such as `de-DE`; captions come from the `.xlf` files of the app. Default: `en-US`. |
 | `--profile` | name | A [documentation profile](./layers.md#what-is-written-and-how-the-documentation-profile) of `docs.profiles` in `.bca.json`: which pages and sections are written, for which part of the system, in which language, under which file names, and from which templates. Each profile writes to a folder of its own. |
 | `--strict` | flag | Also fail on warnings in the documentation tags. |
@@ -256,8 +284,9 @@ bca export [app-root] [-o <path>] [options]
 ```
 
 Writes the BC Atlas view as one self-contained, offline HTML file to share: a
-toolbar and the graph, with every lens, finding, and story. A picture or a list
-of one lens, story, or object is what [`bca view`](#view) writes; Markdown
+page with Start, the map on every level, in every viewpoint, and by every
+status, each finding and story, and Setup. A picture or a list
+of one part of the map, story, or object is what [`bca view`](#view) writes; Markdown
 pages of the project are what [`bca docs`](#docs) writes.
 
 ```text
@@ -272,7 +301,7 @@ bca export ./app -o onboarding.html --open journey-inbound-warehouse-request
 | --- | --- | --- |
 | `-o`, `--output` | path | Output file. Default: `bc-atlas.html`. |
 | `--title` | text | Title of the view. |
-| `--open` | id | Where the file opens: a lens, a story (such as `journey-<name>`), or a user guide by its document ID. A link to the file with its own address (`#lens=data`) still wins. |
+| `--open` | id | Where the file opens: a level (`modules`), a viewpoint (`information`), a status (`coupling`), a story (such as `journey-<name>`), or a user guide by its document ID. A link to the file with its own address (`#level=objects&viewpoint=information`) still wins. |
 | `--watch` | flag | Write again whenever AL source, `app.json`, or `.bca.json` changes. Stop with `Ctrl+C`. |
 | `--debounce` | milliseconds | Delay before writing again with `--watch`. Default: `250`. |
 
