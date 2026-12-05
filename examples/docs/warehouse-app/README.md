@@ -50,6 +50,7 @@ The same system on each level, in each viewpoint, and by each status: every view
 | [Application Cooperation](views/cooperation.md) | 3 | 2 | Which application components call and run which, and which publish events others subscribe to. |
 | [Application Structure](views/structure.md) | 3 | 3 | Application interfaces and what implements them. |
 | [Application Usage](views/usage.md) | 6 | 6 | Pages and reports, and what they show, run, and contain. The user guides from the AL UI tests show which pages they document. |
+| [Business Process Cooperation](views/process.md) | 3 | 3 | What people do, as the user guides tell it: which process leads to which, and the pages that serve each. |
 | [Organization](views/organization.md) | 6 | 6 | Permission sets, as business roles, and what they permit and include. |
 | [Health](views/health.md) | 9 | 21 | Each node in the color of its worst finding. |
 | [Guide reach](views/guides.md) | 9 | 21 | What a user guide documents, what it reaches from there, and what no guide reaches. |

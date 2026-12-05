@@ -140,6 +140,7 @@ export const RELATION_RELATIONSHIPS = Object.freeze({
   undeclared: ["Serving", undefined, true, "An app is used without a dependency in app.json."],
   unresolved: ["Serving", undefined, true, "A dependency of app.json whose app is not in the source."],
   documents: ["Serving", undefined, true, "The page serves the process a guide describes."],
+  triggers: ["Triggering", undefined, false, "One process leads to the next: what a person does after it."],
   implements: ["Realization", undefined, false, "A codeunit realizes the contract of an interface."],
   extends: ["Specialization", undefined, false, "An extension is a special case of what it extends."],
   contains: ["Composition", undefined, false, "A part that does not exist without its whole."],

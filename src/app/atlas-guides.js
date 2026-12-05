@@ -9,9 +9,17 @@ export const GUIDE_VIEWPOINT = "usage";
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const slug = (value) => String(value).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "journey";
 
-/** Adds a node per guide and a `documents` relation to every page it uses; a page counts its guides. */
+/**
+ * Adds a node per guide, a `documents` relation to every page it uses (a page counts its guides),
+ * and a `triggers` relation from a guide to the one that follows it ([NEXT], or the other end of [REQUIRES]).
+ */
 export function addGuides(graph, linked) {
   if (!linked?.guides.length) return;
+  const follows = new Set();
+  for (const guide of linked.guides) {
+    for (const next of guide.next ?? []) follows.add(`${guide.id}\n${next}`);
+    for (const before of guide.requires ?? []) follows.add(`${before}\n${guide.id}`);
+  }
   for (const guide of linked.guides) {
     const id = `guide::${guide.id}`;
     graph.node(Object.fromEntries(Object.entries({
@@ -36,6 +44,10 @@ export function addGuides(graph, linked) {
       const node = graph.nodes[graph.at(page.key)];
       node.guides = (node.guides ?? 0) + 1;
     }
+  }
+  for (const pair of [...follows].sort()) {
+    const [from, to] = pair.split("\n").map((id) => `guide::${id}`);
+    if (from !== to && graph.has(from) && graph.has(to)) graph.edge(from, to, "triggers");
   }
 }
 

@@ -139,7 +139,9 @@
     // The card of the selected node floats on the right: the picture fits next to it.
     const room = roomFor(next);
     // The form the state names, else the one its level reads best in.
-    const form = S.formOf(atlas, state);
+    // A list is a table over the same scene; the graph behind it keeps its form.
+    const listed = S.formOf(atlas, state) === "list";
+    const form = listed ? applied.form ?? S.formOf(atlas, { ...state, form: "" }) : S.formOf(atlas, state);
     const moved = !graph || next.key !== applied.key || applied.form !== form;
     if (!graph || next.key !== applied.key) {
       // What stays in the picture stays where it is; the rest comes and goes around it.
@@ -208,6 +210,7 @@
     if (!step) told = false;
     applied.focus = focusKey;
 
+    listing(listed, lit);
     message(scene.entries.length ? "" : "<b>Nothing to show here.</b><span>This part of the source has no such nodes.</span>");
     toolbar();
     legend();
@@ -216,6 +219,52 @@
     remember();
     place = placeOf(state);
   }
+
+  /** The list: the same nodes as a table, in place of the graph. */
+  function listing(listed, lit) {
+    const element = $("#list");
+    $("#stage").dataset.form = listed ? "list" : "graph";
+    element.hidden = !listed;
+    $("#graph").style.visibility = listed ? "hidden" : "";
+    if (!listed) {
+      element.innerHTML = "";
+      return;
+    }
+    const selected = state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1;
+    const top = element.scrollTop;
+    element.innerHTML = P.list(scene, S.table(found, scene, flags, state.sort), { lit, selected });
+    element.scrollTop = top;
+    // The selection comes along from the graph: it is in sight.
+    const row = selected >= 0 && element.dataset.shown !== `${scene.key}\n${state.sel}` ? element.querySelector(`[data-row="${selected}"]`) : undefined;
+    row?.scrollIntoView({ block: "center" });
+    element.dataset.shown = `${scene.key}\n${state.sel}`;
+  }
+  $("#list").addEventListener("click", (event) => {
+    const sort = event.target.closest("[data-sort]")?.dataset.sort;
+    // A click on the column that sorts turns it round.
+    if (sort) return set({ sort: state.sort === sort ? `-${sort}` : sort });
+    const row = event.target.closest("[data-row]");
+    if (row) set({ sel: scene.entries[Number(row.dataset.row)].node.id });
+    return undefined;
+  });
+  $("#list").addEventListener("dblclick", (event) => {
+    const row = event.target.closest("[data-row]");
+    if (row) open(scene.entries[Number(row.dataset.row)]);
+  });
+  $("#list").addEventListener("keydown", (event) => {
+    const row = event.target.closest("[data-row]");
+    if (!row) return;
+    if (event.key === "Enter" && state.sel === scene.entries[Number(row.dataset.row)].node.id) open(scene.entries[Number(row.dataset.row)]);
+    else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const at = row.dataset.row;
+      set({ sel: scene.entries[Number(at)].node.id }).then(() => $(`#list [data-row="${at}"]`)?.focus());
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const rows = $$("#list [data-row]");
+      rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+    }
+  });
 
   /** What floats on the stage: the card of the selected node, on the right. */
   let roomTimer;
@@ -367,7 +416,8 @@
     const element = $("#legend");
     element.hidden = !scene.entries.length;
     // The overview explains itself by its columns: its legend starts folded.
-    const fold = folded ?? (innerWidth < 720 || Boolean(scene.flow));
+    // The list needs the room, too.
+    const fold = folded ?? (innerWidth < 720 || Boolean(scene.flow) || S.formOf(atlas, state) === "list");
     element.innerHTML = P.legend(scene, { hidden: list(state.hide), off: list(state.off), fold });
     element.dataset.folded = String(fold);
   }
@@ -628,11 +678,11 @@
     else if (event.key === "/") {
       event.preventDefault();
       $("#search").focus();
-    } else if (event.key === "1" || event.key === "2" || event.key === "3") set({ form: ["2d", "diagram", "3d"][Number(event.key) - 1] });
+    } else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
     else if (event.key === "c" || event.key === "C") check();
     else if (state.story && event.key === "ArrowRight") storyAct("next");
     else if (state.story && event.key === "ArrowLeft") storyAct("previous");
-    else if (state.story && event.key === " ") {
+    else if (state.story && event.key === " " && !event.target.closest?.("#list")) {
       event.preventDefault();
       storyAct("play");
     }

@@ -26,6 +26,17 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   `permissions`, `coupling`, `visibility`). Any viewpoint and any status on
   any level: on the level of the apps or the modules a viewpoint sums up
   the relations of the objects between their holders.
+- **A fourth form: the list.** Next to 2D, Diagram, and 3D, the map shows as
+  a table of the same nodes, grouped like the map, with the status and the
+  relations in and out as columns. A click on a column sorts by it; the
+  selection, the search, and what the legend hides are the same in every
+  form. `bca view --form list` writes it (`md`, `csv`, `json`, `text`),
+  sorted by `--sort`; the MCP tool takes `form: "list"` and `sort`.
+- **The viewpoint Business Process Cooperation** (`--viewpoint process`):
+  the user guides as business processes, which leads to which, and the pages
+  that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
+  one a `[REQUIRES]` names triggers it. `bca docs` writes it as
+  `views/process.md`.
 - **A new look.** The map fills the view and its controls float above it:
   top left where it looks, top right how it is drawn, the selection on the
   right, the legend and the zoom at the bottom. Light and dark; in VS Code

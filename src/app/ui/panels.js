@@ -113,6 +113,20 @@
   };
 
   /**
+   * The map as a list: a table of the same nodes, grouped like the map, sortable by column.
+   * @param table S.table(...); lit: the rows a search or a story step lights up; selected: the index of the selected node
+   */
+  function list(scene, table, { lit, selected }) {
+    const { columns, groups, sort, descending } = table;
+    const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
+    const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number }) => (key === "name"
+      ? `<th scope="row"><i style="background:${scene.nodes[index].color}"></i>${esc(cells.name)}</th>`
+      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
+    const body = groups.map(({ title, rows }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small></th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
+    return `<table>${head}${body}</table>`;
+  }
+
+  /**
    * Start: how the project stands, and the ways into the map.
    * @param sizes { levels, viewpoints }: [{ id, title, summary, nodes, relations }] (what each shows)
    */
@@ -182,5 +196,5 @@
       </div>`;
   }
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, menus, start, setup };
 })();

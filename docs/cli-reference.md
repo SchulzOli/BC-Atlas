@@ -88,6 +88,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | --- | --- |
 | Level, Viewpoint, Status | `--level`, `--viewpoint`, `--status` |
 | 2D, Diagram, 3D | `--form 2d`, `diagram`, `3d` (for `svg` and `png`) |
+| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort` |
 | Find | `--find` |
 | Check | `--check` |
 | Story, and a step of it | `--story`, `--step`; `--stories` for all |
@@ -104,7 +105,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | Option | Value | Description |
 | --- | --- | --- |
 | `--level` | id | How close: `landscape` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `apps`, `modules`, `objects`, or `procedures` (one object from the inside; needs `--inside`). |
-| `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
+| `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `process` (Business Process Cooperation: the user guides, which leads to which, and the pages that serve them; only in a project with user guides), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
 | `--status` | id | What the colors say: `health` (the worst finding; the same as `--check`), `guides` (what a user guide documents and reaches), `permissions` (what a permission set permits), `coupling` (stable, balanced, unstable), or `visibility` (public, internal, local). Without it each node has the color of what it is. Markdown and CSV get a column for it. |
 | `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--level objects` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
@@ -116,7 +117,8 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--story` | id | A story instead of a part of the map: its steps with their texts. `bca view` without options lists the stories of the project. |
 | `--step` | n | One step of the `--story`, from 1: its nodes, on its level and in its viewpoint. |
 | `--stories` | flag | Every story of the system as one document (`text` or `md`). |
-| `--form` | form | The form of a picture: `2d`, `diagram`, or `3d`. Without it, the form the level reads best in: `diagram` for the landscape and the apps, `2d` for the rest. |
+| `--form` | form | The form: `2d`, `diagram`, or `3d` for a picture, or `list` for a table of the same nodes, grouped like the map (`md`; also `csv`, `json`, `text`). Without it, the form the level reads best in: `diagram` for the landscape, the apps, and the business processes, `2d` for the rest. |
+| `--sort` | column | The column a list is sorted by: `name` (default), `kind`, `element`, `status`, `in`, `out`, or `findings`. Text from A to Z, numbers from the largest. |
 | `--size` | by | Size the nodes by `relations`, `usedBy`, `uses`, `lines`, `complexity`, `objects`, or `findings`. |
 | `--group` | by | Hold the nodes together by `namespace`, `app`, `kind`, or `none`. |
 | `--select` | node | The selected node of a picture: it and its relations stand out. |

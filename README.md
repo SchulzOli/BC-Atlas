@@ -68,8 +68,8 @@ One page with three areas: **Start** (how the project stands), **Map**, and
 **Setup** (what is read, and what the words mean). On the map three switches
 choose the part of the one graph BC Atlas reads from the source: the
 **level** (how close), the **viewpoint** (which elements and relationships),
-and the **status** (what the colors say); in **2D**, as a **diagram**, or in
-**3D**. **Check** puts the findings on the nodes; a **story** walks through
+and the **status** (what the colors say); in **2D**, as a **diagram**, in
+**3D**, or as a **list**. **Check** puts the findings on the nodes; a **story** walks through
 it step by step, as documentation, test, and demonstration.
 [Guide](./docs/vscode.md)
 
@@ -98,7 +98,7 @@ project has.
 | Switch | Values | Answers |
 | --- | --- | --- |
 | `--level` | `landscape`, `apps`, `modules`, `objects`, `procedures` | How close: how it works in three columns, the apps, the namespaces, every object, or one object from the inside (`--inside`). |
-| `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, permission sets. |
+| `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, the user guides as business processes, permission sets. |
 | `--status` | `health`, `guides`, `permissions`, `coupling`, `visibility` | What the colors say: the worst finding, what a user guide reaches, what a permission set permits, how stable a node is, what is public. |
 
 ```sh

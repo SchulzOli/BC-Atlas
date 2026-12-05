@@ -323,7 +323,7 @@ test("a story reads as text and as a document, and each step is a view", async (
 
   await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system$/u);
   await assert.rejects(renderView(multi, { story: "fix", step: 9 }), /--step must be a number from 1 to 1/u);
-  await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, organization$/u, "a viewpoint with nothing in it does not exist for a project");
+  await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization$/u, "a viewpoint with nothing in it does not exist for a project");
   await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, visibility$/u, "nor does a status with nothing to say");
   await assert.rejects(renderView(multi, { level: "procedures" }), /--level procedures needs --inside, the object to look into/u);
 });
@@ -401,7 +401,7 @@ test("bca view prints to the terminal and writes files by their extension", () =
     assert.match(wrong.stderr, /--level must be one of: landscape, apps, modules, objects, procedures \(received "nope"\)/u);
     const none = run("--viewpoint", "structure");
     assert.equal(none.status, 2);
-    assert.match(none.stderr, /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, organization\n/u);
+    assert.match(none.stderr, /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization\n/u);
     for (const removed of ["--lens", "--color"]) assert.equal(run(removed, "x").status, 2, `${removed} is no option anymore`);
     const noFile = run("--format", "png");
     assert.equal(noFile.status, 2);

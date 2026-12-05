@@ -40,7 +40,8 @@ const ATLAS_RELATIONS = {
   warning: { color: SEVERITY_COLORS.warning },
   info: { color: SEVERITY_COLORS.info },
   source: { color: "#31783B" },
-  documents: { color: GUIDE_COLOR }
+  documents: { color: GUIDE_COLOR },
+  triggers: { color: "#B45309" }
 };
 
 
@@ -72,6 +73,7 @@ export const VIEWPOINTS = [
   { id: "cooperation", title: "Application Cooperation", hint: "what calls, runs, and triggers what", summary: "Which application components call and run which, and which publish events others subscribe to.", relations: ["calls", "runs", "starts", "publishes", "subscribes", "events"], reads: "the procedure calls and `Run` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures" },
   { id: "structure", title: "Application Structure", hint: "interfaces and what implements them", summary: "Application interfaces and what implements them.", relations: ["implements", "selects"], types: ["interface"], reads: "`interface` objects, `implements`, and the `Implementation` of enum values" },
   { id: "usage", title: "Application Usage", hint: "pages, reports, and what they show", summary: "Pages and reports, and what they show, run, and contain.", relations: "*", from: ["page", "pageextension", "pagecustomization", "report", "reportextension"], types: ["page", "report"], reads: "pages, page extensions, reports, their source tables, parts, and actions" },
+  { id: "process", title: "Business Process Cooperation", hint: "the user guides and the order they follow", summary: "What people do, as the user guides tell it: which process leads to which, and the pages that serve each.", relations: ["triggers", "documents"], kinds: ["guide"], form: "diagram", reads: "the documented AL UI tests, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
   { id: "organization", title: "Organization", hint: "business roles and what they permit", summary: "Permission sets, as business roles, and what they permit and include.", relations: ["permits", "includes"], types: ["permissionset"], reads: "`permissionset` objects, their `Permissions`, and `IncludedPermissionSets`" }
 ];
 export const STATUSES = [

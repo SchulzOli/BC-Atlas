@@ -1318,6 +1318,7 @@
               "undeclared",
               "unresolved",
               "documents",
+              "triggers",
               "implements",
               "extends",
               "contains",

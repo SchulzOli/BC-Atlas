@@ -66,7 +66,7 @@ Each corner of the map holds what belongs together:
 | | **Viewpoint** | Which elements and relationships show, by the name of the ArchiMate viewpoint. See [Level, viewpoint, and status](#level-viewpoint-and-status). |
 | | **Status** | What the colors say: health, guide reach, permissions, coupling, or visibility. None: each node in the color of what it is. |
 | | The **trail** | Where you are once you went into something: `Contoso Core › CON Item`. Every part of the way is one click back, and **‹** goes one step up. |
-| Top right: how it is drawn | **2D**, **Diagram**, **3D** | The form. The same nodes as a graph in a plane, as boxes in layers in the direction of their relations, or as a graph in space. Anything in any form; a level opens in the form it reads best in (the landscape and the apps as a diagram). |
+| Top right: how it is drawn | **2D**, **Diagram**, **3D**, **List** | The form. The same nodes as a graph in a plane, as boxes in layers in the direction of their relations, as a graph in space, or as a list: a table grouped like the map, with a column for the status and for the relations in and out. A click on a column sorts by it, a click on a row selects the node, a double click goes into it. Anything in any form, and the selection, the search, and what the legend hides stay; a level opens in the form it reads best in (the landscape, the apps, and the business processes as a diagram). |
 | Right | The card of the selected node | What it is, its facts, its findings, and its relations. |
 | Bottom left | The **legend** | Names what shows and counts it. Click a kind of node or of relation to hide it. |
 | Bottom right | **+**, **−**, fit, and display | Zoom; size and grouping of the nodes; arrange again; reset. |
@@ -98,7 +98,7 @@ On the map:
 - **Drag** a node to put it where you want it, the background to move the
   picture (in 3D: to turn it, Shift-drag to move), and **scroll** to zoom.
 
-Keys: `/` find, `1` `2` `3` the form, `[` `]` the level before and after,
+Keys: `/` find, `1` `2` `3` `4` the form, `[` `]` the level before and after,
 `C` check, `+` `-` `0` zoom and fit, `Backspace` one step up the trail,
 `Esc` back (closes the card, ends a story, then goes one step up).
 
@@ -132,6 +132,7 @@ select an object, switch, and it is still selected.
 | Application Cooperation | application components | calls, runs, starts, publishes, subscribes | `cooperation` |
 | Application Structure | interfaces and what implements them | implements, selects | `structure` |
 | Application Usage | pages, reports, and what they show; the user guides from the AL UI tests | source tables, parts, actions; documents (a guide and the pages its steps use) | `usage` |
+| Business Process Cooperation | the user guides, as business processes, and the pages that serve them (only in a project with user guides) | triggers (`[NEXT]` and `[REQUIRES]`: which process leads to which), documents | `process` |
 | Organization | permission sets, as business roles, and what they cover | permits, includes | `organization` |
 
 On the level of the apps or the modules a viewpoint sums up the relations of

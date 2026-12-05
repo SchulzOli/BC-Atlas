@@ -37,10 +37,12 @@ the graph. Three switches above the map decide what you see of it:
   the objects, the procedures of one object;
 - the **viewpoint** is which elements and relationships show, by the names
   of ArchiMate: layered (everything), information structure, application
-  cooperation, application structure, application usage, organization;
+  cooperation, application structure, application usage, business process
+  cooperation (the user guides), organization;
 - the **status** is what the colors say: health, guide reach, permissions,
   coupling, or visibility;
-- **2D**, **Diagram**, or **3D** is the form, for any of them;
+- **2D**, **Diagram**, **3D**, or **List** is the form, for any of them: the
+  list is a table of the same nodes, sortable by column;
 - **Find** lights up what you look for, **Check** puts the findings on the
   nodes they are about;
 - click a node for what it is, its findings with the fix, and its

@@ -91,6 +91,7 @@ marked *reversed*; an event also triggers its subscriber, not the other way.
 | `undeclared` | Serving | reversed | An app is used without a dependency in app.json. |
 | `unresolved` | Serving | reversed | A dependency of app.json whose app is not in the source. |
 | `documents` | Serving | reversed | The page serves the process a guide describes. |
+| `triggers` | Triggering | as drawn | One process leads to the next: what a person does after it. |
 | `implements` | Realization | as drawn | A codeunit realizes the contract of an interface. |
 | `extends` | Specialization | as drawn | An extension is a special case of what it extends. |
 | `contains` | Composition | as drawn | A part that does not exist without its whole. |

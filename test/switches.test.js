@@ -126,9 +126,9 @@ test("a named view, a story step, and --open name the same combinations", async 
     ...STATUSES.map(({ id }) => id)
   ]);
   for (const { id, view } of VIEWS) {
-    const offered = id !== "guides";
+    const offered = !["guides", "process"].includes(id);
     if (!offered) {
-      assert.throws(() => startOf(atlas, id), /is no part of the map, story, or user guide of this project/u, "a status the project has nothing for");
+      assert.throws(() => startOf(atlas, id), /is no part of the map, story, or user guide of this project/u, "a status or a viewpoint the project has nothing for");
       continue;
     }
     assert.equal(`#${startOf(atlas, id)}`, S.stateHash({ ...S.DEFAULTS, ...S.viewState(view) }) === "#" ? "#level=landscape" : S.stateHash({ ...S.DEFAULTS, ...S.viewState(view) }), id);

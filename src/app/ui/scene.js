@@ -16,7 +16,7 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "" });
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
     guides: [["documented", "documented by a guide", "#7C3AED"], ["reached", "reached by a guide", "#009E73"], ["partly", "partly reached", "#B7791F"], ["unreached", "no guide reaches it", NEUTRAL]],
@@ -25,7 +25,9 @@
   };
   // The AL types a permission set can permit.
   const PERMITTED_TYPES = new Set(["table", "codeunit", "page", "report", "query", "xmlport"]);
-  const FORMS = Object.freeze(["2d", "diagram", "3d"]);
+  const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
+  // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
+  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]);
   const GROUPS = Object.freeze(["namespace", "app", "kind", "none"]);
 
@@ -165,7 +167,7 @@
       title: layered ? at.title : at.id === "objects" ? viewpoint.title : `${at.title}: ${viewpoint.title}`,
       summary: layered ? at.summary : at.id === "objects" ? viewpoint.summary : `${viewpoint.summary} Seen on the level of the ${at.title.toLowerCase()}.`,
       reads: layered ? at.reads : viewpoint.reads,
-      form: at.form
+      form: at.id === "objects" && viewpoint.form ? viewpoint.form : at.form
     };
     if (at.id === "landscape") return { ...base, flow: true, kinds: ["object"], relations: viewpoint.relations, group: "kind" };
     if (at.kinds && layered) return { ...base, kinds: at.kinds, relations: at.relations, group: at.group };
@@ -626,6 +628,68 @@
     ].join("\n");
   }
 
+  /**
+   * The view as a table: the same nodes as the graph, grouped like the map, sorted by a column.
+   * @param sort a key of SORTS (text from A to Z, numbers from the largest), with "-" in front for the other way round; without one, by name
+   * @returns { columns: [{ key, title, number? }], sort, descending, groups: [{ title, rows: [{ index, node, cells }] }] }
+   */
+  function table(found, view, flags, sort = "") {
+    const reversed = String(sort).startsWith("-");
+    const by = SORTS.includes(String(sort).replace(/^-/u, "")) ? String(sort).replace(/^-/u, "") : "name";
+    const status = view.view.status;
+    const into = new Uint32Array(view.entries.length);
+    const out = new Uint32Array(view.entries.length);
+    for (const [from, to] of visibleEdges(view, flags)) {
+      out[from]++;
+      into[to]++;
+    }
+    const columns = [
+      { key: "name", title: "Name" },
+      { key: "kind", title: "Kind" },
+      { key: "element", title: "Element" },
+      ...(status ? [{ key: "status", title: status.title }] : []),
+      { key: "in", title: "In", number: true },
+      { key: "out", title: "Out", number: true },
+      { key: "findings", title: "Findings", number: true }
+    ];
+    const rows = visibleEntries(view, flags).map(({ node, at, index }) => ({
+      index,
+      node,
+      cells: {
+        name: String(node.label),
+        kind: kindOf(node),
+        element: String(node.element ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2"),
+        status: status ? view.classOf[index].label : "",
+        in: into[index],
+        out: out[index],
+        findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0
+      }
+    }));
+    const column = columns.find(({ key }) => key === by) ?? columns[0];
+    const descending = Boolean(column.number) !== reversed;
+    const order = (a, b) => (column.number ? a.cells[column.key] - b.cells[column.key] : String(a.cells[column.key]).localeCompare(String(b.cells[column.key]), undefined, { numeric: true }));
+    rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.name.localeCompare(b.cells.name, undefined, { numeric: true }));
+    const groups = view.groups.map((title) => ({ title, rows: [] }));
+    for (const row of rows) groups[view.nodes[row.index].group].rows.push(row);
+    return { columns, sort: column.key, descending, groups: groups.filter(({ rows: members }) => members.length) };
+  }
+
+  /** The list as text: what the view is, then a table per group. */
+  function listMarkdown(atlas, found, view, flags, sort) {
+    const { columns, groups } = table(found, view, flags, sort);
+    const status = view.view.status;
+    const cell = (value) => String(value).replaceAll("|", "\\|");
+    return [
+      `# ${atlas.title}: ${status ? `${status.title}, ${view.title}` : view.title}`, "", status ? `${status.summary} ${view.summary}` : view.summary, "", stamp(atlas), "",
+      `Read from ${view.view.reads}.`, "",
+      ...groups.flatMap(({ title, rows }) => [
+        ...(groups.length > 1 || title ? [`## ${title || "No group"}`, ""] : []),
+        `| ${columns.map(({ title: name }) => name).join(" | ")} |`, `| ${columns.map(({ number }) => (number ? "---:" : "---")).join(" | ")} |`,
+        ...rows.map(({ cells }) => `| ${columns.map(({ key }) => cell(cells[key])).join(" | ")} |`), ""
+      ])
+    ].join("\n");
+  }
+
   const csv = (rows) => rows.map((row) => row.map((value) => (/[",\n]/u.test(String(value ?? "")) ? `"${String(value).replaceAll('"', '""')}"` : String(value ?? ""))).join(",")).join("\n");
 
   /** One row per node, with every fact a node of this scene has. */
@@ -718,8 +782,8 @@
   /** The form a state is drawn in: the one it names, else the one its level reads best in. */
   function formOf(atlas, state) {
     if (FORMS.includes(state.form)) return state.form;
-    const level = atlas.levels.find(({ id }) => id === state.level) ?? atlas.levels[0];
-    return FORMS.includes(level?.form) && !state.inside ? level.form : "2d";
+    const best = viewOf(atlas, state).form;
+    return FORMS.includes(best) && !state.inside ? best : "2d";
   }
 
   /** Whether the findings show on the nodes: Check is on, or the status is Health. */
@@ -736,8 +800,8 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, SIZES, GROUPS, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
-    storyMarkdown, documentation, viewMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
+    storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };
 })(globalThis);

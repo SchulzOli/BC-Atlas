@@ -95,6 +95,10 @@ export function viewState(atlas, options = {}) {
   if (options.select) state.sel = findNode(atlas, options.select, "--select").id;
   // Without --form a level is drawn in the form it reads best in.
   state.form = oneOf(options.form, S.FORMS, "--form") || "";
+  if (options.sort !== undefined) {
+    if (options.form !== "list") throw new UsageError("--sort sorts the list: add --form list");
+    state.sort = oneOf(options.sort, S.SORTS, "--sort");
+  }
   state.size = oneOf(options.size, S.SIZES, "--size");
   state.group = oneOf(options.group, S.GROUPS, "--group");
   state.q = options.find ?? "";
@@ -266,7 +270,10 @@ export async function renderView(workspace, options = {}) {
 
   if (format === "text") return result(sceneText(atlas, found, scene, S.shown(scene, state, atlas), state));
   if (format === "json") return result(`${JSON.stringify(S.sceneData(atlas, found, scene, flags), null, 2)}\n`);
-  if (format === "md") return result(`${S.viewMarkdown(atlas, found, scene, flags)}\n`);
+  // The list: the same nodes as a table, grouped like the map and sorted by a column.
+  const listed = state.form === "list";
+  if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, json, or text");
+  if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, state.sort) : S.viewMarkdown(atlas, found, scene, flags)}\n`);
   if (format === "csv") {
     const rows = options.rows ?? "nodes";
     if (!["nodes", "relations"].includes(rows)) throw new UsageError("--rows must be nodes or relations");

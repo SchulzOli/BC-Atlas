@@ -35,6 +35,7 @@
   </header>
   <main id="stage" data-shows="map">
     <div id="graph"></div>
+    <div id="list" role="region" aria-label="The map as a list" tabindex="-1" hidden></div>
     <div id="message" role="status"></div>
     <!-- Top left: where the map looks. -->
     <div id="where" class="corner">
@@ -49,6 +50,7 @@
         <button role="radio" data-form="2d" aria-checked="true" title="A graph in a plane (1)">2D</button>
         <button role="radio" data-form="diagram" aria-checked="false" title="A diagram in layers (2)">Diagram</button>
         <button role="radio" data-form="3d" aria-checked="false" title="A graph in space (3)">3D</button>
+        <button role="radio" data-form="list" aria-checked="false" title="A table of the same nodes, grouped like the map (4)">List</button>
       </div>
     </div>
     <aside id="legend" class="float" aria-label="Legend" hidden></aside>

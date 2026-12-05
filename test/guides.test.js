@@ -33,7 +33,7 @@ test("every documented UI test is a guide in the graph, linked to the pages its 
 
   const usage = atlas.viewpoints.find(({ id }) => id === "usage");
   assert.ok(usage.kinds.includes("guide") && usage.relations.includes("documents") && usage.from.includes("guide"), "the viewpoint Application Usage shows the guides");
-  assert.ok(atlas.viewpoints.every(({ id, kinds }) => id === "usage" || !kinds?.includes("guide")), "the other viewpoints do not");
+  assert.ok(atlas.viewpoints.every(({ id, kinds }) => ["usage", "process"].includes(id) || !kinds?.includes("guide")), "the other viewpoints do not, but the one of the business processes");
   assert.ok(atlas.statuses.some(({ id }) => id === "guides"), "and a status says what the guides reach");
 
   const journey = atlas.stories.find(({ id }) => id === "journey-inbound-warehouse-request");

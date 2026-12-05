@@ -251,7 +251,7 @@ test("the app is one page with three areas, and the map fills the view", () => {
   assert.match(html, /const before = graph\?\.snapshot\(\);[\s\S]{0,260}from: before,/u);
   // Top right how it is drawn.
   assert.match(body, /<div id="how" class="corner">\s*<div class="segments float" id="forms"/u);
-  assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d"], "any part of the map in three forms");
+  assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d", "list"], "any part of the map in four forms");
   assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "view"]);
   // What floats on the map starts hidden: the legend, the selected node, the story.
   for (const id of ["legend", "inspector", "story"]) assert.match(body, new RegExp(`id="${id}" class="float"[^>]* hidden>`, "u"));

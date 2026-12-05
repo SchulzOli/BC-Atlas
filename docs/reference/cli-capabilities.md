@@ -54,7 +54,7 @@ Create the settings of a project, and connect BC Atlas to AI agents.
 What `bca view` and the map show; a level, viewpoint, or status with nothing in it does not exist for a project.
 
 - **Level** (`--level`): `landscape`, `apps`, `modules`, `objects`, `procedures`
-- **Viewpoint** (`--viewpoint`): `layered`, `information`, `cooperation`, `structure`, `usage`, `organization`
+- **Viewpoint** (`--viewpoint`): `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `organization`
 - **Status** (`--status`): `health`, `guides`, `permissions`, `coupling`, `visibility`
 
 ## Exit codes
