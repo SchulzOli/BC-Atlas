@@ -27,6 +27,7 @@ const flag = (description, extra = {}) => ({ type: "boolean", description, ...ex
 
 const OUTPUT = "Output";
 const SELECTION = "View selection";
+const FILTER = "Filter";
 const FILTERS = "Filters";
 const RENDERING = "Rendering";
 const GENERAL = "General";
@@ -154,6 +155,13 @@ export function createCapabilities(version) {
           inside: string("Go into a node: an object opens to its procedures, triggers, and events and what each does with other objects; an app or a namespace to its objects. A name, an ID, or a selector such as codeunit:50100.", { group: SELECTION, value: "node" }),
           focus: string("Only this node and what is near it (see --depth). A name, an ID, or a selector such as table:Customer.", { group: SELECTION, value: "node" }),
           depth: string("How many steps from the --focus node.", { group: SELECTION, value: "n", default: "1" }),
+          in: string("The scope: only these apps, namespaces, and objects, comma-separated. app:Contoso Core, namespace:Contoso.Core (with what is below it), table:Customer, or a name with * for any text; ! in front leaves it out.", { group: FILTER, repeatable: true, value: "selectors" }),
+          only: string("Only these elements and relationships, comma-separated, by their ArchiMate name (DataObject, Triggering) or what AL calls them (table, calls); ! in front leaves it out.", { group: FILTER, repeatable: true, value: "names" }),
+          state: string("Only nodes whose worst finding is one of these, comma-separated; error, warning, info, or none (nodes without a finding).", { group: FILTER, repeatable: true, value: "states" }),
+          direction: string("Which side of the --focus node: both, in (only what leads to it), or out (only what it leads to).", { group: FILTER, enum: ["both", "in", "out"], default: "both" }),
+          path: string("The shortest ways from the --focus node to this one, in place of what is near.", { group: FILTER, value: "node" }),
+          dim: flag("What the filter leaves out steps back in a picture instead of going away.", { group: FILTER }),
+          filter: string("A filter of .bca.json (filters) by its name; the options above add to it or change it.", { group: FILTER, value: "name" }),
           find: string("What Find does: in a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them.", { group: SELECTION, value: "text" }),
           hide: string("Kinds of node to leave out, as the legend names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           off: string("Kinds of relation to leave out (uses, reads, permits, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),

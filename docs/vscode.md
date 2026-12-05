@@ -65,6 +65,7 @@ Each corner of the map holds what belongs together:
 | Top left: where the map looks | **Level** | How close: Landscape, Apps, Modules, Objects, Procedures. Procedures are those of one object: select or open one first. |
 | | **Viewpoint** | Which elements and relationships show, by the name of the ArchiMate viewpoint. See [Level, viewpoint, and status](#level-viewpoint-and-status). |
 | | **Status** | What the colors say: health, guide reach, permissions, coupling, or visibility. None: each node in the color of what it is. |
+| | **Filter** | One panel for every filter: the scope (apps, namespaces, and objects as a tree in a window of its own), the focus with its depth, direction, and the path to another node, elements, relationships, and the state (the worst finding). What is left out goes away or steps back. The active filters are chips next to it; a click on a chip takes it away. **Save in .bca.json** keeps the filter under a name: the panel and Start list it, and `bca view --filter` and an exported file show the same nodes. |
 | | The **trail** | Where you are once you went into something: `Contoso Core › CON Item`. Every part of the way is one click back, and **‹** goes one step up. |
 | Top right: how it is drawn | **2D**, **Diagram**, **3D**, **List** | The form. The same nodes as a graph in a plane, as boxes in layers in the direction of their relations, as a graph in space, or as a list: a table grouped like the map, with a column for the status and for the relations in and out. A click on a column sorts by it, a click on a row selects the node, a double click goes into it. Anything in any form, and the selection, the search, and what the legend hides stay; a level opens in the form it reads best in (the landscape, the apps, and the business processes as a diagram). |
 | Right | The card of the selected node | What it is, its facts, its findings, and its relations. |
@@ -98,7 +99,7 @@ On the map:
 - **Drag** a node to put it where you want it, the background to move the
   picture (in 3D: to turn it, Shift-drag to move), and **scroll** to zoom.
 
-Keys: `/` find, `1` `2` `3` `4` the form, `[` `]` the level before and after,
+Keys: `/` find, `1` `2` `3` `4` the form, `F` the filter, `[` `]` the level before and after,
 `C` check, `+` `-` `0` zoom and fit, `Backspace` one step up the trail,
 `Esc` back (closes the card, ends a story, then goes one step up).
 

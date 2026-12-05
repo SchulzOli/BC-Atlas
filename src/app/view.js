@@ -25,6 +25,7 @@ const LOOKS = {
 const FONT = "Liberation Sans, Arial, Helvetica, sans-serif";
 
 const plural = (count, word, many = `${word}s`) => `${Number(count).toLocaleString("en-US")} ${count === 1 ? word : many}`;
+const simple = (value) => String(value ?? "").toLowerCase().replace(/[\s_-]+/gu, "");
 const normal = (value) => String(value ?? "").trim().toLowerCase().replaceAll('"', "");
 const several = (value) => [value ?? []].flat().flatMap((item) => String(item).split(",")).map((item) => item.trim()).filter(Boolean);
 
@@ -87,6 +88,29 @@ export function viewState(atlas, options = {}) {
       state.inside = node.id;
     }
     if (options.focus) state.focus = findNode(atlas, options.focus, "--focus").id;
+    // The filter: a named one of .bca.json, and what this call adds to it or changes of it.
+    if (options.filter !== undefined && options.filter !== "") {
+      const names = Object.keys(atlas.filters ?? {});
+      if (!names.includes(options.filter)) throw new UsageError(`unknown filter "${options.filter}"; ${names.length ? `.bca.json has: ${names.join(", ")}` : "the filters of a project are in .bca.json (filters)"}`);
+      state.filter = options.filter;
+    }
+    if (several(options.in).length) state.in = several(options.in).join("|");
+    if (several(options.only).length) {
+      const known = new Set([...atlas.nodes.flatMap(({ element, type, kind }) => [element, type, kind]), ...atlas.relations.flatMap(({ kind, relationship }) => [kind, relationship])].filter(Boolean).map(simple));
+      const unknown = several(options.only).filter((name) => !known.has(simple(name.replace(/^!/u, ""))));
+      if (unknown.length) throw new UsageError(`--only ${unknown.join(", ")}: no element or relationship of this project has that name; it has: ${[...new Set([...atlas.nodes.map(({ type, kind }) => type ?? kind), ...atlas.relations.map(({ kind }) => kind)])].sort().join(", ")}, and their ArchiMate names`);
+      state.only = several(options.only).join("|");
+    }
+    if (several(options.state).length) state.state = several(options.state).map((item) => oneOf(item, S.STATES, "--state")).join("|");
+    if (options.direction !== undefined) {
+      state.direction = oneOf(options.direction, S.DIRECTIONS, "--direction");
+      if (!state.focus && !(state.filter && atlas.filters[state.filter].focus)) throw new UsageError("--direction needs --focus, the node to start from");
+    }
+    if (options.path) {
+      if (!state.focus) throw new UsageError("--path needs --focus: the way leads from the --focus node to the --path node");
+      state.path = findNode(atlas, options.path, "--path").id;
+    }
+    if (options.dim) state.dim = "1";
     if (options.depth !== undefined) {
       if (!/^[1-9]\d*$/u.test(String(options.depth))) throw new UsageError("--depth must be a positive integer");
       state.depth = String(options.depth);
@@ -233,7 +257,7 @@ export async function renderView(workspace, options = {}) {
   const atlas = await workspace.atlas();
   const found = S.index(atlas);
   const state = viewState(atlas, options);
-  const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "find", "select", "hide", "off"].some((name) => options[name] !== undefined && options[name] !== "" && options[name] !== false);
+  const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "find", "select", "hide", "off", "filter", "in", "only", "state"].some((name) => options[name] !== undefined && options[name] !== "" && options[name] !== false);
 
   // Every story as one document.
   if (options.stories) {

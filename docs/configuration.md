@@ -225,7 +225,8 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
   "important": { "propagationCost": true, "instability": true, "visibility": false },
   "map": { "level": "modules", "viewpoint": "Layered", "status": "health", "form": "2d", "groupBy": "module", "maxNodes": 2000 },
   "filters": {
-    "Without permissions": { "elements": { "exclude": ["BusinessRole"] }, "relationships": { "exclude": ["Association"] } }
+    "Without permissions": { "elements": { "exclude": ["BusinessRole"] }, "relationships": { "exclude": ["Association"] } },
+    "Around the item": { "scope": { "include": ["app:Contoso Core"] }, "focus": { "node": "table:CON Item", "depth": 2, "direction": "in" }, "state": ["warning", "none"], "mode": "dim" }
   },
   "dashboard": [{ "tile": "health", "size": "wide" }, { "tile": "map", "filter": "Without permissions" }]
 }
@@ -235,12 +236,12 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
 | --- | --- |
 | `important` | The terms and metrics that count in this project; the glossary and the start page show those that are `true` |
 | `map` | What the map opens with: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint`, `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy`, and `maxNodes`, above which groups stand for single nodes |
-| `filters` | Named filters: `scope` by selector, `elements` and `relationships` by ArchiMate name, each with `include` and `exclude` |
+| `filters` | Named filters of the map. `scope` by selector (`app:Contoso Core`, `namespace:Contoso.Core`, `table:Customer`, a name with `*`), `elements` and `relationships` by ArchiMate name or by what AL calls them (`DataObject` or `table`, `Triggering` or `calls`), each with `include` and `exclude`; `state` (the worst finding of a node: `error`, `warning`, `info`, `none`); `focus` (`node`, `depth`, `direction`: `both`, `in`, `out`, and `path` to another node); `mode` (`hide`, the default, or `dim`). The Filter panel of the view writes them (**Save in .bca.json**) and lists them, Start shows them as ways into the map, and `bca view --filter <name>` and `#filter=<name>` in an exported file show the same nodes |
 | `dashboard` | The tiles of the start page in their order: `tile`, `size` (`normal`, `wide`), and for the map tile a `filter` |
 
-These four sections are read and checked today. The view applies them as the
-[redesign](../ROADMAP.md) moves on: the map, the filters, and the start page
-are its next steps.
+All four sections are read and checked. The view applies `filters` today;
+`important`, `map`, and `dashboard` follow as the [redesign](../ROADMAP.md)
+moves on: the start page and Setup are its next steps.
 
 ## Shape the generated documentation
 

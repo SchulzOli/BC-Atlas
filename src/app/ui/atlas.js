@@ -213,6 +213,7 @@
     listing(listed, lit);
     message(scene.entries.length ? "" : "<b>Nothing to show here.</b><span>This part of the source has no such nodes.</span>");
     toolbar();
+    chips();
     legend();
     inspector();
     storyBar(story, step);
@@ -411,6 +412,145 @@
     if (at !== undefined) set(S.trail(atlas, found, state)[Number(at)].change);
   });
 
+  // --------------------------------------------------------------- filters
+  const nodeLabel = (id) => (id && position.has(id) ? atlas.nodes[position.get(id)].label : "");
+  /** The active filters, each as a chip above the map: a click takes it away. */
+  function activeFilters() {
+    const parts = [];
+    if (state.filter) parts.push({ key: "filter", label: `Filter: ${state.filter}`, title: "A filter of .bca.json. Click to remove it" });
+    const scope = S.split(state.in);
+    const short = (selector) => selector.replace(/^[a-z]+:/u, "");
+    if (scope.include.length + scope.exclude.length > 3) parts.push({ key: "in", label: `Scope: ${scope.include.length ? `${scope.include.length} chosen` : "everything"}${scope.exclude.length ? `, ${scope.exclude.length} left out` : ""}` });
+    else {
+      for (const item of scope.include) parts.push({ key: `in:${item}`, label: `Only ${short(item)}` });
+      for (const item of scope.exclude) parts.push({ key: `in:!${item}`, label: `Without ${short(item)}` });
+    }
+    const only = S.split(state.only);
+    for (const item of only.include) parts.push({ key: `only:${item}`, label: `Only ${item}` });
+    for (const item of only.exclude) parts.push({ key: `only:!${item}`, label: `No ${item}` });
+    if (state.state) parts.push({ key: "state", label: `Findings: ${state.state.split("|").join(", ")}` });
+    if (state.focus && nodeLabel(state.focus)) {
+      const side = { in: "what leads to ", out: "what follows from " }[state.direction] ?? "near ";
+      parts.push({ key: "focus", label: state.path && nodeLabel(state.path) ? `Path: ${nodeLabel(state.focus)} to ${nodeLabel(state.path)}` : `${side[0].toUpperCase()}${side.slice(1)}${nodeLabel(state.focus)}${Number(state.depth) > 1 ? `, ${state.depth} steps` : ""}` });
+    }
+    for (const item of list(state.hide)) parts.push({ key: `hide:${item}`, label: `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
+    for (const item of list(state.off)) parts.push({ key: `off:${item}`, label: `No ${item}` });
+    if (state.dim && parts.length) parts.push({ key: "dim", label: "Dimmed", title: "What the filter leaves out steps back. Click to hide it instead" });
+    return parts;
+  }
+  function chips() {
+    const parts = activeFilters();
+    $("#chips").innerHTML = P.chips(parts);
+    const button = $("#filter-button");
+    button.classList.toggle("set", parts.length > 0);
+    button.innerHTML = `<b>Filter</b>${parts.length ? `<span class="count">${parts.length}</span>` : ""}`;
+  }
+  const NO_FOCUS = { focus: "", path: "", direction: "", depth: "1" };
+  const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", hide: "", off: "", ...NO_FOCUS };
+  $("#chips").addEventListener("click", (event) => {
+    const key = event.target.closest("[data-chip]")?.dataset.chip;
+    if (!key) return undefined;
+    const [name, ...rest] = key.split(":");
+    const item = rest.join(":");
+    if (name === "focus") return set(NO_FOCUS);
+    if (!item) return set({ [name]: "" });
+    return set({ [name]: toggled(state[name], item) });
+  });
+  /** A filter that is kept: in .bca.json where the page can write, else as text for it. */
+  async function saveFilter(name) {
+    if (!name) return toast("Give the filter a name first.");
+    const filter = S.savedFilter(atlas, found, state);
+    if (!Object.keys(filter).length) return toast("Nothing is filtered yet: choose a scope, a focus, elements, relationships, or a state.");
+    if (!LIVE) {
+      const text = `"filters": { ${JSON.stringify(name)}: ${JSON.stringify(filter)} }`;
+      const done = () => toast("Copied. Put it into .bca.json: an exported file does not write.");
+      if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(done, () => toast(text));
+      return toast(text);
+    }
+    try {
+      const saved = await call("saveFilter", { name, filter });
+      await load();
+      sized = undefined;
+      $("#start").dataset.of = "";
+      toast(`Saved "${name}" in ${saved.file}.`);
+      return set({ ...NO_FILTER, filter: name });
+    } catch (error) {
+      return toast(error.message);
+    }
+  }
+  async function dropFilter(name) {
+    try {
+      await call("saveFilter", { name });
+      await load();
+      $("#start").dataset.of = "";
+      return set(state.filter === name ? { filter: "" } : {});
+    } catch (error) {
+      return toast(error.message);
+    }
+  }
+  /** The scope as a tree in a window of its own: the apps, their namespaces, and their objects. */
+  function chooseScope() {
+    const now = S.effective(atlas, found, state);
+    const mask = S.masks(atlas, found, { ...DEFAULTS, in: now.in });
+    const apps = new Map();
+    atlas.nodes.forEach((node, at) => {
+      if (node.kind !== "object" || node.external) return;
+      const app = apps.get(node.app ?? "") ?? apps.set(node.app ?? "", new Map()).get(node.app ?? "");
+      const module = app.get(node.namespace ?? "") ?? app.set(node.namespace ?? "", []).get(node.namespace ?? "");
+      module.push({ label: node.label, type: node.type, selector: S.selectorOf(node), checked: !mask || Boolean(mask.nodes[at]) });
+    });
+    const tree = [...apps].sort(([a], [b]) => a.localeCompare(b)).map(([app, modules]) => ({
+      app: app || "No app",
+      selector: `app:${app}`,
+      count: [...modules.values()].reduce((sum, objects) => sum + objects.length, 0),
+      modules: [...modules].sort(([a], [b]) => a.localeCompare(b)).map(([name, objects]) => ({ name, selector: `module:${name}`, objects: objects.sort((a, b) => a.label.localeCompare(b.label)) }))
+    }));
+    const dialog = $("#scope");
+    dialog.innerHTML = P.scope(tree, atlas.title);
+    // A box of an app or a namespace says what is below it: all, none, or some.
+    const settle = () => {
+      for (const details of $$("details", dialog).reverse()) {
+        const own = $("summary input", details);
+        const below = $$(".leaves input, details > summary input", details).filter((box) => box !== own);
+        const leaves = $$(".leaves input", details);
+        own.checked = leaves.length > 0 && leaves.every((box) => box.checked);
+        own.indeterminate = !own.checked && leaves.some((box) => box.checked) && below.length > 0;
+      }
+    };
+    settle();
+    dialog.onchange = (event) => {
+      const details = event.target.closest("summary")?.parentElement;
+      if (details) for (const box of $$("input", details)) box.checked = event.target.checked;
+      settle();
+    };
+    dialog.onclick = (event) => {
+      if (!event.target.closest("[data-scope-act]")) return;
+      for (const box of $$("input", dialog)) box.checked = true;
+    };
+    dialog.onclose = () => {
+      if (dialog.returnValue === "cancel" || !dialog.returnValue) return;
+      // The shortest way to say it: an app, a namespace, or single objects.
+      const chosen = [];
+      let all = true;
+      for (const app of $$(".tree > details", dialog)) {
+        const own = $("summary input", app);
+        if (own.checked) {
+          chosen.push(own.dataset.scope);
+          continue;
+        }
+        all = false;
+        for (const module of $$("details", app)) {
+          const box = $("summary input", module);
+          if (box.checked) chosen.push(box.dataset.scope);
+          else chosen.push(...$$(".leaves input", module).filter((leaf) => leaf.checked).map((leaf) => leaf.dataset.scope));
+        }
+      }
+      set({ in: all ? "" : chosen.length ? chosen.join("|") : "!*" });
+    };
+    dialog.returnValue = "";
+    dialog.showModal();
+  }
+
   let folded;
   function legend() {
     const element = $("#legend");
@@ -567,12 +707,27 @@
     openMenu.setAttribute("aria-expanded", "false");
     openMenu = undefined;
   }
+  function menuHtml(button) {
+    const now = S.effective(atlas, found, state);
+    const names = { focus: nodeLabel(now.focus), path: nodeLabel(now.path), selected: state.sel && state.sel !== now.focus ? nodeLabel(state.sel) : "" };
+    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS });
+  }
+  /** A menu that stays open while its switches change shows what they are now. */
+  function refreshMenu() {
+    if (!openMenu) return;
+    const popover = $("#popover");
+    const top = popover.scrollTop;
+    const name = $("#filter-name")?.value;
+    popover.innerHTML = menuHtml(openMenu);
+    popover.scrollTop = top;
+    if (name !== undefined && $("#filter-name")) $("#filter-name").value = name;
+  }
   function showMenu(button) {
     if (openMenu === button) return closeMenu();
     closeMenu();
     if (!atlas || !scene) return undefined;
     const popover = $("#popover");
-    popover.innerHTML = P.menus[button.dataset.menu]({ atlas, scene, state, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS });
+    popover.innerHTML = menuHtml(button);
     popover.hidden = false;
     const box = button.getBoundingClientRect();
     const width = popover.offsetWidth;
@@ -609,6 +764,33 @@
       } catch (error) {
         toast(error.message);
       }
+    } else if (item.dataset.filterUse) {
+      // A saved filter, as it is kept: what was chosen here before gives way to it.
+      set({ ...NO_FILTER, filter: state.filter === item.dataset.filterUse ? "" : item.dataset.filterUse }).then(refreshMenu);
+    } else if (item.dataset.filterDrop) dropFilter(item.dataset.filterDrop).then(refreshMenu);
+    else if (item.dataset.filterOnly) {
+      const now = S.effective(atlas, found, state);
+      set({ only: toggled(now.only, `!${item.dataset.filterOnly}`) }).then(refreshMenu);
+    } else if (item.dataset.filterState) {
+      const now = S.effective(atlas, found, state);
+      const next = toggled(now.state || S.STATES.join("|"), item.dataset.filterState);
+      set({ state: next.split("|").filter(Boolean).length === S.STATES.length ? "" : next }).then(refreshMenu);
+    } else if (item.dataset.filterAct) {
+      const act = item.dataset.filterAct;
+      const now = S.effective(atlas, found, state);
+      if (act === "scope") {
+        closeMenu();
+        chooseScope();
+      } else if (act === "focus") set({ focus: state.sel, path: "", story: "" }).then(refreshMenu);
+      else if (act === "path") set({ focus: now.focus, path: state.sel, story: "" }).then(refreshMenu);
+      else if (act === "nopath") set({ path: "" }).then(refreshMenu);
+      else if (act === "nofocus") set({ ...NO_FOCUS, filter: state.filter && atlas.filters[state.filter]?.focus ? "" : state.filter }).then(refreshMenu);
+      else if (act === "reset") set(NO_FILTER).then(refreshMenu);
+      else if (act === "save") {
+        const name = $("#filter-name").value.trim();
+        closeMenu();
+        saveFilter(name);
+      }
     } else if (item.dataset.viewAct === "arrange") graph.relayout();
     else if (item.dataset.viewAct === "reset") {
       closeMenu();
@@ -620,7 +802,7 @@
   });
   $("#popover").addEventListener("change", (event) => {
     const field = event.target.dataset.view;
-    if (field) set({ [field]: event.target.value });
+    if (field) set({ [field]: event.target.value }).then(refreshMenu);
   });
 
   // --------------------------------------------------------------- toolbar
@@ -680,6 +862,10 @@
       $("#search").focus();
     } else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
     else if (event.key === "c" || event.key === "C") check();
+    else if (event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      showMenu($("#filter-button"));
+    }
     else if (state.story && event.key === "ArrowRight") storyAct("next");
     else if (state.story && event.key === "ArrowLeft") storyAct("previous");
     else if (state.story && event.key === " " && !event.target.closest?.("#list")) {

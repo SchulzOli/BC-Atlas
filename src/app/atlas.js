@@ -440,6 +440,8 @@ export async function createAtlas(workspace) {
     },
     sources: commonSources({ model, context }),
     config: overview.config,
+    // The named filters of .bca.json: the page lists them, and an exported file takes them along.
+    filters: context.config?.settings?.filters ?? {},
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),
     nodes: graph.nodes,
     relations: graph.relations,

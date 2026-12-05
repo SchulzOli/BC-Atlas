@@ -239,6 +239,30 @@ button.pill:hover, button.pill[aria-expanded="true"] { border-color: var(--borde
 .pill b { font-weight: 600; }
 button.pill::after { content: ""; width: 6px; height: 6px; margin: -3px 1px 0 2px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); opacity: 0.55; }
 button.pill.set { border-color: var(--accent); }
+#chips { margin: 0; flex-basis: 100%; }
+#chips:empty { display: none; }
+#chips .chip { height: 26px; border: 1px solid var(--border); background: var(--panel); box-shadow: var(--shadow); padding: 0 8px 0 10px; }
+#chips .chip span { color: var(--muted); font-size: 14px; margin-left: 2px; }
+#chips .chip:hover { border-color: var(--border-strong); }
+#filter-button .count { background: var(--accent); color: var(--on-text); font-size: 11px; }
+:root[data-theme="light"]:not([data-host="vscode"]) #filter-button .count { color: #fff; }
+#popover .chips { margin: 0; padding: 2px 10px 6px; }
+#popover .chip i { background: currentColor; }
+#popover .field.wide { grid-template-columns: 8.5em minmax(0, 1fr); }
+/* The scope as a tree, in a window of its own. */
+#scope { width: min(560px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel-solid); color: var(--text); box-shadow: var(--shadow); }
+#scope::backdrop { background: rgba(8, 14, 30, 0.38); }
+#scope form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
+#scope header { padding: 18px 20px 10px; }
+#scope h2 { margin: 0; font-size: 17px; font-weight: 700; }
+#scope header p { margin: 4px 0 0; color: var(--muted); }
+#scope .tree { overflow: auto; padding: 4px 20px 12px; }
+#scope details details { margin-left: 22px; }
+#scope summary { cursor: pointer; padding: 3px 0; }
+#scope label { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; }
+#scope .leaves { display: grid; margin-left: 40px; }
+#scope small { color: var(--muted); }
+#scope footer { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
 #trail { font-size: 13px; padding: 0 6px; min-width: 0; }
 #trail button, #trail b { height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: none; line-height: 28px; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }
 #trail button { color: var(--muted); }

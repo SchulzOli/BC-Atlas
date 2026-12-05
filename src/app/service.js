@@ -24,6 +24,8 @@ export function createService(workspace) {
       const docs = await workspace.docs();
       return docs ? { path: docs.path, scenarios: docs.scenarios } : { scenarios: 0 };
     },
+    // Keeps a filter of the map in .bca.json, or removes it (without `filter`).
+    saveFilter: ({ name, filter } = {}) => workspace.saveFilter(name, filter),
     refresh: () => {
       workspace.reset();
       return { generation: workspace.generation, updatedAt: workspace.updatedAt };

@@ -94,6 +94,12 @@ bca view ./app --level objects --rows relations -o relations.csv
 | Story, and a step of it | `--story`, `--step`; `--stories` for all |
 | Double-click an object, an app, or a namespace | `--inside` |
 | Neighbors on a node | `--focus`, `--depth` |
+| Filter: scope | `--in` |
+| Filter: elements and relationships | `--only` |
+| Filter: state | `--state` |
+| Filter: focus, its direction, and a path | `--focus`, `--depth`, `--direction`, `--path` |
+| Filter: what is left out steps back | `--dim` (in a picture) |
+| A filter saved in `.bca.json` | `--filter` |
 | The legend: hide a kind of node or relation | `--hide`, `--off` |
 | Display: size, group | `--size`, `--group` |
 | Click a node | `--select` (in a picture), or `--focus` |
@@ -110,6 +116,13 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--level objects` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
 | `--depth` | n | How many steps from the `--focus` node. Default: `1`. |
+| `--in` | selectors | The scope: only these apps, namespaces, and objects, comma-separated or repeated. `app:Contoso Core`, `namespace:Contoso.Core` (with what is below it), `module:Contoso.Core` (that namespace only), `table:Customer`, or a name with `*` for any text; `!` in front leaves it out (`'!*Test*'`). |
+| `--only` | names | Only these elements and relationships, by their ArchiMate name (`DataObject`, `Triggering`) or what AL calls them (`table`, `calls`); `!` in front leaves it out. A relationship filter leaves the nodes. |
+| `--state` | states | Only nodes whose worst finding is `error`, `warning`, `info`, or `none` (no finding). |
+| `--direction` | side | Which side of the `--focus` node: `both` (default), `in` (only what leads to it), or `out` (only what it leads to). |
+| `--path` | node | The shortest ways from the `--focus` node to this one, in place of what is near; `--direction` says whether they follow the relations. |
+| `--dim` | | What the filter leaves out steps back in a picture instead of going away. |
+| `--filter` | name | A filter of `.bca.json` ([`filters`](./configuration.md#the-view)) by its name. The options above add to it or change it, key by key. |
 | `--find` | text | In a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them. |
 | `--hide` | kinds | Kinds of node to leave out, as the legend names them (`codeunit`, `table`, `other apps`), comma-separated or repeated. |
 | `--off` | kinds | Kinds of relation to leave out (`uses`, `reads`, `permits`), comma-separated or repeated. |

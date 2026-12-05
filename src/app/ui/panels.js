@@ -101,6 +101,41 @@
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
         <hr><div class="actions"><button class="btn" data-view-act="arrange">Arrange again</button><button class="btn" data-view-act="reset">Reset the view</button></div>`;
     },
+    // One place for every filter: saved ones, the scope, the focus, elements, relationships, state, and hide or dim.
+    filter: ({ atlas, scene, state, now, names, live }) => {
+      const S = globalThis.BCA_SCENE;
+      const only = S.split(now.only);
+      const out = new Set(only.exclude.map((name) => name.toLowerCase()));
+      const states = new Set(now.state ? now.state.split("|") : S.STATES);
+      const scope = S.split(now.in);
+      const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
+      const chip = (attribute, key, label, off, color) => `<button class="chip ${off ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!off}" title="Show or leave out">${color ? `<i style="color:${esc(color)}"></i>` : ""}${esc(label)}</button>`;
+      const types = [...new Map(atlas.nodes.filter(({ kind }) => kind !== "rule").map((node) => [node.kind === "object" ? node.type : node.kind, node.color])).entries()].sort(([a], [b]) => a.localeCompare(b));
+      const relations = atlas.relations.filter(({ kind }) => !["error", "warning", "info"].includes(kind));
+      const saved = Object.keys(atlas.filters ?? {});
+      const direction = [["both", "Both sides"], ["in", "What leads to it"], ["out", "What it leads to"]];
+      return `
+        ${saved.length ? `<h3>Saved in .bca.json</h3>${saved.map((name) => `<div class="step"><button class="item" role="menuitemradio" data-filter-use="${esc(name)}" ${name === state.filter ? 'aria-current="true"' : ""}><b>${esc(name)}</b></button>${live ? `<button class="mini" data-filter-drop="${esc(name)}" title="Remove from .bca.json" aria-label="Remove ${esc(name)}">×</button>` : ""}</div>`).join("")}<hr>` : ""}
+        <h3>Scope</h3>
+        <p class="text">${scope.include.length || scope.exclude.length ? `${scope.include.length ? `Only ${esc(scope.include.map(short).join(", "))}` : "Everything"}${scope.exclude.length ? `, without ${esc(scope.exclude.map(short).join(", "))}` : ""}.` : "The whole project."}</p>
+        <div class="actions"><button class="btn" data-filter-act="scope">Choose apps, modules, objects…</button></div>
+        <h3>Focus</h3>
+        ${names.focus ? `<p class="text"><b>${esc(names.focus)}</b>${names.path ? ` to <b>${esc(names.path)}</b>: the shortest ways` : " and what is near it"}.</p>
+          ${names.path ? "" : `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3, 4].map((depth) => `<option ${String(depth) === String(now.depth) ? "selected" : ""}>${depth}</option>`).join("")}</select></label>`}
+          <label class="field"><span>Direction</span><select data-view="direction">${direction.map(([key, label]) => `<option value="${key === "both" ? "" : key}" ${(now.direction || "both") === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+          <div class="actions">${names.selected && !names.path ? `<button class="btn" data-filter-act="path">Path to ${esc(names.selected)}</button>` : ""}${names.path ? `<button class="btn" data-filter-act="nopath">Near it, not the path</button>` : ""}<button class="btn" data-filter-act="nofocus">Show all</button></div>`
+          : `<p class="text" style="color:var(--muted)">${names.selected ? "" : "Select a node first. "}Only a node and what is near it, where it leads, or the way to another node.</p>${names.selected ? `<div class="actions"><button class="btn" data-filter-act="focus">Focus on ${esc(names.selected)}</button></div>` : ""}`}
+        <h3>Elements</h3>
+        <div class="chips">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()), color)).join("")}</div>
+        <h3>Relationships</h3>
+        <div class="chips">${relations.map(({ kind, color }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()), color)).join("")}</div>
+        <h3>State</h3>
+        <div class="chips">${[["error", "with an error"], ["warning", "with a warning"], ["info", "with an info"], ["none", "without a finding"]].map(([key, label]) => chip("data-filter-state", key, label, !states.has(key))).join("")}</div>
+        <hr>
+        <label class="field wide"><span>What is left out</span><select data-view="dim"><option value="">goes away</option><option value="1" ${now.dim ? "selected" : ""}>steps back</option></select></label>
+        <label class="field wide"><span>Keep as</span><input type="text" id="filter-name" placeholder="a name" value="${esc(state.filter)}" autocomplete="off" spellcheck="false"></label>
+        <div class="actions"><button class="btn primary" data-filter-act="save" title="${live ? "Keeps the filter in .bca.json" : "Copies the filter for .bca.json: an exported file does not write"}">${live ? "Save in .bca.json" : "Copy for .bca.json"}</button><button class="btn" data-filter-act="reset">Reset</button></div>`;
+    },
     export: ({ exports }) => exports.map(([id, title, text]) => `<button class="item" role="menuitem" data-export="${id}"><b>${title}</b><small>${text}</small></button>`).join(""),
     sync: ({ atlas, scene, live, snapshot }) => `
       <p class="text"><b>${live ? "Live." : "A snapshot."}</b> ${live
@@ -111,6 +146,30 @@
       <dl class="facts">${[["This view", scene.view.reads], ...atlas.sources].map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl>
       ${live ? `<div class="actions"><button class="btn" data-sync="refresh">Read the source again</button></div>` : ""}`
   };
+
+  /**
+   * The active filters, as chips above the map: each says what it does, and a click takes it away.
+   * @param parts [{ key, label, title }] from atlas.js
+   */
+  const chips = (parts) => parts.map(({ key, label, title }) => `<button class="chip" data-chip="${esc(key)}" title="${esc(title ?? "Remove this filter")}">${esc(label)}<span aria-hidden="true">×</span></button>`).join("");
+
+  /**
+   * The scope as a tree: the project, its apps, their namespaces, and their objects.
+   * @param tree [{ app, selector, count, modules: [{ name, selector, objects: [{ label, type, selector, checked }] }] }]
+   */
+  function scope(tree, title) {
+    const box = (selector, label, extra = "", checked = false) => `<label><input type="checkbox" data-scope="${esc(selector)}" ${checked ? "checked" : ""}> <span>${esc(label)}</span>${extra}</label>`;
+    return `
+      <form method="dialog">
+        <header><h2>Scope</h2><p>What of ${esc(title)} the map shows. Everything checked: the whole project.</p></header>
+        <div class="tree">
+          ${tree.map((app) => `<details open><summary>${box(app.selector, app.app, ` <small>${fmt(app.count)}</small>`)}</summary>
+            ${app.modules.map((module) => `<details><summary>${box(module.selector, module.name || "No namespace", ` <small>${fmt(module.objects.length)}</small>`)}</summary>
+              <div class="leaves">${module.objects.map((object) => box(object.selector, object.label, ` <small>${esc(object.type)}</small>`, object.checked)).join("")}</div></details>`).join("")}</details>`).join("")}
+        </div>
+        <footer><button class="btn" type="button" data-scope-act="all">Whole project</button><span class="spacer"></span><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="apply">Apply</button></footer>
+      </form>`;
+  }
 
   /**
    * The map as a list: a table of the same nodes, grouped like the map, sortable by column.
@@ -153,6 +212,7 @@
         <section class="tile">
           <h2>The map, by level</h2>
           ${sizes.levels.map((level) => way({ area: "map", level: level.id, viewpoint: "layered", status: "" }, level.title, level.summary, sized(level))).join("")}
+          ${Object.keys(atlas.filters ?? {}).length ? `<h2 style="margin-top:14px">Filters</h2>${Object.keys(atlas.filters).map((name) => way({ area: "map", level: "objects", filter: name }, name, "A filter of .bca.json, on the level of the objects.")).join("")}` : ""}
           <small class="source">From the AL source and app.json</small>
         </section>
         <section class="tile">
@@ -196,5 +256,5 @@
       </div>`;
   }
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, chips, scope, menus, start, setup };
 })();

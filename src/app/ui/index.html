@@ -42,7 +42,9 @@
       <div class="segments float" id="levels" role="radiogroup" aria-label="Level: how close"></div>
       <button class="pill float menu" id="viewpoint-button" data-menu="viewpoint" aria-haspopup="true" aria-expanded="false" title="Which elements and relationships show"><span>Viewpoint</span><b id="viewpoint-name">Layered</b></button>
       <button class="pill float menu" id="status-button" data-menu="status" aria-haspopup="true" aria-expanded="false" title="What the colors say"><span>Status</span><b id="status-name">None</b></button>
+      <button class="pill float menu" id="filter-button" data-menu="filter" aria-haspopup="true" aria-expanded="false" title="Scope, focus, elements, relationships, and state (F)"><b>Filter</b></button>
       <nav id="trail" class="pill float" aria-label="Where the map is" hidden></nav>
+      <div id="chips" class="chips" aria-label="Active filters"></div>
     </div>
     <!-- Top right: how it is drawn. -->
     <div id="how" class="corner">
@@ -66,6 +68,7 @@
   <main id="start" class="page" aria-label="Start" hidden></main>
   <main id="setup" class="page" aria-label="Setup" hidden></main>
 </div>
+<dialog id="scope" aria-label="Scope of the map"></dialog>
 <div id="popover" hidden></div>
 <div id="toast" role="status"></div>
 <script>__BOOT__</script>

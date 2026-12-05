@@ -244,7 +244,7 @@ test("the app is one page with three areas, and the map fills the view", () => {
   assert.match(body, /<main id="start" class="page"[^>]* hidden><\/main>\s*<main id="setup" class="page"[^>]* hidden><\/main>/u);
   assert.doesNotMatch(body, /role="tablist"|id="sidebar"|id="lens-button"/u);
   // Top left where the map looks: the level, the viewpoint, the status, and the way that was gone.
-  assert.match(body, /<div id="where" class="corner">\s*<div class="segments float" id="levels"[^\n]+\n\s*<button class="pill float menu" id="viewpoint-button"[^\n]+\n\s*<button class="pill float menu" id="status-button"[^\n]+\n\s*<nav id="trail"[^>]* hidden><\/nav>/u);
+  assert.match(body, /<div id="where" class="corner">\s*<div class="segments float" id="levels"[^\n]+\n\s*<button class="pill float menu" id="viewpoint-button"[^\n]+\n\s*<button class="pill float menu" id="status-button"[^\n]+\n\s*<button class="pill float menu" id="filter-button"[^\n]+\n\s*<nav id="trail"[^>]* hidden><\/nav>\s*<div id="chips"/u);
   assert.match(html, /history\[moved \? "pushState" : "replaceState"\]/u, "a step to another place is one Back takes back");
   assert.match(html, /addEventListener\("popstate", followAddress\)/u);
   // The picture after a step starts from the picture before it.
@@ -252,7 +252,7 @@ test("the app is one page with three areas, and the map fills the view", () => {
   // Top right how it is drawn.
   assert.match(body, /<div id="how" class="corner">\s*<div class="segments float" id="forms"/u);
   assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d", "list"], "any part of the map in four forms");
-  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "view"]);
+  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "filter", "view"]);
   // What floats on the map starts hidden: the legend, the selected node, the story.
   for (const id of ["legend", "inspector", "story"]) assert.match(body, new RegExp(`id="${id}" class="float"[^>]* hidden>`, "u"));
   assert.match(html, /root\.BCA_GRAPH = \{ create, drawing, seed, step, random, layered \}/u, "the graph is part of the file");
@@ -310,7 +310,7 @@ test("the view is the same page in VS Code, as an MCP App, and as a file: every 
   const page = ["atlas.js", "host.js"].map((name) => readFileSync(new URL(`../src/app/ui/${name}`, import.meta.url), "utf8")).join("\n");
   const called = [...new Set([...page.matchAll(/\bcall\("(\w+)"/gu)].map(([, method]) => method))];
   const hostOnly = ["openFile", "saveFile"];
-  assert.deepEqual(called.slice().sort(), ["atlas", "inside", "openFile", "refresh", "saveFile"]);
+  assert.deepEqual(called.slice().sort(), ["atlas", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
   for (const method of called) assert.ok(service.methods.includes(method) || hostOnly.includes(method), `the view calls ${method}, which no host answers`);
   // Both hosts answer the two that are theirs.
   const extension = readFileSync(new URL("../vscode/src/extension.js", import.meta.url), "utf8");
@@ -349,7 +349,7 @@ test("the exported page works in a browser: the three areas, a selection, every 
     await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", sel: sync.id })}`);
     await page.waitForSelector("#inspector:not([hidden])");
     assert.match(await page.innerText("#inspector"), /CON Item Sync[\s\S]*Contoso\.Integration/u, "the selected node shows its facts");
-    for (const menu of ["story", "export", "sync", "viewpoint", "status", "view"]) {
+    for (const menu of ["story", "export", "sync", "viewpoint", "status", "filter", "view"]) {
       await page.click(`[data-menu="${menu}"]`);
       assert.ok(await page.isVisible("#popover"), `${menu} opens`);
       await page.keyboard.press("Escape");

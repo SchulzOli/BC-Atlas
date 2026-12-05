@@ -1,11 +1,12 @@
 // One analyzed AL project, shared by the VS Code extension (worker.js) and its
 // static export. The one view reads from here (atlas.js), so the app,
 // `bca check`, `bca docs`, and `bca export` always show the same.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
-import { feeds } from "../config.js";
+import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
@@ -132,6 +133,36 @@ export class Workspace {
       sources: commonSources({ model, context }),
       config: context.config.path ? path.relative(this.input, context.config.path).replaceAll("\\", "/") || ".bca.json" : undefined
     };
+  }
+
+  /**
+   * Keeps a filter of the map under a name in .bca.json (`filters`), or removes it without a filter.
+   * The file is checked like any other time it is read; a project without one gets one.
+   * @returns { file, name, filters }: the file that was written, and the names it holds now
+   */
+  async saveFilter(name, filter) {
+    const title = String(name ?? "").trim();
+    if (!title) throw new Error("a filter needs a name");
+    const { context } = await this.model();
+    const folder = statSync(this.input).isDirectory() ? this.input : path.dirname(this.input);
+    const file = context.config.path ?? path.join(folder, CONFIG_FILE);
+    let settings = {};
+    try {
+      settings = parseConfig(await fs.readFile(file, "utf8"), file);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const filters = { ...(settings.filters ?? {}) };
+    if (filter === undefined || filter === null) delete filters[title];
+    else filters[title] = filter;
+    const next = { ...settings, filters };
+    if (!Object.keys(filters).length) delete next.filters;
+    const text = `${JSON.stringify(next, null, 2)}\n`;
+    // What is written is read again the same way: a filter the schema does not allow is not kept.
+    parseConfig(text, file);
+    await fs.writeFile(file, text);
+    this.reset();
+    return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, name: title, filters: Object.keys(filters) };
   }
 
   async healthReport() {

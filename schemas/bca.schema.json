@@ -296,14 +296,14 @@
       }
     },
     "filters": {
-      "description": "Named filters of the map.",
+      "description": "Named filters of the map: the page lists them, `bca view --filter` and `#filter=` use them.",
       "type": "object",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "scope": {
-            "description": "Apps, namespaces, and objects by selector, such as Contoso.Core:** .",
+            "description": "Apps, namespaces, and objects by selector: app:Contoso Core, namespace:Contoso.Core (with what is below it), table:Customer, or a name with * for any text.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
@@ -332,40 +332,103 @@
             "additionalProperties": false,
             "properties": {
               "include": {
+                "description": "Only these.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/element"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "uniqueItems": true
               },
               "exclude": {
+                "description": "Not these.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/element"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "uniqueItems": true
               }
-            }
+            },
+            "description": "Elements by name: an ArchiMate element (DataObject) or what AL calls it (table)."
           },
           "relationships": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
               "include": {
+                "description": "Only these.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/relationship"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "uniqueItems": true
               },
               "exclude": {
+                "description": "Not these.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/relationship"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "uniqueItems": true
               }
+            },
+            "description": "Relationships by name: an ArchiMate relationship (Triggering) or what AL calls it (calls)."
+          },
+          "state": {
+            "description": "Only nodes whose worst finding is one of these; none: nodes without a finding.",
+            "type": "array",
+            "items": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "none"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "focus": {
+            "description": "A node and what is near it.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node"
+            ],
+            "properties": {
+              "node": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The node: type:name, such as codeunit:Sales-Post, or its name."
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many steps away (default 1)."
+              },
+              "direction": {
+                "enum": [
+                  "both",
+                  "in",
+                  "out"
+                ],
+                "description": "Both sides (default), only what leads to the node, or only what it leads to."
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Another node: the shortest ways from the node to it, in place of what is near."
+              }
             }
+          },
+          "mode": {
+            "enum": [
+              "hide",
+              "dim"
+            ],
+            "description": "What the filter leaves out goes away (default), or steps back."
           }
         }
       }

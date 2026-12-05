@@ -99,6 +99,13 @@ function createMcpServer(version = pkg.version) {
       inside: z.string().optional().describe("Go into this node: an object (codeunit:50100, table:Sales Header, or a name), or an app or a namespace"),
       focus: z.string().optional().describe("Only this node and what is near it: a name, an ID, or a selector such as table:Customer"),
       depth: z.number().int().positive().optional().describe("Steps from the focus node (default 1)"),
+      direction: z.enum(["both", "in", "out"]).optional().describe("Which side of the focus node: both (default), in (what leads to it), out (what it leads to)"),
+      path: z.string().optional().describe("The shortest ways from the focus node to this one, in place of what is near"),
+      in: z.array(z.string()).optional().describe("The scope: only these apps, namespaces, and objects (app:Contoso Core, namespace:Contoso.Core, table:Customer, a name with *; ! in front leaves it out)"),
+      only: z.array(z.string()).optional().describe("Only these elements and relationships, by ArchiMate name (DataObject, Triggering) or AL name (table, calls); ! in front leaves it out"),
+      state: z.array(z.enum(["error", "warning", "info", "none"])).optional().describe("Only nodes whose worst finding is one of these; none: without a finding"),
+      dim: z.boolean().optional().describe("What the filter leaves out steps back in a picture instead of going away"),
+      filter: z.string().optional().describe("A filter of .bca.json (filters) by its name; the fields above add to it"),
       find: z.string().optional().describe("Only nodes whose name, type, namespace, or ID match (in a picture they stand out)"),
       hide: z.array(z.string()).optional().describe("Kinds of node to leave out: codeunit, table, other apps, ..."),
       off: z.array(z.string()).optional().describe("Kinds of relation to leave out: uses, reads, permits, ..."),
@@ -141,7 +148,7 @@ function createMcpServer(version = pkg.version) {
         const guides = linkGuides(model, await loadGuideCorpus(options), options);
         return answer(guides ? inspectModel(model, { ...asked, guides }) : result);
       }
-      const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "stories", "find", "select", "hide", "off"].some((name) => values[name] !== undefined && values[name] !== false);
+      const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "stories", "find", "select", "hide", "off", "filter", "in", "only", "state"].some((name) => values[name] !== undefined && values[name] !== false);
       const format = values.format === "data" ? "json" : values.format ?? (values.output ? undefined : "json");
       if ((format === "svg" || format === "png") && !values.output) throw new Error(`a ${format} picture needs output, the file to write`);
       const { content, output, scene, atlas, counts, format: written } = await writeView(input, { ...values, format });

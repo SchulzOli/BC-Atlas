@@ -37,6 +37,20 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
   one a `[REQUIRES]` names triggers it. `bca docs` writes it as
   `views/process.md`.
+- **Filters in one place.** One panel of the map holds every filter: the
+  scope (apps, namespaces, and objects, as a tree in a window of its own),
+  the focus with its depth, its direction, and the path to another node,
+  elements, relationships, and the state (the worst finding of a node). What
+  a filter leaves out goes away or steps back (dim). The active filters are
+  chips above the map; a click takes one away. A filter is kept under a name
+  in `.bca.json` (`filters`: `scope`, `elements`, `relationships`, `state`,
+  `focus`, `mode`), from the panel in VS Code or by hand; the panel and Start
+  list it, and an exported file takes it along (`#filter=<name>`).
+- **The same filters in `bca view` and the MCP tool**: `--in` (scope),
+  `--only` (elements and relationships, by ArchiMate or AL name),
+  `--state`, `--direction` and `--path` (with `--focus`), `--dim`, and
+  `--filter <name>`. A filter saved in VS Code gives the same nodes in
+  `bca view` and in the exported file.
 - **A new look.** The map fills the view and its controls float above it:
   top left where it looks, top right how it is drawn, the selection on the
   right, the legend and the zoom at the bottom. Light and dark; in VS Code
