@@ -69,7 +69,9 @@ What comes after is open: open an issue with what you need.
 
 Removed on purpose, and not coming back without a new reason:
 
-- A target architecture: proposals, components, layers, baselines.
+- A target architecture as a model of its own: proposals, components,
+  baselines. Layers as a rule are not ruled out: which object type belongs
+  to which layer, and which layer may depend on which.
 - Running the AL compiler or its code analyzers.
 - A stored history of the documentation by commit or release, and trend
   reports built on one. Comparing two git states on demand stores nothing
