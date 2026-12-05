@@ -47,12 +47,22 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 | `unresolved-references` | info | References to objects outside the analyzed source. Add `.alpackages` symbols to resolve them. A wildcard permission (`tabledata * = R`) is not one. |
 
 `undocumented-public-api` reports once per object and lists the procedures,
-so a large app does not flood the results. Set it to `error`, `warning`,
-`info`, or `off` in `check.severities`:
+so a large app does not flood the results.
+
+Every rule can be set to `error`, `warning`, `info`, or `off` by its name
+in `check.severities`: `off` takes its findings away, a level gives them
+that severity. `cycles` and `undeclaredDependencies` set their rule under
+their own name, and `documentation` sets both rules about the user guides
+at once.
 
 ```json
-{ "check": { "severities": { "undocumented-public-api": "warning" } } }
+{ "check": { "severities": { "undocumented-public-api": "warning", "high-fan-out": "off" } } }
 ```
+
+**Setup** of the view lists every rule with its definition, its severity,
+its threshold, and its findings. In VS Code each of them is a control: a
+change is shown as the lines of `.bca.json` it changes, and written when
+you confirm. Turning a rule off is one line of the file.
 
 BC Atlas does not repeat what the AL analyzers check: DataClassification,
 ToolTips, `ObsoleteTag` and `ObsoleteReason`, or cyclomatic complexity.

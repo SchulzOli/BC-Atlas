@@ -18,7 +18,7 @@
 // }
 import { addGuides, GUIDE_COLOR, journeyStories, withGuides } from "./atlas-guides.js";
 import path from "node:path";
-import { elementOf, relationshipOf } from "../archimate.js";
+import { AL_TYPE_ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIONSHIP_DEFINITIONS, RELATION_RELATIONSHIPS, elementOf, relationshipOf } from "../archimate.js";
 import { RELATION_STYLES, TYPE_STYLES } from "../styles.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
 
@@ -76,6 +76,18 @@ export const VIEWPOINTS = [
   { id: "process", title: "Business Process Cooperation", hint: "the user guides and the order they follow", summary: "What people do, as the user guides tell it: which process leads to which, and the pages that serve each.", relations: ["triggers", "documents"], kinds: ["guide"], form: "diagram", reads: "the documented AL UI tests, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
   { id: "organization", title: "Organization", hint: "business roles and what they permit", summary: "Permission sets, as business roles, and what they permit and include.", relations: ["permits", "includes"], types: ["permissionset"], reads: "`permissionset` objects, their `Permissions`, and `IncludedPermissionSets`" }
 ];
+/** The numbers of a node: what its size on the map and the columns of the list can show. */
+const METRICS = [
+  { id: "usedBy", title: "Used by", summary: "Incoming coupling: how many nodes use this one. A change to it can reach each of them." },
+  { id: "uses", title: "Uses", summary: "Outgoing coupling: how many nodes this one uses. It can change with each of them." },
+  { id: "relations", title: "Relations", summary: "Used by and uses together: how connected a node is." },
+  { id: "instability", title: "Instability", summary: "Uses divided by relations. Near 0 a node is stable (much depends on it, it depends on little); near 1 it is unstable. The status Coupling colors by it." },
+  { id: "lines", title: "Lines of code", summary: "The lines of the object in the AL source." },
+  { id: "complexity", title: "Complexity", summary: "The branches in the code of an object: every if, case, and loop adds one." },
+  { id: "objects", title: "Objects", summary: "How many objects an app, a namespace, or an area holds." },
+  { id: "findings", title: "Findings", summary: "How many findings of the check are on a node." }
+];
+
 export const STATUSES = [
   { id: "health", title: "Health", summary: "Each node in the color of its worst finding." },
   { id: "guides", title: "Guide reach", summary: "What a user guide documents, what it reaches from there, and what no guide reaches." },
@@ -442,6 +454,18 @@ export async function createAtlas(workspace) {
     config: overview.config,
     // The named filters of .bca.json: the page lists them, and an exported file takes them along.
     filters: context.config?.settings?.filters ?? {},
+    // What Setup shows of the check: what it fails on, and every rule with its definition, severity, and threshold.
+    check: { failOn: report.failOn, rules: report.rules },
+    // What the words of the map mean: the metrics, and the ArchiMate elements and relationships in use.
+    glossary: {
+      metrics: METRICS,
+      elements: Object.fromEntries([...new Set(graph.nodes.map(({ element }) => element))].sort().map((element) => [element, ELEMENT_DEFINITIONS[element] ?? ""])),
+      relationships: Object.fromEntries([...new Set(graph.relations.map(({ relationship }) => relationship))].sort().map((relationship) => [relationship, RELATIONSHIP_DEFINITIONS[relationship] ?? ""])),
+      relations: Object.fromEntries(graph.relations.map(({ kind }) => [kind, RELATION_RELATIONSHIPS[kind]?.[3] ?? ""])),
+      types: Object.fromEntries([...new Set(graph.nodes.map((node) => (node.kind === "object" ? node.type : node.kind)))].sort().map((type) => [type, (AL_TYPE_ELEMENTS[type] ?? KIND_ELEMENTS[type])?.[1] ?? ""]))
+    },
+    // The terms and metrics .bca.json marks as the ones that count here.
+    important: Object.entries(context.config?.settings?.important ?? {}).filter(([, yes]) => yes).map(([name]) => name),
     // The tiles of Start, when .bca.json names them: their order and size.
     dashboard: context.config?.settings?.dashboard,
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),

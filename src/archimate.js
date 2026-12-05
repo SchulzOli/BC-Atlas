@@ -154,6 +154,35 @@ export const RELATION_RELATIONSHIPS = Object.freeze({
   info: ["Association", undefined, false, "A rule has a note on an object."]
 });
 
+/** What the elements BC Atlas uses mean, in its own words; the ArchiMate specification defines them. */
+export const ELEMENT_DEFINITIONS = Object.freeze({
+  ApplicationComponent: "A self-contained part of the software that holds behavior and can be replaced as a whole.",
+  ApplicationInterface: "A place where the software can be used: by a person, or by other software.",
+  ApplicationFunction: "Behavior that one application component performs.",
+  ApplicationEvent: "Something that happens in the software and that other behavior reacts to.",
+  ApplicationService: "Behavior the software offers to the outside, described by what it does, not by how.",
+  DataObject: "Data the software keeps or works on.",
+  BusinessRole: "The responsibility a person has when doing a part of the work.",
+  BusinessProcess: "A sequence of steps people do to reach a result.",
+  Constraint: "A limit on how the system may be built.",
+  Grouping: "Elements that belong together under one name."
+});
+
+/** What the relationships mean, in the words of BC Atlas; the ArchiMate specification defines them. */
+export const RELATIONSHIP_DEFINITIONS = Object.freeze({
+  Composition: "A whole consists of parts that do not exist without it.",
+  Aggregation: "A whole groups parts that also exist alone.",
+  Assignment: "Who performs behavior, or where it is carried out.",
+  Realization: "One element makes another, more abstract one, real.",
+  Serving: "One element provides what another needs to work.",
+  Access: "Behavior reads or writes data.",
+  Influence: "One element affects how well another reaches its goal.",
+  Triggering: "One element starts another: a cause and what follows it.",
+  Flow: "Something passes from one element to another.",
+  Specialization: "One element is a special kind of another.",
+  Association: "Two elements have to do with each other in a way no other relationship names."
+});
+
 /** Variable types of AL tests, and the object type each one names. */
 const VARIABLE_TYPES = { testpage: "page", testrequestpage: "requestpage" };
 

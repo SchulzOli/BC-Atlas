@@ -26,6 +26,8 @@ export function createService(workspace) {
     },
     // Keeps a filter of the map in .bca.json, or removes it (without `filter`).
     saveFilter: ({ name, filter } = {}) => workspace.saveFilter(name, filter),
+    // Changes one setting of .bca.json; without `write` it only says which lines would change.
+    changeSetting: ({ setting, value, write } = {}) => workspace.changeSetting(setting, value, { write: write === true }),
     refresh: () => {
       workspace.reset();
       return { generation: workspace.generation, updatedAt: workspace.updatedAt };

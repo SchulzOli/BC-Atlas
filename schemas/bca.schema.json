@@ -146,9 +146,35 @@
           "minimum": 1
         },
         "severities": {
-          "description": "Severity of the quality rules: error, warning, info, or off.",
+          "description": "Severity of a rule of the check, by its name: error, warning, info, or off. Setup lists every rule with its definition.",
           "type": "object",
           "properties": {
+            "high-fan-in": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "warning"
+            },
+            "high-fan-out": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "warning"
+            },
+            "forbidden-dependency": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
+            },
             "undocumented-public-api": {
               "enum": [
                 "error",
@@ -157,7 +183,91 @@
                 "off"
               ],
               "default": "info"
+            },
+            "page-without-guide": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "off"
+            },
+            "undocumented-ui-test": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "off"
+            },
+            "contract-fallback": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
+            },
+            "context-responsibility": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
+            },
+            "orphan-objects": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "info"
+            },
+            "unresolved-references": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "info"
+            },
+            "parse-error": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
+            },
+            "ambiguous-reference": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
+            },
+            "symbol-package-error": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ]
             }
+          },
+          "additionalProperties": {
+            "enum": [
+              "error",
+              "warning",
+              "info",
+              "off"
+            ]
           }
         },
         "contractExpectations": {

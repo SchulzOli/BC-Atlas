@@ -7,6 +7,7 @@ import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
+import { changedLines, setSetting } from "../config-edit.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
@@ -163,6 +164,34 @@ export class Workspace {
     await fs.writeFile(file, text);
     this.reset();
     return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, name: title, filters: Object.keys(filters) };
+  }
+
+  /**
+   * Changes one setting of .bca.json and leaves the rest of the file as it is. Without `write`
+   * nothing is written: the lines that would change come back, to show them first.
+   * @param setting the keys from the root, such as ["check", "severities", "high-fan-in"]
+   * @returns { file, lines: [{ line, before?, after? }], written }
+   */
+  async changeSetting(setting, value, { write = false } = {}) {
+    if (!Array.isArray(setting) || !setting.length || !setting.every((key) => typeof key === "string" && key)) throw new Error("a setting is named by its keys, such as [\"check\", \"failOn\"]");
+    const { context } = await this.model();
+    const folder = statSync(this.input).isDirectory() ? this.input : path.dirname(this.input);
+    const file = context.config.path ?? path.join(folder, CONFIG_FILE);
+    let before = "";
+    try {
+      before = await fs.readFile(file, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const after = setSetting(before, setting, value);
+    // What would be written is read like the file itself: a value the schema does not allow is not kept.
+    parseConfig(after, file);
+    const lines = changedLines(before, after);
+    if (write && lines.length) {
+      await fs.writeFile(file, after);
+      this.reset();
+    }
+    return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, lines, written: Boolean(write && lines.length) };
   }
 
   async healthReport() {

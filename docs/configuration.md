@@ -234,14 +234,14 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
 
 | Section | Does |
 | --- | --- |
-| `important` | The terms and metrics that count in this project; the glossary and the start page show those that are `true` |
+| `important` | The terms and metrics that count in this project: the glossary of Setup marks those that are `true` (a metric such as `instability`, an element such as `DataObject`, a relationship, a level, a viewpoint, a status) |
 | `map` | What the map opens with: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint`, `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy`, and `maxNodes`, above which groups stand for single nodes |
 | `filters` | Named filters of the map. `scope` by selector (`app:Contoso Core`, `namespace:Contoso.Core`, `table:Customer`, a name with `*`), `elements` and `relationships` by ArchiMate name or by what AL calls them (`DataObject` or `table`, `Triggering` or `calls`), each with `include` and `exclude`; `state` (the worst finding of a node: `error`, `warning`, `info`, `none`; the reach of the user guides: `documented`, `reached`, `unreached`; the permission: `permitted`, `unpermitted`; or a rule of the check by its name); `focus` (`node`, `depth`, `direction`: `both`, `in`, `out`, and `path` to another node); `mode` (`hide`, the default, or `dim`). The Filter panel of the view writes them (**Save in .bca.json**) and lists them, Start shows them as ways into the map, and `bca view --filter <name>` and `#filter=<name>` in an exported file show the same nodes |
 | `dashboard` | The tiles of Start in their order: `tile` (`health`: the state of the check; `todo`: the rules with findings, the most severe first; `guides`: documentation from tests; `map`: the ways into the map; `permissions`; `metrics`: the numbers of the project; `sources`: what is read; `changes`), `size` (`normal`, `wide`), and for the map tile a `filter` of `filters` it counts and opens through. Without it Start shows `health`, `todo`, `guides`, `permissions`, `map`, `metrics`, and `sources`. Every tile names its source, and every number is a way to the nodes or findings behind it |
 
-All four sections are read and checked. The view applies `filters` and
-`dashboard` today; `important` and `map` follow as the
-[redesign](../ROADMAP.md) moves on: Setup is its next step.
+All four sections are read and checked. The view applies `filters`,
+`dashboard`, and `important` today; `map` follows as the
+[redesign](../ROADMAP.md) moves on.
 
 ## Shape the generated documentation
 

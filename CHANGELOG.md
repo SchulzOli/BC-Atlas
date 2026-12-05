@@ -37,6 +37,19 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
   one a `[REQUIRES]` names triggers it. `bca docs` writes it as
   `views/process.md`.
+- **Setup shows the check and the glossary, and writes `.bca.json`.**
+  Every rule of `bca check` with its definition, severity, threshold, and
+  findings; every level, viewpoint, status, and metric, and every ArchiMate
+  element and relationship in use, with what each is in AL. In VS Code the
+  severity of a rule, a threshold, and what the check fails on are
+  controls: the lines of `.bca.json` that change are shown first, then
+  written, and the rest of the file stays as it is. The MCP App and an
+  exported file show the same, read only. `important` of `.bca.json` marks
+  the terms that count in the project.
+- **Every rule of the check can be set by its name.** `check.severities`
+  takes any rule (`high-fan-in`, `orphan-objects`, `parse-error`, ...):
+  `off` takes its findings away, a level gives them that severity. The
+  report of `bca check` lists the rules with their severity (`rules`).
 - **Start is the dashboard of the project.** Its tiles are the state of
   the check, what to do now (the rules with findings, the most severe
   first), documentation from tests, permissions, the ways into the map, the

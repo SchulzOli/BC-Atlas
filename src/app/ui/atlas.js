@@ -12,6 +12,8 @@
   const BOOT = window.BCA_APP ?? { mode: "static" };
   // Where the view runs, and what answers its requests (host.js).
   const { MCP, LIVE, vscode, inflate, call, toast, message, download, fileName } = BCA_HOST.connect(BOOT);
+  // Setup writes .bca.json in VS Code only; the MCP app and an exported file show the same, read only.
+  const EDIT = LIVE && !MCP;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   // The markup of the panels and menus (panels.js).
@@ -324,7 +326,7 @@
       page.hidden = state.area !== id;
       if (page.hidden) continue;
       closeMenu();
-      const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE });
+      const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE, edit: EDIT });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
     }
@@ -335,6 +337,39 @@
   $("#areas").addEventListener("click", (event) => {
     const area = event.target.closest("button")?.dataset.area;
     if (area) set({ area });
+  });
+  /** A setting changed in Setup: the lines of .bca.json that would change are shown, then written. */
+  async function changeSetting(control) {
+    const setting = JSON.parse(control.dataset.setting);
+    const value = control.dataset.number === undefined ? control.value : Number(control.value);
+    const again = () => { $("#setup").dataset.of = ""; areas(); };
+    try {
+      if (control.dataset.number !== undefined && !(Number.isInteger(value) && value > 0)) throw new Error("a limit is a whole number above 0");
+      const shown = await call("changeSetting", { setting, value });
+      const dialog = $("#change");
+      dialog.innerHTML = P.change(shown);
+      dialog.onclose = async () => {
+        if (dialog.returnValue !== "write") return again();
+        try {
+          const written = await call("changeSetting", { setting, value, write: true });
+          await load();
+          again();
+          return toast(`Wrote ${written.file}`);
+        } catch (error) {
+          again();
+          return toast(error.message);
+        }
+      };
+      dialog.returnValue = "";
+      return dialog.showModal();
+    } catch (error) {
+      again();
+      return toast(error.message);
+    }
+  }
+  $("#setup").addEventListener("change", (event) => {
+    const control = event.target.closest("[data-setting]");
+    if (control && EDIT) changeSetting(control);
   });
   for (const id of ["start", "setup"]) {
     $(`#${id}`).addEventListener("click", (event) => {

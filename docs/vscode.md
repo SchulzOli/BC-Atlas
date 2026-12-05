@@ -21,7 +21,7 @@ MCP App, and in an exported file:
 | --- | --- |
 | **Start** | The dashboard of the project: the state of the check, what to do now (the rules with findings, the most severe first), documentation from tests, permissions, the ways into the map by level, by viewpoint, by story, and by filter, the numbers of the project, and what is read. Every tile names its source, and every number is a way to the nodes or findings behind it. Tiles, order, and size come from `dashboard` in `.bca.json`. **BC Atlas: Open Start** opens it, and an exported file opens on it. |
 | **Map** | The system. The map fills the view and its controls float above it. **BC Atlas: Open Map** opens it on the object at the cursor. |
-| **Setup** | What BC Atlas reads for this project, and what the words of the map mean: the levels, viewpoints, and statuses, and the ArchiMate elements and relationships that are there. |
+| **Setup** | What BC Atlas reads for this project, the check, and the glossary. **Check** lists every rule of `bca check` with its definition, its severity, its threshold, and its findings (a click on the count shows the nodes); in VS Code the severity, the threshold, and what the check fails on are controls: a change is shown as the lines of `.bca.json` it changes and written when you confirm. The glossary defines every level, viewpoint, status, and metric, and every ArchiMate element and relationship that is there, with what each is in AL; what `important` of `.bca.json` names is marked. The MCP App and an exported file show the same, read only. |
 
 The AL source is the only fact; everything BC Atlas reads from it is one
 graph, and three switches decide which part of it the map shows. In VS Code

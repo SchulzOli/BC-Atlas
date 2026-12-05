@@ -310,7 +310,7 @@ test("the view is the same page in VS Code, as an MCP App, and as a file: every 
   const page = ["atlas.js", "host.js"].map((name) => readFileSync(new URL(`../src/app/ui/${name}`, import.meta.url), "utf8")).join("\n");
   const called = [...new Set([...page.matchAll(/\bcall\("(\w+)"/gu)].map(([, method]) => method))];
   const hostOnly = ["openFile", "saveFile"];
-  assert.deepEqual(called.slice().sort(), ["atlas", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
+  assert.deepEqual(called.slice().sort(), ["atlas", "changeSetting", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
   for (const method of called) assert.ok(service.methods.includes(method) || hostOnly.includes(method), `the view calls ${method}, which no host answers`);
   // Both hosts answer the two that are theirs.
   const extension = readFileSync(new URL("../vscode/src/extension.js", import.meta.url), "utf8");

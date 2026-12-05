@@ -3,6 +3,7 @@ import { qualityFindings } from "./quality-rules.js";
 import { FAIL_LEVELS, SEVERITIES } from "./capabilities.js";
 import { analyzeContractFallbacks } from "./contract-analysis.js";
 import { analyzeContextResponsibilities } from "./context-analysis.js";
+import { rulesOf, severityOf } from "./rules.js";
 
 const SEVERITY_RANK = { error: 3, warning: 2, info: 1 };
 
@@ -183,12 +184,23 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
   }
 
   findings.push(...undeclaredDependencies(levels, model, undeclaredSeverity));
-  findings.push(...documentationFindings(guides, model, documentationSeverity));
+  // The two rules about the user guides: check.documentation sets both, check.severities each.
+  for (const rule of ["page-without-guide", "undocumented-ui-test"]) {
+    const severity = severityOf(rule, settings);
+    findings.push(...documentationFindings(guides, model, severity).filter((item) => item.rule === rule));
+  }
   findings.push(...analyzeContractFallbacks(model, settings.contractExpectations));
   const contextResponsibilities = analyzeContextResponsibilities(model, settings.contexts);
   findings.push(...contextResponsibilities.findings);
   // Documentation of the public API (what the AL analyzers do not check).
   findings.push(...qualityFindings(objects, settings));
+
+  // check.severities sets any rule: off takes its findings away, a level gives them that severity.
+  for (let at = findings.length - 1; at >= 0; at--) {
+    const level = severityOf(findings[at].rule, settings);
+    if (level === "off") findings.splice(at, 1);
+    else if (SEVERITIES.includes(level)) findings[at] = { ...findings[at], severity: level };
+  }
 
   findings.sort((left, right) =>
     SEVERITY_RANK[right.severity] - SEVERITY_RANK[left.severity] ||
@@ -228,6 +240,8 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
     counts,
     hubs,
     findings,
+    // Every rule with its severity, its threshold, and its findings: what Setup shows.
+    rules: rulesOf(settings, findings),
     ...(settings.contexts !== undefined ? { contextResponsibilities } : {})
   };
 }

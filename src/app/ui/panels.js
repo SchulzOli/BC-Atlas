@@ -244,33 +244,94 @@
       </div>`;
   }
 
-  /** Setup: what BC Atlas reads, and what the words of the map mean. */
-  function setup({ atlas, live }) {
-    const elements = new Map();
+  /**
+   * Setup: what BC Atlas reads, every rule of the check with its definition, severity, and threshold,
+   * and what the words of the map mean. With `edit` (VS Code) the settings are controls that write .bca.json.
+   */
+  function setup({ atlas, live, edit }) {
+    const titled = (name) => name.replace(/([a-z])([A-Z])/gu, "$1 $2");
+    const counted = (items, key) => {
+      const counts = new Map();
+      for (const item of items) for (const name of [].concat(key(item))) counts.set(name, (counts.get(name) ?? 0) + 1);
+      return counts;
+    };
+    const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
+    const MAP = { area: "map", level: "objects", viewpoint: "layered" };
+    const important = new Set((atlas.important ?? []).map((name) => name.toLowerCase().replace(/[\s_-]+/gu, "")));
+    const marked = (...names) => (names.some((name) => important.has(String(name).toLowerCase().replace(/[\s_-]+/gu, ""))) ? ' class="important" title="Counts in this project (important in .bca.json)"' : "");
+    const setting = (path) => esc(JSON.stringify(path));
+    const { failOn, rules } = atlas.check;
+
+    // The check: what it fails on, and every rule.
+    const level = (rule) => (edit
+      ? `<select data-setting='${setting(rule.setting)}' aria-label="Severity of ${esc(rule.id)}">${[...(rule.default === "found" && !["error", "warning", "info", "off"].includes(rule.severity) ? [["found", "as found"]] : []), ["error", "error"], ["warning", "warning"], ["info", "info"], ["off", "off"]].map(([value, label]) => `<option value="${value}" ${value === rule.severity ? "selected" : ""}>${label}</option>`).join("")}</select>`
+      : `<span class="level ${esc(rule.severity)}">${rule.severity === "found" ? "as found" : esc(rule.severity)}</span>`);
+    const limit = (rule) => (!rule.threshold ? "" : edit
+      ? `<label class="limit">more than <input type="number" min="1" step="1" value="${rule.threshold.value}" data-setting='${setting(rule.threshold.setting)}' data-number aria-label="Limit of ${esc(rule.id)}"> ${esc(rule.threshold.unit)}</label>`
+      : `<span class="limit">more than <b>${fmt(rule.threshold.value)}</b> ${esc(rule.threshold.unit)}</span>`);
+    const findings = (rule) => (rule.findings
+      ? `<button class="link" ${to({ ...MAP, status: "health", state: rule.id })} title="Show the nodes on the map">${fmt(rule.findings)}</button>`
+      : rule.severity === "off" ? "" : "0");
+    const check = `
+      <section class="tile wide" data-tile="check"><h2>Check</h2>
+        <p>The rules of <code>bca check</code>. The check fails on ${edit
+    ? `<select data-setting='${setting(["check", "failOn"])}' aria-label="The check fails on">${["error", "warning", "info", "never"].map((value) => `<option ${value === failOn ? "selected" : ""}>${value}</option>`).join("")}</select>`
+    : `<b>${esc(failOn)}</b>`}${failOn === "never" ? "" : " and above"}. ${edit ? "A change is shown before it is written to <code>.bca.json</code>." : "The <code>check</code> section of <code>.bca.json</code> sets them."}</p>
+        <table class="rules"><thead><tr><th>Rule</th><th>What it finds</th><th>Severity</th><th class="number">Findings</th></tr></thead><tbody>${rules.map((rule) => `
+          <tr data-rule="${esc(rule.id)}" class="${rule.severity === "off" ? "off" : ""}"><th scope="row"><b>${esc(rule.title)}</b><code>${esc(rule.id)}</code></th>
+            <td>${rich(rule.definition)}${rule.threshold ? `<br>${limit(rule)}` : ""}${rule.needs ? `<br><small>Needs ${rich(`\`${rule.needs}\``)} in .bca.json.</small>` : ""}</td>
+            <td>${level(rule)}</td><td class="number">${findings(rule)}</td></tr>`).join("")}</tbody></table>
+        <small class="source">From <code>check</code> in .bca.json; what is not set there has its default</small>
+      </section>`;
+
+    // The glossary: every word of the map with what it means.
+    const words = (title, text, items, id) => `<section class="tile wide" data-tile="${id}"><h2>${title}</h2><p>${text}</p><dl class="facts">${items.map(({ id: key, title: name, summary: about }) => `<dt${marked(key, name)}>${esc(name)}</dt><dd>${esc(about)}</dd>`).join("")}</dl></section>`;
+    const nodes = counted(atlas.nodes, (node) => node.element);
+    const types = new Map();
     for (const node of atlas.nodes) {
-      const entry = elements.get(node.element) ?? elements.set(node.element, { layer: node.layer, aspect: node.aspect, count: 0, kinds: new Set() }).get(node.element);
+      const type = node.kind === "object" ? node.type : node.kind;
+      const entry = types.get(type) ?? types.set(type, { element: node.element, count: 0 }).get(type);
       entry.count++;
-      entry.kinds.add(node.kind === "object" ? node.type : node.kind);
     }
-    const relationships = new Map();
-    for (const relation of atlas.relations) {
-      const name = [relation.relationship, relation.access].filter(Boolean).join(" ");
-      (relationships.get(name) ?? relationships.set(name, []).get(name)).push(relation.kind);
-    }
-    const words = (title, text, items) => `<section class="tile wide"><h2>${title}</h2><p>${text}</p><dl class="facts">${items.map(({ title: name, summary: about }) => `<dt>${esc(name)}</dt><dd>${esc(about)}</dd>`).join("")}</dl></section>`;
+    const elements = Object.entries(atlas.glossary.elements).map(([name, definition]) => {
+      const [layer, aspect] = [atlas.nodes.find((node) => node.element === name)?.layer, atlas.nodes.find((node) => node.element === name)?.aspect];
+      const own = [...types].filter(([, entry]) => entry.element === name).sort((a, b) => b[1].count - a[1].count);
+      return `<tr data-element="${esc(name)}"><th scope="row"${marked(name, titled(name))}>${esc(titled(name))}<small>${esc(layer)}, ${esc(aspect)}</small></th><td>${esc(definition)}
+        <dl class="in-al">${own.map(([type, entry]) => `<dt><button class="link" ${to({ ...MAP, only: type })} title="Show on the map">${esc(type)}</button> <small>${fmt(entry.count)}</small></dt><dd>${esc(atlas.glossary.types[type] ?? "")}</dd>`).join("")}</dl></td>
+        <td class="number"><button class="link" ${to({ ...MAP, only: name })} title="Show on the map">${fmt(nodes.get(name) ?? 0)}</button></td></tr>`;
+    });
+    const kinds = new Map();
+    for (const relation of atlas.relations) (kinds.get(relation.relationship) ?? kinds.set(relation.relationship, []).get(relation.relationship)).push(relation);
+    const relationships = Object.entries(atlas.glossary.relationships).map(([name, definition]) => `<tr data-relationship="${esc(name)}"><th scope="row"${marked(name)}>${esc(name)}</th><td>${esc(definition)}
+        <dl class="in-al">${(kinds.get(name) ?? []).map((relation) => `<dt><i class="line" style="color:${esc(relation.color)}"></i>${esc(relation.kind)}${relation.access ? ` <small>${esc(relation.access)}</small>` : ""}${relation.reversed ? " <small>reversed</small>" : ""}</dt><dd>${esc(atlas.glossary.relations[relation.kind] ?? "")}</dd>`).join("")}</dl></td></tr>`);
+
     return `
-      <header><h1>Setup</h1><p>What BC Atlas reads for ${esc(atlas.title)}, and what the words of the map mean. ${live ? "The settings of the project are in <code>.bca.json</code>; <b>BC Atlas: Set Up…</b> opens the file." : "The settings of the project are in <code>.bca.json</code>."}</p></header>
+      <header><h1>Setup</h1><p>What BC Atlas reads for ${esc(atlas.title)}, what the check asks for, and what the words of the map mean. ${edit ? "Every setting of the project is in <code>.bca.json</code>; a change here is shown first and then written there." : live ? "Every setting of the project is in <code>.bca.json</code>." : "Every setting of the project is in <code>.bca.json</code>; this page shows them and changes nothing."}</p></header>
       <div class="tiles">
-        <section class="tile wide"><h2>Read from</h2><dl class="facts">${atlas.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl></section>
-        ${words("Levels", "How close the map is.", atlas.levels)}
-        ${words("Viewpoints", "Which elements and relationships show, by the name of the ArchiMate viewpoint.", atlas.viewpoints)}
-        ${words("Statuses", "What the colors say, on every level and in every viewpoint.", atlas.statuses)}
-        <section class="tile wide"><h2>Elements</h2><p>Every node is an ArchiMate element. What AL knows more exactly, such as table or codeunit, is a fact of the node.</p>
-          <table><thead><tr><th>Element</th><th>Layer</th><th>Aspect</th><th>In AL</th><th class="number">Nodes</th></tr></thead><tbody>${[...elements].sort((a, b) => b[1].count - a[1].count).map(([name, entry]) => `<tr><td>${esc(name.replace(/([a-z])([A-Z])/gu, "$1 $2"))}</td><td>${esc(entry.layer)}</td><td>${esc(entry.aspect)}</td><td>${esc([...entry.kinds].sort().join(", "))}</td><td class="number">${fmt(entry.count)}</td></tr>`).join("")}</tbody></table></section>
-        <section class="tile wide"><h2>Relationships</h2><p>Every relation is an ArchiMate relationship; its kind in AL stays next to it.</p>
-          <table><thead><tr><th>Relationship</th><th>In AL</th></tr></thead><tbody>${[...relationships].sort(([a], [b]) => a.localeCompare(b)).map(([name, kinds]) => `<tr><td>${esc(name)}</td><td>${esc(kinds.join(", "))}</td></tr>`).join("")}</tbody></table></section>
+        <section class="tile wide" data-tile="sources"><h2>Read from</h2><dl class="facts">${atlas.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl></section>
+        ${check}
+        ${words("Levels", "How close the map is.", atlas.levels, "levels")}
+        ${words("Viewpoints", "Which elements and relationships show, by the name of the ArchiMate viewpoint.", atlas.viewpoints, "viewpoints")}
+        ${words("Statuses", "What the colors say, on every level and in every viewpoint.", atlas.statuses, "statuses")}
+        ${words("Metrics", "The numbers of a node: its size on the map, and the columns of the list.", atlas.glossary.metrics, "metrics")}
+        <section class="tile wide" data-tile="elements"><h2>Elements</h2><p>Every node is an ArchiMate element. What AL knows more exactly, such as table or codeunit, is a fact of the node.</p>
+          <table class="glossary"><thead><tr><th>Element</th><th>What it is, and what it is in AL</th><th class="number">Nodes</th></tr></thead><tbody>${elements.join("")}</tbody></table>
+          <small class="source">Elements of the ArchiMate specification; the mapping is docs/archimate.md</small></section>
+        <section class="tile wide" data-tile="relationships"><h2>Relationships</h2><p>Every relation is an ArchiMate relationship; its kind in AL stays next to it. Reversed: BC Atlas draws "A uses B", ArchiMate says "B serves A".</p>
+          <table class="glossary"><thead><tr><th>Relationship</th><th>What it says, and what it is in AL</th></tr></thead><tbody>${relationships.join("")}</tbody></table>
+          <small class="source">Relationships of the ArchiMate specification; the mapping is docs/archimate.md</small></section>
       </div>`;
   }
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, chips, scope, menus, start, setup };
+  /** A change of .bca.json before it is written: the lines that go and the lines that come. */
+  function change({ file, lines }) {
+    return `
+      <form method="dialog">
+        <header><h2>Change ${esc(file)}</h2><p>${lines.length ? `${plural(lines.length, "line")} of the file ${lines.length === 1 ? "changes" : "change"}. Nothing else is touched.` : "The file already says this."}</p></header>
+        <div class="diff">${lines.map(({ line, before, after }) => `${before === undefined ? "" : `<div class="old"><span>${line}</span><code>- ${esc(before)}</code></div>`}${after === undefined ? "" : `<div class="new"><span>${line}</span><code>+ ${esc(after)}</code></div>`}`).join("")}</div>
+        <footer><span class="spacer"></span><button class="btn" value="cancel">Cancel</button>${lines.length ? '<button class="btn primary" value="write">Write</button>' : ""}</footer>
+      </form>`;
+  }
+
+  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, chips, scope, change, menus, start, setup };
 })();

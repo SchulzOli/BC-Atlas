@@ -217,6 +217,34 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 .todo li.warning b { color: var(--warn); }
 .todo code { font-size: 12.5px; overflow-wrap: anywhere; }
 .todo small { display: block; color: var(--muted); font-size: 12.5px; }
+/* Setup: the rules of the check, and the glossary. */
+.tile table.rules th[scope="row"] { white-space: nowrap; }
+.tile table.rules th[scope="row"] b { display: block; color: var(--text); font-size: 13px; }
+.tile table.rules th[scope="row"] code { font-size: 11.5px; font-weight: 400; }
+.tile table.rules tr.off :is(th b, td:nth-child(2)) { color: var(--muted); }
+.tile table :is(select, input[type="number"]) { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-solid); color: var(--text); }
+.tile p select { font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-solid); color: var(--text); }
+.tile input[type="number"] { width: 5.5em; }
+.tile .limit { display: inline-block; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+.tile .level { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tile .level.error { color: var(--error); }
+.tile .level.warning { color: var(--warn); }
+.tile .level.off, .tile .level.found { color: var(--muted); font-weight: 400; }
+.tile button.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; cursor: pointer; }
+.tile button.link:hover { text-decoration-color: currentColor; }
+.tile table.glossary th[scope="row"] { color: var(--text); font-size: 13px; white-space: nowrap; }
+.tile table.glossary th small { display: block; font-weight: 400; color: var(--muted); }
+.tile dl.in-al { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 6px 0 2px; font-size: 12.5px; color: var(--muted); }
+.tile dl.in-al dt { color: var(--text); }
+.tile dl.in-al dd { margin: 0; }
+.tile dl.in-al i.line { display: inline-block; width: 14px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px; }
+.tile .important::after { content: " ★"; color: var(--warn); }
+#change .diff { overflow: auto; padding: 4px 20px 12px; font-size: 12.5px; }
+#change .diff div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); border-radius: 4px; }
+#change .diff span { color: var(--muted); text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; }
+#change .diff code { white-space: pre-wrap; overflow-wrap: anywhere; background: none; }
+#change .diff .old { background: color-mix(in srgb, var(--error) 12%, transparent); }
+#change .diff .new { background: color-mix(in srgb, #009E73 14%, transparent); }
 /* On Start and Setup the tools of the map step back. */
 #app:not([data-area="map"]) :is(.search, #check-button, #story-button, #export-button) { display: none; }
 #graph { position: absolute; inset: 0; }
@@ -279,19 +307,19 @@ button.pill.set { border-color: var(--accent); }
 #popover .chip i { background: currentColor; }
 #popover .field.wide { grid-template-columns: 8.5em minmax(0, 1fr); }
 /* The scope as a tree, in a window of its own. */
-#scope { width: min(560px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel-solid); color: var(--text); box-shadow: var(--shadow); }
-#scope::backdrop { background: rgba(8, 14, 30, 0.38); }
-#scope form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
-#scope header { padding: 18px 20px 10px; }
-#scope h2 { margin: 0; font-size: 17px; font-weight: 700; }
-#scope header p { margin: 4px 0 0; color: var(--muted); }
+#scope, #change { width: min(560px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel-solid); color: var(--text); box-shadow: var(--shadow); }
+#scope::backdrop, #change::backdrop { background: rgba(8, 14, 30, 0.38); }
+:is(#scope, #change) form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
+:is(#scope, #change) header { padding: 18px 20px 10px; }
+:is(#scope, #change) h2 { margin: 0; font-size: 17px; font-weight: 700; }
+:is(#scope, #change) header p { margin: 4px 0 0; color: var(--muted); }
 #scope .tree { overflow: auto; padding: 4px 20px 12px; }
 #scope details details { margin-left: 22px; }
 #scope summary { cursor: pointer; padding: 3px 0; }
 #scope label { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; }
 #scope .leaves { display: grid; margin-left: 40px; }
 #scope small { color: var(--muted); }
-#scope footer { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+:is(#scope, #change) footer { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
 #trail { font-size: 13px; padding: 0 6px; min-width: 0; }
 #trail button, #trail b { height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: none; line-height: 28px; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }
 #trail button { color: var(--muted); }
