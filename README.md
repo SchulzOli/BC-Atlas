@@ -34,7 +34,7 @@ bca layers                  # writes docs/layers: the documentation of the repos
 
 | Page | Answers |
 | --- | --- |
-| `README.md` | **How it works**: screens, logic, and data in one picture, and the way down to every app, namespace, object, and procedure. |
+| `README.md` | **How it works**: application interfaces, application components, and data objects in one picture, and the way down to every app, namespace, object, and procedure. |
 | `architecture.md` | **How it is connected**: the apps and what each uses of the others (declared, undeclared, not found), and the namespaces and what depends on what. |
 | `findings.md` | **What the health check found**, on which objects. |
 
@@ -61,7 +61,7 @@ bca export -o atlas.html   # the view as one offline HTML file to share
 
 In VS Code, install the **BC Atlas** extension and open an AL project:
 
-![The BC Atlas view: a toolbar and the graph. The overview of an app in three columns (screens, logic, data), a codeunit selected with its facts and relations](./docs/generated/images/view.png)
+![The BC Atlas view: a toolbar and the graph. The overview of an app in three columns (application interfaces, application components, data objects), a codeunit selected with its facts and relations](./docs/generated/images/view.png)
 
 One view: a toolbar and the graph. A **lens** shows a part of the one graph
 BC Atlas reads from the source (overview, system, apps, data, events, health),
@@ -92,7 +92,7 @@ one with nothing in it is left out.
 
 | Lens | Answers | Example |
 | --- | --- | --- |
-| `overview` | How does it work, from the screens to the data? | `bca view --lens overview -o overview.svg` |
+| `overview` | How does it work, from the application interfaces to the data objects? | `bca view --lens overview -o overview.svg` |
 | `system` | What is there, and what does each object do with the others? | `bca view --lens system` |
 | `apps` | Which apps use which, declared or not? | `bca view --lens apps --form diagram -o apps.svg` |
 | `modules` | How do the namespaces depend on each other? | `bca view --lens modules` |
@@ -112,7 +112,7 @@ does; `--focus "table:Sales Header" --depth 2` shows a node and what is near it.
 
 Drawn by `bca view` from the checked-in [warehouse example](./examples/README.md).
 
-![The overview of the warehouse example: screens, logic, and data in three columns](./docs/generated/images/overview-lens.png)
+![The overview of the warehouse example: application interfaces, application components, and data objects in three columns](./docs/generated/images/overview-lens.png)
 
 | Data | Pages |
 | --- | --- |
@@ -164,12 +164,12 @@ bca check --fail-on warning
 ## See how it works
 
 ```sh
-bca view --lens overview                      # which screens, with which logic, in which data
+bca view --lens overview                      # which interfaces, with which components, on which data objects
 bca view --lens overview -o overview.svg      # the same as a picture, in three columns
 bca export -o atlas.html                      # the view as one file; it opens on the overview
 ```
 
-The overview is the first thing the view shows: screens, logic, and data
+The overview is the first thing the view shows: application interfaces, application components, and data objects
 in columns, read from left to right. Lines are quiet; select an object and
 its way through the app lights up. See
 [the view](./docs/vscode.md#the-overview-how-it-works).

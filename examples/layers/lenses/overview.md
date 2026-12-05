@@ -4,24 +4,24 @@
 
 ![Overview](overview.svg)
 
-How it works, from left to right: the screens, the logic behind them, and the data.
+How it works, from left to right: the application interfaces, the application components behind them, and the data objects.
 
 Read from the objects of the AL source and what they do with each other.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |
-| CON Item | table | Data | 3 |
-| CON Price Group | table | Data | 1 |
-| CON Item Card | page | Screens | 1 |
-| CON Price Calculation | interface | Logic | 0 |
-| CON Standard Pricing | codeunit | Logic | 2 |
-| CON Pricing Mgt. | codeunit | Logic | 0 |
-| CON Quote Export | codeunit | Logic | 2 |
-| CON Item Sync | codeunit | Logic | 1 |
-| CON Sales Quote | table | Data | 3 |
-| CON Quote Mgt. | codeunit | Logic | 2 |
-| CON Sales Quote | page | Screens | 2 |
-| Customer | table | Data | 1 |
+| CON Item | table | Data Objects | 3 |
+| CON Price Group | table | Data Objects | 1 |
+| CON Item Card | page | Application Interfaces | 1 |
+| CON Price Calculation | interface | Application Interfaces | 1 |
+| CON Standard Pricing | codeunit | Application Components | 3 |
+| CON Pricing Mgt. | codeunit | Application Components | 0 |
+| CON Quote Export | codeunit | Application Components | 2 |
+| CON Item Sync | codeunit | Application Components | 1 |
+| CON Sales Quote | table | Data Objects | 3 |
+| CON Quote Mgt. | codeunit | Application Components | 2 |
+| CON Sales Quote | page | Application Interfaces | 2 |
+| Customer | table | Data Objects | 1 |
 
 ## Findings
 

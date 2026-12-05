@@ -20,7 +20,8 @@ const capabilities = createCapabilities("0.0.0");
 
 /** Words of features that BC Atlas no longer has. */
 const REMOVED = [
-  [/\bcomponents?\b/iu, "components (the target architecture)"],
+  // An ArchiMate Application Component is not the removed target architecture.
+  [/(?<!application )\bcomponents?\b/iu, "components (the target architecture)"],
   [/wrong[- ]way/iu, "dependencies the wrong way"],
   [/\bbaseline\b/iu, "the architecture baseline"],
   [/\bcompiler\b|\banaly[sz]ers?\b/iu, "the AL compiler and its analyzers"],

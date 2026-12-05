@@ -27,9 +27,11 @@ with their titles:
 
 | Column | Holds |
 | --- | --- |
-| **Screens** | What people work with: pages and reports. |
-| **Logic** | What runs behind the screens: codeunits, queries, XMLports, interfaces. |
-| **Data** | Where it ends up: tables. |
+| **Application Interfaces** | Where the application is used: pages, reports, XMLports, control add-ins, and AL interfaces. |
+| **Application Components** | What holds the behavior: codeunits and queries. |
+| **Data Objects** | What the application keeps: tables and enums. |
+
+The columns are ArchiMate elements; [ArchiMate in BC Atlas](./archimate.md) says which AL type is which.
 
 - **Lines are quiet.** A line leads from what uses to what is used, each
   pair once, with no arrow and no color, because every line runs from a
@@ -39,7 +41,7 @@ with their titles:
 - **What is not part of how it works is not in it:** permission sets,
   enums, and test codeunits. They are in the lenses made for them.
 - **A large project shows areas.** Above 48 objects a box is an area (a
-  namespace or an app) with the number of screens, logic objects, or tables
+  namespace or an app) with the number of application interfaces, application components, or data objects
   it holds, the largest first, and a line carries how
   many relations it stands for. Double-click an area for how it works
   inside, object by object.
@@ -98,7 +100,7 @@ select an object in one, switch, and it is still selected.
 
 | Lens | Nodes | Relations | `bca view --lens` |
 | --- | --- | --- | --- |
-| Overview | screens, logic, and data, in columns | uses | `overview` |
+| Overview | application interfaces, application components, and data objects, in columns | uses | `overview` |
 | System | every AL object | everything objects do with each other | `system` |
 | Apps | the apps of the workspace and the apps they depend on | declared, implicit, and undeclared dependencies | `apps` |
 | Modules | namespaces | what they use of each other | `modules` |

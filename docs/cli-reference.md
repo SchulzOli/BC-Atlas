@@ -141,13 +141,13 @@ implementation draws the page and writes these files, so they always agree.
 
 ```sh
 bca view ./app                                            # what there is to see: lenses and stories
-bca view ./app --lens overview                            # how it works: screens, logic, data
+bca view ./app --lens overview                            # how it works: interfaces, components, data objects
 bca view ./app --lens overview -o overview.svg            # the same as a picture, in columns
 bca view ./app --lens data                                # the Data lens as text: nodes by group, what each does
 bca view ./app --lens health --check                      # the findings with their fixes, on the objects they are about
 bca view ./app --lens data --form diagram -o data.svg     # the same lens as a picture
 bca view ./app --inside codeunit:50100 --form diagram -o posting.png
-bca view ./app --inside "Contoso Core"                    # how an app or a namespace works: its screens, logic, data
+bca view ./app --inside "Contoso Core"                    # how an app or a namespace works: its interfaces, components, data objects
 bca view ./app --lens system --inside "Contoso Core"      # its objects, and everything they do with each other
 bca view ./app --focus "table:Sales Header" --depth 2 --format json
 bca view ./app --story fix                                # a story, step by step
@@ -181,8 +181,8 @@ for the whole graph, `bc-atlas.view/1` for a lens or a node,
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `--lens` | id | What the graph shows: `overview` (default: how it works, in columns from the screens to the data), `system`, `apps`, `modules`, `data`, `calls`, `events`, `contracts`, `pages`, `security`, `visibility`, and `health`. A lens with nothing in it does not exist for a project; `bca view` without options lists the lenses a project has. |
-| `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its screens, logic, and data), or with `--lens system` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
+| `--lens` | id | What the graph shows: `overview` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `system`, `apps`, `modules`, `data`, `calls`, `events`, `contracts`, `pages`, `security`, `visibility`, and `health`. A lens with nothing in it does not exist for a project; `bca view` without options lists the lenses a project has. |
+| `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--lens system` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
 | `--depth` | n | How many steps from the `--focus` node. Default: `1`. |
 | `--find` | text | In a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them. |

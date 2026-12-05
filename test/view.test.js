@@ -38,7 +38,7 @@ test("without a lens the view says what there is to see", async () => {
   const { content, format } = await renderView(multi);
   assert.equal(format, "text");
   assert.match(content, /^multi-app: 12 objects in 3 apps, 26 relations\.\nHealth passed: 0 errors, 1 warning, 7 info\.\n/u);
-  assert.match(content, /Lenses \(bca view --lens <id>\)\n {2}overview {4}12 nodes, 9 relations {9}How it works, from left to right: .+\n {2}system {6}13 nodes, 30 relations/u);
+  assert.match(content, /Lenses \(bca view --lens <id>\)\n {2}overview {4}12 nodes, 10 relations {8}How it works, from left to right: .+\n {2}system {6}13 nodes, 30 relations/u);
   assert.match(content, /Stories \(bca view --story <id>\)\n {2}system {2}10 steps/u);
   assert.match(content, /Read from\n {2}AL source: 5 files with 12 objects/u);
 
@@ -85,8 +85,8 @@ test("a lens is the part of the graph the page shows, as text, data, and a table
   assert.match(nodes[0], /^id,kind,label,type,objectId,.*,relations,findings$/u);
   assert.equal(nodes.length, 9);
   const relations = (await renderView(multi, { lens: "data", format: "csv", rows: "relations" })).content.trim().split("\n");
-  assert.equal(relations[0], "from,to,kind,weight");
-  assert.ok(relations.includes("CON Item Sync,CON Item,writes,1"));
+  assert.equal(relations[0], "from,to,kind,relationship,weight");
+  assert.ok(relations.includes("CON Item Sync,CON Item,writes,Access Write,1"));
   const markdown = (await renderView(multi, { lens: "data", format: "md" })).content;
   assert.match(markdown, /^# multi-app: Data\n\nTables and the code/u);
   assert.match(markdown, /\| CON Item Sync \| codeunit \| Contoso\.Integration \| 2 \|/u);
@@ -122,7 +122,10 @@ test("an object opens from the terminal too", async () => {
   await assert.rejects(renderView(multi, { focus: "Nope" }), /--focus "Nope" names no node/u);
 });
 
-test("the overview shows how it works, in columns from the screens to the data", async () => {
+// The element of the AL types the hand-made atlases below use (src/archimate.js).
+const ELEMENT = { page: "ApplicationInterface", codeunit: "ApplicationComponent", table: "DataObject" };
+
+test("the overview shows how it works, in columns from the application interfaces to the data objects", async () => {
   const atlas = await purchasing.atlas();
   const found = S.index(atlas);
   // The view opens on it, as a diagram.
@@ -131,13 +134,13 @@ test("the overview shows how it works, in columns from the screens to the data",
   assert.equal(S.formOf(atlas, { ...S.DEFAULTS, form: "3d" }), "3d", "the form a state names wins");
   const scene = S.scene(atlas, found, { ...S.DEFAULTS });
   assert.equal(scene.flow, true);
-  assert.deepEqual(scene.columns.map(({ title }) => title), ["Screens", "Logic", "Data"]);
+  assert.deepEqual(scene.columns.map(({ title }) => title), ["Application Interfaces", "Application Components", "Data Objects"]);
   const column = (title) => scene.nodes.filter(({ rank }) => rank === scene.columns.find((entry) => entry.title === title).rank).map(({ label }) => label);
-  assert.deepEqual(column("Screens").sort(), ["Purchase Request Setup", "Purchase Requests", "Request Approval Entries"]);
-  assert.deepEqual(column("Logic").sort(), ["Purchase Order Creation", "Purchase Request Mgt.", "Request Notifications"]);
-  assert.deepEqual(column("Data").sort(), ["Purchase Request", "Purchase Request Setup", "Request Approval Entry"]);
-  // What is not part of how it works is not in it: permission sets, enums, and the test codeunit.
-  for (const label of ["PR - APPROVE", "Purchase Request Status", "Purchase Request UI Tests"]) assert.ok(!scene.nodes.some((node) => node.label === label), label);
+  assert.deepEqual(column("Application Interfaces").sort(), ["Purchase Request Setup", "Purchase Requests", "Request Approval Entries"]);
+  assert.deepEqual(column("Application Components").sort(), ["Purchase Order Creation", "Purchase Request Mgt.", "Request Notifications"]);
+  assert.deepEqual(column("Data Objects").sort(), ["Purchase Request", "Purchase Request Setup", "Purchase Request Status", "Request Approval Entry"]);
+  // What is no application interface, component, or data object is not in it, nor is the test codeunit: permission sets are business roles.
+  for (const label of ["PR - APPROVE", "Purchase Request UI Tests"]) assert.ok(!scene.nodes.some((node) => node.label === label), label);
   assert.equal(atlas.nodes.find(({ label }) => label === "Purchase Request UI Tests").test, true);
   // One kind of relation, each from a column on the left to one on the right, each pair once.
   assert.deepEqual(scene.kinds.map(({ kind }) => kind), ["uses"]);
@@ -155,17 +158,17 @@ test("the overview shows how it works, in columns from the screens to the data",
 
   // As text it reads in the order of the columns; as a picture the columns have their titles.
   const text = (await renderView(purchasing, { lens: "overview" })).content;
-  assert.match(text, /^BC Atlas Purchasing Example: Overview\n9 nodes, 10 relations\. How it works, from left to right: /u);
-  assert.deepEqual([...text.matchAll(/^(\S[^\n]*)$/gmu)].map(([line]) => line).slice(2), ["Screens", "Logic", "Data"]);
+  assert.match(text, /^BC Atlas Purchasing Example: Overview\n10 nodes, 10 relations\. How it works, from left to right: /u);
+  assert.deepEqual([...text.matchAll(/^(\S[^\n]*)$/gmu)].map(([line]) => line).slice(2), ["Application Interfaces", "Application Components", "Data Objects"]);
   const picture = (await renderView(purchasing, { lens: "overview", format: "svg" })).content;
-  for (const title of ["SCREENS", "LOGIC", "DATA"]) assert.ok(picture.includes(`>${title}</text>`), title);
+  for (const title of ["APPLICATION INTERFACES", "APPLICATION COMPONENTS", "DATA OBJECTS"]) assert.ok(picture.includes(`>${title}</text>`), title);
   // The columns stand from left to right.
   const x = (label) => Number(picture.match(new RegExp(`<text x="([\\d.-]+)"[^>]*>${label}</text>`, "u"))[1]);
-  assert.ok(x("SCREENS") < x("LOGIC") && x("LOGIC") < x("DATA"));
-  assert.ok(Math.abs(x("Request Notifications") - x("LOGIC")) < 40, "each node under the title of its column");
+  assert.ok(x("APPLICATION INTERFACES") < x("APPLICATION COMPONENTS") && x("APPLICATION COMPONENTS") < x("DATA OBJECTS"));
+  assert.ok(Math.abs(x("Request Notifications") - x("APPLICATION COMPONENTS")) < 40, "each node under the title of its column");
 
   const plain = S.scene(await multi.atlas(), S.index(await multi.atlas()), { ...S.DEFAULTS });
-  assert.deepEqual(plain.columns.map(({ title }) => title), ["Screens", "Logic", "Data"]);
+  assert.deepEqual(plain.columns.map(({ title }) => title), ["Application Interfaces", "Application Components", "Data Objects"]);
   assert.ok(plain.nodes.some(({ label }) => label === "Customer"), "what it uses of other apps is part of how it works");
 });
 
@@ -177,7 +180,7 @@ test("a large project shows areas in the overview, and an area opens to its obje
     nodes.push({ id: `module::${component}`, kind: "module", label: component, color: "#000000" });
     for (let at = 0; at < count; at++) {
       const type = ["page", "codeunit", "table"][at % 3];
-      nodes.push({ id: `${component}-${at}`, kind: "object", type, label: `${component} ${type} ${at}`, namespace: component, color: "#000000" });
+      nodes.push({ id: `${component}-${at}`, kind: "object", type, element: ELEMENT[type], label: `${component} ${type} ${at}`, namespace: component, color: "#000000" });
       // A page uses the codeunit after it, a codeunit the table after it.
       if (type !== "table") edges.push([nodes.length - 1, nodes.length, 0, 1]);
     }
@@ -188,18 +191,18 @@ test("a large project shows areas in the overview, and an area opens to its obje
   const atlas = { title: "Large", nodes, edges, relations: [{ kind: "calls" }], lenses: [lens, { id: "system", title: "System", summary: "", kinds: ["object"], relations: ["calls"], group: "namespace", color: "type" }], findings: [], stories: [], levels: {} };
   const found = S.index(atlas);
   const scene = S.scene(atlas, found, { ...S.DEFAULTS });
-  assert.deepEqual(scene.columns.map(({ title }) => title), ["Screens", "Logic", "Data"]);
+  assert.deepEqual(scene.columns.map(({ title }) => title), ["Application Interfaces", "Application Components", "Data Objects"]);
   // One box per area and column, the largest area first in every column.
   assert.deepEqual(scene.nodes.filter(({ rank }) => rank === 0).sort((a, b) => a.order - b.order).map(({ label }) => label), ["Sales · 10", "Stock · 7", "Finance · 4"]);
   assert.equal(scene.nodes.length, 9);
-  const area = scene.entries.find(({ node }) => node.id === "area::logic::Stock").node;
+  const area = scene.entries.find(({ node }) => node.id === "area::component::Stock").node;
   assert.deepEqual([area.kind, area.count, area.holder], ["area", 7, "module::Stock"]);
-  assert.match(area.about, /^7 logic objects of Stock: Stock codeunit 1, /u);
+  assert.match(area.about, /^7 application components of Stock: Stock codeunit 1, /u);
   // Relations between areas, with how many there are; what runs through the column between is told by that way.
   const edge = (from, to) => scene.edges.find(([a, b]) => scene.nodes[a].id === from && scene.nodes[b].id === to);
-  assert.equal(edge("area::screens::Sales", "area::logic::Sales")[3], 10);
-  assert.equal(edge("area::logic::Stock", "area::data::Sales")[3], 3);
-  assert.equal(edge("area::screens::Sales", "area::data::Sales"), undefined);
+  assert.equal(edge("area::interface::Sales", "area::component::Sales")[3], 10);
+  assert.equal(edge("area::component::Stock", "area::data::Sales")[3], 3);
+  assert.equal(edge("area::interface::Sales", "area::data::Sales"), undefined);
   // A double click on an area goes into its namespace: how that works, object by object.
   assert.deepEqual(S.into(atlas, area, { ...S.DEFAULTS }), { inside: "module::Stock", focus: "", sel: "", story: "" });
   const inside = S.scene(atlas, found, { ...S.DEFAULTS, inside: "module::Stock" });
@@ -216,12 +219,12 @@ test("every area of a large overview leads on: to its namespace, or to the lens 
     nodes.push({ id: `module::app::NS${n}`, kind: "module", label: `NS${n}`, app: "App", color: "#000000" });
     for (let at = 0; at < 6; at++) {
       const type = ["page", "codeunit", "table"][at % 3];
-      nodes.push({ id: `NS${n}-${at}`, kind: "object", type, label: `NS${n} ${type} ${at}`, namespace: `NS${n}`, app: "App", color: "#000000" });
+      nodes.push({ id: `NS${n}-${at}`, kind: "object", type, element: ELEMENT[type], label: `NS${n} ${type} ${at}`, namespace: `NS${n}`, app: "App", color: "#000000" });
       if (type !== "table") edges.push([nodes.length - 1, nodes.length, 0, 1]);
     }
   }
   for (const [id, label] of [[18, "Customer"], [23, "Vendor"], [27, "Item"]]) {
-    nodes.push({ id: `base::table::${id}`, kind: "object", type: "table", label, external: true, color: "#000000" });
+    nodes.push({ id: `base::table::${id}`, kind: "object", type: "table", element: "DataObject", label, external: true, color: "#000000" });
     edges.push([nodes.findIndex(({ id: key }) => key === "NS0-1"), nodes.length - 1, 0, 1]);
   }
   const lenses = [
@@ -243,7 +246,7 @@ test("every area of a large overview leads on: to its namespace, or to the lens 
 
   // A namespace above the limit opens to its objects, one by one: areas only where they divide.
   const big = [];
-  for (let at = 0; at < 60; at++) big.push({ id: `Big-${at}`, kind: "object", type: ["page", "codeunit", "table"][at % 3], label: `Big ${at}`, namespace: "Big", app: "App", color: "#000000" });
+  for (let at = 0; at < 60; at++) big.push({ id: `Big-${at}`, kind: "object", type: ["page", "codeunit", "table"][at % 3], element: ELEMENT[["page", "codeunit", "table"][at % 3]], label: `Big ${at}`, namespace: "Big", app: "App", color: "#000000" });
   const many = { ...atlas, nodes: [...nodes, { id: "module::app::Big", kind: "module", label: "Big", app: "App", color: "#000000" }, ...big] };
   const inside = S.scene(many, S.index(many), { ...S.DEFAULTS, inside: "module::app::Big" });
   assert.equal(inside.entries.filter(({ node }) => node.kind === "object").length, 60);
@@ -253,7 +256,7 @@ test("every area of a large overview leads on: to its namespace, or to the lens 
   const shared = [];
   for (const app of ["First", "Second"]) {
     shared.push({ id: `module::${app}::Shared`, kind: "module", label: "Shared", app, color: "#000000" });
-    for (let at = 0; at < 30; at++) shared.push({ id: `${app}-${at}`, kind: "object", type: "codeunit", label: `${app} ${at}`, namespace: "Shared", app, color: "#000000" });
+    for (let at = 0; at < 30; at++) shared.push({ id: `${app}-${at}`, kind: "object", type: "codeunit", element: "ApplicationComponent", label: `${app} ${at}`, namespace: "Shared", app, color: "#000000" });
   }
   const two = { ...atlas, nodes: [...nodes, ...shared] };
   const split = S.scene(two, S.index(two), { ...S.DEFAULTS }).entries.map(({ node }) => node).filter(({ kind, area }) => kind === "area" && area?.startsWith("Shared"));
@@ -262,8 +265,8 @@ test("every area of a large overview leads on: to its namespace, or to the lens 
 
 test("an app and a namespace open to their objects", async () => {
   assert.match((await renderView(multi, { lens: "system", inside: "Contoso Core" })).content, /^multi-app: Contoso Core\n6 nodes, 9 relations\. The objects of the app Contoso Core, and what they do with each other\./u);
-  // From the overview a namespace opens to how it works: its screens, its logic, its data.
-  assert.match((await renderView(multi, { inside: "Contoso.Core.Items" })).content, /^multi-app: Contoso\.Core\.Items\n3 nodes, 1 relation\. How the namespace Contoso\.Core\.Items works, from left to right: its screens, its logic, and its data\.\n\nScreens\n {2}page CON Item Card/u);
+  // From the overview a namespace opens to how it works: its application interfaces, its application components, its data objects.
+  assert.match((await renderView(multi, { inside: "Contoso.Core.Items" })).content, /^multi-app: Contoso\.Core\.Items\n3 nodes, 1 relation\. How the namespace Contoso\.Core\.Items works, from left to right: its application interfaces, its application components, and its data objects\.\n\nApplication Interfaces\n {2}page CON Item Card/u);
   const namespace = JSON.parse((await renderView(multi, { lens: "system", inside: "Contoso.Core.Items", format: "json" })).content);
   assert.deepEqual(namespace.nodes.map(({ label }) => label).sort(), ["CON Item", "CON Item Card", "CON Price Group"]);
   assert.equal(namespace.relations.length, 2);
@@ -378,7 +381,7 @@ test("bca view prints to the terminal and writes files by their extension", () =
 
     const csv = path.join(directory, "relations.csv");
     assert.equal(run("--lens", "data", "--rows", "relations", "-o", csv).status, 0);
-    assert.match(readFileSync(csv, "utf8"), /\nPurchase Request Mgt\.,Purchase Request,(?:reads|writes),\d+/u);
+    assert.match(readFileSync(csv, "utf8"), /\nPurchase Request Mgt\.,Purchase Request,(?:reads,Access Read|writes,Access Write),\d+/u);
     const png = path.join(directory, "system.png");
     assert.equal(run("--form", "3d", "--check", "-o", png).status, 0);
     assert.equal(readFileSync(png).subarray(1, 4).toString(), "PNG");

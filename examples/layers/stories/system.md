@@ -6,7 +6,7 @@ The system from the outside in: how it works, then its apps, hubs, data, events,
 
 ## 1. How it works
 
-From left to right: 2 screens, 6 logic objects, 3 tables. The screens run the logic, and the logic reads and writes the data. A line leads from what uses to what is used.
+From left to right: 3 application interfaces, 5 application components, 3 data objects. The interfaces run the components, and the components read and write the data objects. A line leads from what uses to what is used.
 
 ## 2. multi-app
 

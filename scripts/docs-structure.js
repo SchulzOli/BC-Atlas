@@ -19,6 +19,7 @@ export const SECTIONS = [
     ["MCP JSON example", "examples/mcp.json"]
   ]],
   ["Reference", [
+    ["ArchiMate in BC Atlas", "archimate.md"],
     ["CLI reference", "cli-reference.md"],
     ["Generated CLI capabilities", "reference/cli-capabilities.md"],
     ["Troubleshooting", "troubleshooting.md"]

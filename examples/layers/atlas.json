@@ -53,7 +53,10 @@
    "access": "public",
    "lines": 17,
    "uses": 1,
-   "usedBy": 4
+   "usedBy": 4,
+   "element": "DataObject",
+   "layer": "Application",
+   "aspect": "Passive Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Items::table::50001",
@@ -70,7 +73,10 @@
    "access": "public",
    "lines": 15,
    "uses": 0,
-   "usedBy": 2
+   "usedBy": 2,
+   "element": "DataObject",
+   "layer": "Application",
+   "aspect": "Passive Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Items::page::50000",
@@ -87,7 +93,10 @@
    "access": "public",
    "lines": 14,
    "uses": 1,
-   "usedBy": 0
+   "usedBy": 0,
+   "element": "ApplicationInterface",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Pricing::interface::con price calculation",
@@ -104,7 +113,10 @@
    "lines": 4,
    "procedures": 1,
    "uses": 0,
-   "usedBy": 1
+   "usedBy": 1,
+   "element": "ApplicationInterface",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Pricing::codeunit::50010",
@@ -125,7 +137,10 @@
    "procedures": 1,
    "complexity": 2,
    "uses": 3,
-   "usedBy": 1
+   "usedBy": 1,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Pricing::codeunit::50011",
@@ -145,7 +160,10 @@
    "procedures": 1,
    "complexity": 2,
    "uses": 1,
-   "usedBy": 1
+   "usedBy": 1,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a03::Contoso.Integration::codeunit::50200",
@@ -166,7 +184,10 @@
    "procedures": 1,
    "complexity": 2,
    "uses": 3,
-   "usedBy": 0
+   "usedBy": 0,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a03::Contoso.Integration::codeunit::50201",
@@ -187,7 +208,10 @@
    "procedures": 1,
    "complexity": 2,
    "uses": 1,
-   "usedBy": 0
+   "usedBy": 0,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02::Contoso.Sales.Quotes::table::50100",
@@ -204,7 +228,10 @@
    "access": "public",
    "lines": 17,
    "uses": 1,
-   "usedBy": 4
+   "usedBy": 4,
+   "element": "DataObject",
+   "layer": "Application",
+   "aspect": "Passive Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02::Contoso.Sales.Quotes::codeunit::50100",
@@ -223,7 +250,10 @@
    "procedures": 2,
    "complexity": 2,
    "uses": 2,
-   "usedBy": 3
+   "usedBy": 3,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02::Contoso.Sales.Quotes::page::50100",
@@ -241,7 +271,10 @@
    "lines": 32,
    "complexity": 1,
    "uses": 2,
-   "usedBy": 1
+   "usedBy": 1,
+   "element": "ApplicationInterface",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02::Contoso.Sales.Quotes::permissionset::50100",
@@ -258,7 +291,10 @@
    "access": "public",
    "lines": 7,
    "uses": 3,
-   "usedBy": 0
+   "usedBy": 0,
+   "element": "BusinessRole",
+   "layer": "Business",
+   "aspect": "Active Structure"
   },
   {
    "id": "unresolved::table::customer",
@@ -268,7 +304,10 @@
    "color": "#94A3B8",
    "namespace": "(unknown)",
    "app": "(unresolved)",
-   "external": true
+   "external": true,
+   "element": "DataObject",
+   "layer": "Application",
+   "aspect": "Passive Structure"
   },
   {
    "id": "module::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Items",
@@ -276,7 +315,10 @@
    "label": "Contoso.Core.Items",
    "color": "#4E5D78",
    "app": "Contoso Core",
-   "objects": 3
+   "objects": 3,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "module::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01::Contoso.Core.Pricing",
@@ -284,7 +326,10 @@
    "label": "Contoso.Core.Pricing",
    "color": "#4E5D78",
    "app": "Contoso Core",
-   "objects": 3
+   "objects": 3,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "module::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a03::Contoso.Integration",
@@ -292,7 +337,10 @@
    "label": "Contoso.Integration",
    "color": "#4E5D78",
    "app": "Contoso Integration",
-   "objects": 2
+   "objects": 2,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "module::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02::Contoso.Sales.Quotes",
@@ -300,7 +348,10 @@
    "label": "Contoso.Sales.Quotes",
    "color": "#4E5D78",
    "app": "Contoso Sales",
-   "objects": 4
+   "objects": 4,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "app::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a01",
@@ -310,7 +361,10 @@
    "origin": "This workspace",
    "publisher": "BC Atlas contributors",
    "version": "1.0.0.0",
-   "objects": 6
+   "objects": 6,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "app::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a03",
@@ -320,7 +374,10 @@
    "origin": "This workspace",
    "publisher": "BC Atlas contributors",
    "version": "1.0.0.0",
-   "objects": 2
+   "objects": 2,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "app::5d3c0a9e-6b4f-4c1a-9a51-3c1f2e7d0a02",
@@ -330,7 +387,10 @@
    "origin": "This workspace",
    "publisher": "BC Atlas contributors",
    "version": "1.0.0.0",
-   "objects": 4
+   "objects": 4,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "app::(unresolved)",
@@ -339,92 +399,128 @@
    "color": "#94A3B8",
    "origin": "Dependencies",
    "external": true,
-   "objects": 1
+   "objects": 1,
+   "element": "ApplicationComponent",
+   "layer": "Application",
+   "aspect": "Active Structure"
   },
   {
    "id": "rule::undeclared-app-dependency",
    "kind": "rule",
    "label": "undeclared-app-dependency",
    "color": "#B7791F",
-   "severity": "warning"
+   "severity": "warning",
+   "element": "Constraint",
+   "layer": "Motivation",
+   "aspect": "Motivation"
   },
   {
    "id": "rule::undocumented-public-api",
    "kind": "rule",
    "label": "undocumented-public-api",
    "color": "#2A78D6",
-   "severity": "info"
+   "severity": "info",
+   "element": "Constraint",
+   "layer": "Motivation",
+   "aspect": "Motivation"
   },
   {
    "id": "rule::unresolved-references",
    "kind": "rule",
    "label": "unresolved-references",
    "color": "#2A78D6",
-   "severity": "info"
+   "severity": "info",
+   "element": "Constraint",
+   "layer": "Motivation",
+   "aspect": "Motivation"
   }
  ],
  "relations": [
   {
    "kind": "relates",
+   "relationship": "Association",
    "color": "#009E73"
   },
   {
    "kind": "source",
+   "relationship": "Access",
+   "access": "ReadWrite",
    "color": "#31783B"
   },
   {
    "kind": "implements",
+   "relationship": "Realization",
    "color": "#E69F00"
   },
   {
    "kind": "uses",
+   "relationship": "Serving",
+   "reversed": true,
    "color": "#6B7280",
    "dash": true
   },
   {
    "kind": "reads",
+   "relationship": "Access",
+   "access": "Read",
    "color": "#0072B2"
   },
   {
    "kind": "depends on",
+   "relationship": "Serving",
+   "reversed": true,
    "color": "#0072B2"
   },
   {
    "kind": "calls",
+   "relationship": "Triggering",
    "color": "#4C78A8"
   },
   {
    "kind": "writes",
+   "relationship": "Access",
+   "access": "Write",
    "color": "#D55E00"
   },
   {
    "kind": "subscribes",
+   "relationship": "Triggering",
+   "reversed": true,
    "color": "#A21CAF",
    "dash": true
   },
   {
    "kind": "permits",
+   "relationship": "Association",
    "color": "#7C3AED"
   },
   {
    "kind": "declared",
+   "relationship": "Serving",
+   "reversed": true,
    "color": "#0072B2"
   },
   {
    "kind": "unresolved",
+   "relationship": "Serving",
+   "reversed": true,
    "color": "#B7791F",
    "dash": true
   },
   {
    "kind": "undeclared",
+   "relationship": "Serving",
+   "reversed": true,
    "color": "#C0392B"
   },
   {
    "kind": "warning",
+   "relationship": "Association",
    "color": "#B7791F"
   },
   {
    "kind": "info",
+   "relationship": "Association",
    "color": "#2A78D6"
   }
  ],
@@ -711,8 +807,8 @@
    "id": "overview",
    "title": "Overview",
    "section": "How it works",
-   "hint": "how it works, from the screens to the data",
-   "summary": "How it works, from left to right: the screens, the logic behind them, and the data.",
+   "hint": "how it works, from the application interfaces to the data objects",
+   "summary": "How it works, from left to right: the application interfaces, the application components behind them, and the data objects.",
    "flow": true,
    "form": "diagram",
    "kinds": [
@@ -1074,7 +1170,7 @@
    "steps": [
     {
      "title": "How it works",
-     "text": "From left to right: 2 screens, 6 logic objects, 3 tables. The screens run the logic, and the logic reads and writes the data. A line leads from what uses to what is used.",
+     "text": "From left to right: 3 application interfaces, 5 application components, 3 data objects. The interfaces run the components, and the components read and write the data objects. A line leads from what uses to what is used.",
      "lens": "overview",
      "nodes": []
     },

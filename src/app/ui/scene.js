@@ -26,13 +26,16 @@
     module: (node, holder) => node.namespace === holder.label && (!holder.app || node.app === holder.app)
   };
 
-  // The overview reads from left to right: the screens, the logic behind them, and the data.
+  // The overview reads from left to right in ArchiMate elements (src/archimate.js): the
+  // application interfaces, the application components behind them, and the data objects.
   // Each is a column; what is in none of them is not in the overview.
   const FLOW = [
-    { key: "screens", title: "Screens", one: "screen", of: (node) => node.kind === "object" && ["page", "pageextension", "pagecustomization", "report", "reportextension", "requestpage"].includes(node.type) },
-    { key: "logic", title: "Logic", one: "logic object", of: (node) => node.kind === "object" && ["codeunit", "query", "xmlport", "interface"].includes(node.type) },
-    { key: "data", title: "Data", one: "table", of: (node) => node.kind === "object" && ["table", "tableextension"].includes(node.type) }
+    { key: "interface", title: "Application Interfaces", one: "application interface", of: (node) => node.kind === "object" && node.element === "ApplicationInterface" },
+    { key: "component", title: "Application Components", one: "application component", of: (node) => node.kind === "object" && node.element === "ApplicationComponent" },
+    { key: "data", title: "Data Objects", one: "data object", of: (node) => node.kind === "object" && node.element === "DataObject" }
   ];
+  // What is used serves what uses it: an ArchiMate Serving relationship, drawn from the user.
+  const USES = Object.freeze({ kind: "uses", relationship: "Serving", reversed: true });
   /** Above this many objects the overview shows areas (namespaces or apps) in place of single objects. */
   const FLOW_OBJECTS = 48;
   /** A column of the overview holds at most this many areas; the smallest are one box. */
@@ -116,7 +119,7 @@
       const inside = holds ? (node) => holds(node, holder) : undefined;
       if (holds) {
         title = holder.label;
-        summary = `How the ${(KIND_NAMES[holder.kind] ?? holder.kind).toLowerCase()} ${holder.label} works, from left to right: its screens, its logic, and its data.`;
+        summary = `How the ${(KIND_NAMES[holder.kind] ?? holder.kind).toLowerCase()} ${holder.label} works, from left to right: its application interfaces, its application components, and its data objects.`;
       }
       const column = atlas.nodes.map((node) => (node.test ? -1 : FLOW.findIndex(({ of }) => of(node))));
       // In a holder: its objects.
@@ -148,7 +151,7 @@
           const key = `area::${FLOW[column[at]].key}::${name}`;
           if (!areas.has(key)) {
             const real = name && atlas.nodes.find((candidate) => candidate.kind === holderKind && candidate.label === (by === "namespace" ? node.namespace : name) && (by !== "namespace" || !candidate.app || candidate.app === node.app));
-            areas.set(key, { id: key, kind: "area", column: FLOW[column[at]].key, area: name, label: "", color: node.color, holder: real?.id, count: 0, members: [] });
+            areas.set(key, { id: key, kind: "area", element: "Grouping", layer: "Other", aspect: "Composite", column: FLOW[column[at]].key, area: name, label: "", color: node.color, holder: real?.id, count: 0, members: [] });
           }
           const area = areas.get(key);
           area.count++;
@@ -210,10 +213,10 @@
         enter(shown, shown === node ? at : -1);
       });
       finish();
-      if (flows.size) kindAt({ kind: "uses" });
+      if (flows.size) kindAt({ ...USES });
       for (const [key, [a, b, kind]] of flows) {
         if (!place.has(unit(a).id) || !place.has(unit(b).id)) continue;
-        links.push([place.get(unit(a).id), place.get(unit(b).id), kindAt({ kind }), weights.get(key)]);
+        links.push([place.get(unit(a).id), place.get(unit(b).id), kindAt({ ...USES, kind }), weights.get(key)]);
       }
       columns = FLOW.map(({ key, title: name }, rank) => ({ key, title: name, rank })).filter(({ rank }) => [...ranks.values()].includes(rank));
       for (const [id, at] of order) ranks.set(id, { rank: ranks.get(id), order: at });
@@ -475,7 +478,7 @@
 
   /** One row per relation. */
   function relationsCsv(view, flags) {
-    return csv([["from", "to", "kind", "weight"], ...visibleEdges(view, flags).map(([from, to, kind, weight]) => [view.entries[from].node.label, view.entries[to].node.label, view.kinds[kind].kind, weight])]);
+    return csv([["from", "to", "kind", "relationship", "weight"], ...visibleEdges(view, flags).map(([from, to, kind, weight]) => [view.entries[from].node.label, view.entries[to].node.label, view.kinds[kind].kind, [view.kinds[kind].relationship, view.kinds[kind].access].filter(Boolean).join(" "), weight])]);
   }
 
   /** The scene as data: nodes with their facts and findings, and relations by node id. */
@@ -496,7 +499,7 @@
         relations: flags.degree[place],
         findings: at >= 0 ? found.findingsOf.get(at)?.map(({ severity, rule, message, fix }) => ({ severity, rule, message, fix })) : undefined
       })),
-      relations: visibleEdges(view, flags).map(([from, to, kind, weight]) => ({ from: view.entries[from].node.id, to: view.entries[to].node.id, kind: view.kinds[kind].kind, weight }))
+      relations: visibleEdges(view, flags).map(([from, to, kind, weight]) => ({ from: view.entries[from].node.id, to: view.entries[to].node.id, kind: view.kinds[kind].kind, relationship: view.kinds[kind].relationship, access: view.kinds[kind].access, reversed: view.kinds[kind].reversed, weight }))
     };
   }
 

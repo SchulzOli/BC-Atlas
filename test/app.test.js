@@ -73,7 +73,7 @@ test("the service answers the view and the editor from one analysis", async () =
   await assert.rejects(service.call("object", { id: "nope" }), /object not found/u);
 
   assert.deepEqual((await service.call("lenses")).slice(0, 3), [
-    { id: "overview", title: "Overview", summary: "How it works, from left to right: the screens, the logic behind them, and the data." },
+    { id: "overview", title: "Overview", summary: "How it works, from left to right: the application interfaces, the application components behind them, and the data objects." },
     { id: "system", title: "System", summary: "Every object and every relation between them." },
     { id: "apps", title: "Apps", summary: "The apps of the workspace, the apps they depend on, and what they use of each other." }
   ]);
@@ -138,7 +138,7 @@ test("the atlas is everything read from the source as one graph", async () => {
   // The story of the system starts with how it works, then what it is made of.
   const [how, first] = atlas.stories[0].steps;
   assert.deepEqual([how.title, how.lens], ["How it works", "overview"]);
-  assert.match(how.text, /^From left to right: 2 screens, 6 logic objects, 3 tables\. The screens run the logic, and the logic reads and writes the data\./u);
+  assert.match(how.text, /^From left to right: 3 application interfaces, 5 application components, 3 data objects\. The interfaces run the components, and the components read and write the data objects\./u);
   assert.match(first.text, /^12 objects in 3 apps: 5 codeunits, 3 tables, 2 pages, 1 interface, 1 permissionset\./u);
   assert.equal(atlas.changes, undefined);
   assert.equal(atlas.architecture, undefined);

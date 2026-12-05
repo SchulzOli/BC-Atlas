@@ -36,7 +36,7 @@
         "relations": {
           "type": "array",
           "description": "The kinds of relation; an edge refers to one by its index.",
-          "items": { "type": "object", "required": ["kind", "color"], "properties": { "kind": { "type": "string" }, "color": { "type": "string" } } }
+          "items": { "type": "object", "required": ["kind", "relationship", "color"], "properties": { "kind": { "type": "string" }, "relationship": { "enum": ["Composition", "Aggregation", "Assignment", "Realization", "Serving", "Access", "Influence", "Triggering", "Flow", "Specialization", "Association"], "description": "The ArchiMate relationship this relation is." }, "access": { "enum": ["Access", "Read", "Write", "ReadWrite"], "description": "For an Access relationship: how the data is accessed." }, "reversed": { "type": "boolean", "description": "The ArchiMate relationship points the other way: A uses B is B serves A." }, "color": { "type": "string" } } }
         },
         "edges": {
           "type": "array",
@@ -108,8 +108,8 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["from", "to", "kind", "weight"],
-            "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "kind": { "type": "string" }, "weight": { "type": "number" } }
+            "required": ["from", "to", "kind", "relationship", "weight"],
+            "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "kind": { "type": "string" }, "relationship": { "enum": ["Composition", "Aggregation", "Assignment", "Realization", "Serving", "Access", "Influence", "Triggering", "Flow", "Specialization", "Association"], "description": "The ArchiMate relationship this relation is." }, "access": { "enum": ["Access", "Read", "Write", "ReadWrite"], "description": "For an Access relationship: how the data is accessed." }, "reversed": { "type": "boolean", "description": "The ArchiMate relationship points the other way: A uses B is B serves A." }, "weight": { "type": "number" } }
           }
         }
       }
@@ -216,9 +216,12 @@
     },
     "node": {
       "type": "object",
-      "required": ["id", "kind", "label"],
+      "required": ["id", "kind", "label", "element", "layer", "aspect"],
       "properties": {
         "id": { "type": "string" },
+        "element": { "enum": ["BusinessActor", "BusinessRole", "BusinessCollaboration", "BusinessInterface", "BusinessProcess", "BusinessFunction", "BusinessInteraction", "BusinessEvent", "BusinessService", "BusinessObject", "Contract", "Representation", "Product", "ApplicationComponent", "ApplicationCollaboration", "ApplicationInterface", "ApplicationFunction", "ApplicationInteraction", "ApplicationProcess", "ApplicationEvent", "ApplicationService", "DataObject", "Node", "Device", "SystemSoftware", "TechnologyCollaboration", "TechnologyInterface", "Path", "CommunicationNetwork", "TechnologyFunction", "TechnologyProcess", "TechnologyInteraction", "TechnologyEvent", "TechnologyService", "Artifact", "Equipment", "Facility", "DistributionNetwork", "Material", "Stakeholder", "Driver", "Assessment", "Goal", "Outcome", "Principle", "Requirement", "Constraint", "Meaning", "Value", "Resource", "Capability", "CourseOfAction", "ValueStream", "WorkPackage", "Deliverable", "ImplementationEvent", "Plateau", "Gap", "Grouping", "Location"], "description": "The ArchiMate element this node is (docs/archimate.md)." },
+        "layer": { "enum": ["Business", "Application", "Technology", "Physical", "Motivation", "Strategy", "Implementation and Migration", "Other"], "description": "The ArchiMate layer of the element." },
+        "aspect": { "enum": ["Active Structure", "Behavior", "Passive Structure", "Composite", "Motivation"], "description": "The ArchiMate aspect of the element." },
         "kind": { "enum": ["object", "app", "module", "rule", "member", "area", "guide"], "description": "A guide is a documented AL UI test; it `documents` the pages its steps use." },
         "guides": { "type": "integer", "description": "For a page: how many user guides show it." },
         "label": { "type": "string" },

@@ -6,13 +6,16 @@
 //   node scripts/bcapps.js <BCApps src folder> [--json <file>]
 //     [--min-resolved 0.75] [--min-guides 69]
 //
-// It measures two things and fails (exit code 1) below their floors:
+// It measures three things and fails (exit code 1) below their floors:
 //
 // - Resolution: the share of references BC Atlas resolves. What it does not
 //   resolve is named by kind and target; a reference to an object that IS in
 //   the source and stays unresolved is a miss, and one miss fails.
 // - Guides: how many UI tests (tests that drive a TestPage) become a user
 //   guide, and that the guides of the whole corpus can be generated.
+//
+// - ArchiMate: every node of the graph is an ArchiMate element and every
+//   relation an ArchiMate relationship (src/archimate.js); one without fails.
 //
 // Raise a floor when BC Atlas gets better, so it does not slip back.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -22,6 +25,8 @@ import { parseArgs } from "node:util";
 import { loadProject } from "../src/project.js";
 import { loadCorpus } from "../src/docs/model.js";
 import { exportDocumentation } from "../src/docs/export.js";
+import { Workspace } from "../src/app/workspace.js";
+import { ACCESS_TYPES, ELEMENTS, RELATIONSHIPS } from "../src/archimate.js";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -85,6 +90,27 @@ const guides = {
   generated
 };
 
+// -------------------------------------------------------------- archimate
+started = performance.now();
+const archimate = { ms: 0, nodes: 0, relations: 0, elements: {}, relationships: {}, unnamed: [] };
+try {
+  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  archimate.nodes = atlas.nodes.length;
+  archimate.relations = atlas.relations.length;
+  for (const node of atlas.nodes) {
+    if (ELEMENTS[node.element]) archimate.elements[node.element] = (archimate.elements[node.element] ?? 0) + 1;
+    else archimate.unnamed.push(`node ${node.id}`);
+  }
+  for (const relation of atlas.relations) {
+    const named = RELATIONSHIPS.includes(relation.relationship) && (relation.relationship === "Access") === ACCESS_TYPES.includes(relation.access);
+    if (named) archimate.relationships[relation.kind] = [relation.relationship, relation.access].filter(Boolean).join(" ");
+    else archimate.unnamed.push(`relation ${relation.kind}`);
+  }
+} catch (error) {
+  archimate.unnamed.push(error.message);
+}
+archimate.ms = Math.round(performance.now() - started);
+
 // ------------------------------------------------------------- the floors
 const minResolved = Number(values["min-resolved"]);
 const minGuides = Number(values["min-guides"]);
@@ -93,6 +119,7 @@ const failures = [
   ...(resolution.misses.length ? [`${resolution.misses.length} reference(s) to objects in the source are not resolved`] : []),
   ...(guides.guides < minGuides ? [`${guides.guides} UI tests became a guide, below the floor of ${minGuides}`] : []),
   ...(guides.diagnostics.length ? [`the documentation corpus has ${guides.diagnostics.length} diagnostic(s)`] : []),
+  ...(archimate.unnamed.length || !archimate.nodes ? [`${archimate.unnamed.length} node(s) or relation(s) without an ArchiMate name: ${archimate.unnamed.slice(0, 5).join("; ")}`] : []),
   ...(typeof generated === "string" ? [`the guides could not be generated: ${generated}`] : [])
 ];
 
@@ -107,6 +134,8 @@ const lines = [
   `| UI tests that become a guide | ${guides.guides} of ${guides.uiTests} (${percent(guides.share)}) | ${minGuides} |`,
   `| UI tests without [SCENARIO] | ${guides.undocumented} | |`,
   `| Corpus diagnostics | ${guides.diagnostics.length} | 0 |`,
+  `| Nodes that are an ArchiMate element | ${archimate.nodes - archimate.unnamed.filter((entry) => entry.startsWith("node ")).length} of ${archimate.nodes} | all |`,
+  `| Kinds of relation that are an ArchiMate relationship | ${Object.keys(archimate.relationships).length} of ${archimate.relations} | all |`,
   `| Guides generated | ${typeof generated === "string" ? "failed" : `${generated} files`} | |`,
   "",
   "What is not resolved points outside the source (the platform's System app, whose symbols are not in the repository):",
@@ -116,5 +145,5 @@ const lines = [
   failures.length ? `**Failed:** ${failures.join("; ")}.` : "Every floor holds."
 ];
 console.log(lines.join("\n"));
-if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, failures }, null, 2)}\n`);
+if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, failures }, null, 2)}\n`);
 if (failures.length) process.exit(1);

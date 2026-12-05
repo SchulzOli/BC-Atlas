@@ -6,6 +6,28 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
+
+### Changed
+
+- **ArchiMate is the vocabulary.** Every node of the graph is an ArchiMate
+  element and carries `element`, `layer`, and `aspect`; every kind of
+  relation is an ArchiMate relationship and carries `relationship`, for
+  Access also `access`, and `reversed` where ArchiMate points the other way.
+  The mapping is in one file (`src/archimate.js`) and on one page
+  ([ArchiMate in BC Atlas](./docs/archimate.md)); a node or relation
+  without a name fails.
+- **Breaking: the overview reads in ArchiMate elements.** Its columns are
+  Application Interfaces, Application Components, and Data Objects, in place
+  of Screens, Logic, and Data. AL interfaces and XMLports are application
+  interfaces, queries are application components, and enums are data
+  objects and now part of the overview. Area ids are
+  `area::interface::…`, `area::component::…`, and `area::data::…`.
+- **Breaking: the relations table has a column more.** `bca view --format csv
+  --rows relations` writes `from,to,kind,relationship,weight`.
+- The BCApps check also fails when a node or relation of BCApps has no
+  ArchiMate name.
+
 ## 0.29.0 - 2026-11-23
 
 One atlas: the architecture of the source and the user guides from its AL

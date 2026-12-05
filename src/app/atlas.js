@@ -8,8 +8,8 @@
 // app (src/app/ui) draws any lens as a 2D graph, a diagram, or a 3D graph.
 //
 // {
-//   nodes:     [{ id, kind, label, type?, ...facts }]
-//   relations: [{ kind, color, dash? }]            the kinds of relation
+//   nodes:     [{ id, kind, label, type?, element, layer, aspect, ...facts }]
+//   relations: [{ kind, relationship, access?, reversed?, color, dash? }]   the kinds of relation
 //   edges:     [[from, to, relation, weight]]      by index
 //   lenses:    [{ id, title, summary, kinds, relations, ... }]
 //   findings:  [{ severity, rule, message, fix?, nodes: [index], file?, line? }]
@@ -17,6 +17,7 @@
 // }
 import { addGuides, GUIDE_COLOR, journeyStories, withGuides } from "./atlas-guides.js";
 import path from "node:path";
+import { elementOf, relationshipOf } from "../archimate.js";
 import { RELATION_STYLES, TYPE_STYLES } from "../styles.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
 
@@ -50,7 +51,7 @@ const ATLAS_RELATIONS = {
  * `from` keeps only relations that start at an object of these types.
  */
 export const LENSES = [
-  { id: "overview", title: "Overview", section: "How it works", hint: "how it works, from the screens to the data", summary: "How it works, from left to right: the screens, the logic behind them, and the data.", flow: true, form: "diagram", kinds: ["object"], relations: "*", group: "kind", color: "type", reads: "the objects of the AL source and what they do with each other" },
+  { id: "overview", title: "Overview", section: "How it works", hint: "how it works, from the application interfaces to the data objects", summary: "How it works, from left to right: the application interfaces, the application components behind them, and the data objects.", flow: true, form: "diagram", kinds: ["object"], relations: "*", group: "kind", color: "type", reads: "the objects of the AL source and what they do with each other" },
   { id: "system", title: "System", section: "Structure", hint: "every object and every relation", summary: "Every object and every relation between them.", kinds: ["object"], relations: "*", group: "namespace", color: "type", reads: "the objects of the AL source and all their relations: calls, data access, events, extensions, permissions" },
   { id: "apps", title: "Apps", section: "Structure", hint: "the apps and what they use of each other", form: "diagram", summary: "The apps of the workspace, the apps they depend on, and what they use of each other.", kinds: ["app"], relations: ["declared", "implicit", "undeclared", "unresolved"], group: "origin", color: "kind", reads: "`app.json` of every app, its `dependencies`, and the relations between objects of different apps" },
   { id: "modules", title: "Modules", section: "Structure", hint: "namespaces and what they use", summary: "Namespaces and what they use of each other.", kinds: ["module"], relations: ["depends on"], group: "app", color: "kind", reads: "the namespaces of the objects and the relations that cross them" },
@@ -110,7 +111,8 @@ function builder() {
     node(node) {
       if (!index.has(node.id)) {
         index.set(node.id, nodes.length);
-        nodes.push(node);
+        // Every node is an ArchiMate element (src/archimate.js).
+        nodes.push({ ...node, ...elementOf(node) });
       }
       return index.get(node.id);
     },
@@ -121,7 +123,7 @@ function builder() {
       if (!relationIndex.has(kind)) {
         relationIndex.set(kind, relations.length);
         const style = ATLAS_RELATIONS[kind] ?? RELATION_STYLES[kind] ?? { color: NEUTRAL };
-        relations.push({ kind, color: style.color, ...(style.dash ? { dash: true } : {}) });
+        relations.push({ kind, ...relationshipOf(kind), color: style.color, ...(style.dash ? { dash: true } : {}) });
       }
       const relation = relationIndex.get(kind);
       const key = `${a}>${b}>${relation}`;
@@ -289,17 +291,17 @@ function stories({ graph, findings, report, title }) {
   const byType = new Map();
   for (const { node } of objects) byType.set(node.type, (byType.get(node.type) ?? 0) + 1);
   const apps = nodes.map((node, index) => ({ node, index })).filter(({ node }) => node.kind === "app" && !node.external);
-  // First how it works: the screens, the logic behind them, and the data.
+  // First how it works: the application interfaces, the components behind them, and the data objects.
   const own = objects.filter(({ node }) => !node.test);
-  const of = (...types) => own.filter(({ node }) => types.includes(node.type)).length;
+  const of = (element) => own.filter(({ node }) => node.element === element).length;
   const parts = [
-    [of("page", "pageextension", "pagecustomization", "report", "reportextension", "requestpage"), "screen"],
-    [of("codeunit", "query", "xmlport", "interface"), "logic object"],
-    [of("table", "tableextension"), "table"]
+    [of("ApplicationInterface"), "application interface"],
+    [of("ApplicationComponent"), "application component"],
+    [of("DataObject"), "data object"]
   ].filter(([count]) => count);
   tour.push({
     title: "How it works",
-    text: `From left to right: ${parts.map(([count, one, many]) => plural(count, one, many)).join(", ")}. The screens run the logic, and the logic reads and writes the data. A line leads from what uses to what is used.`,
+    text: `From left to right: ${parts.map(([count, one, many]) => plural(count, one, many)).join(", ")}. The interfaces run the components, and the components read and write the data objects. A line leads from what uses to what is used.`,
     lens: "overview",
     nodes: []
   });
@@ -429,7 +431,7 @@ export async function createInside(workspace, id) {
     const key = `${id}::${type}::${name}`;
     if (!member.has(name)) {
       member.set(name, key);
-      nodes.push(compact({ id: key, kind: "member", label: name, type, color: TYPE_STYLES[type]?.[1] ?? NEUTRAL, parent: id, ...facts }));
+      nodes.push(compact({ id: key, kind: "member", label: name, type, ...elementOf({ kind: "member", type }), color: TYPE_STYLES[type]?.[1] ?? NEUTRAL, parent: id, ...facts }));
     }
     return member.get(name);
   };
@@ -455,7 +457,7 @@ export async function createInside(workspace, id) {
     let relation = relations.findIndex((entry) => entry.kind === kind);
     if (relation < 0) {
       const style = ATLAS_RELATIONS[kind] ?? RELATION_STYLES[kind] ?? { color: NEUTRAL };
-      relation = relations.push({ kind, color: style.color, ...(style.dash ? { dash: true } : {}) }) - 1;
+      relation = relations.push({ kind, ...relationshipOf(kind), color: style.color, ...(style.dash ? { dash: true } : {}) }) - 1;
     }
     edges.push([from, to, relation, 1]);
   };

@@ -17,10 +17,10 @@ editor's own Node.js runtime. Everything stays on your machine.
 
 ## First: how it works
 
-![The overview of the purchasing example: screens, logic, and data in three columns; a codeunit is selected, and its way from the screen to the tables is lit](marketing/screenshots/view.png)
+![The overview of the purchasing example: application interfaces, application components, and data objects in three columns; a codeunit is selected, and its way from the page to the tables is lit](marketing/screenshots/view.png)
 
 The view opens on the **Overview**: how the app works, from left to right.
-The screens, the logic behind them, and the data. Lines stay quiet until you
+The application interfaces, the application components behind them, and the data objects. Lines stay quiet until you
 click something; then its way lights up, from the screen to the tables it
 ends in. A large project
 shows areas in place of single objects, and an area opens with a double

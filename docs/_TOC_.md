@@ -29,6 +29,7 @@ Read it online at https://schulzoli.github.io/BC-Atlas/.
 
 ## Reference
 
+- [ArchiMate in BC Atlas](./archimate.md)
 - [CLI reference](./cli-reference.md)
 - [Generated CLI capabilities](./reference/cli-capabilities.md)
 - [Troubleshooting](./troubleshooting.md)
