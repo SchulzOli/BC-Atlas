@@ -41,7 +41,8 @@ export async function writeExport(input, values = {}, { log = () => {} } = {}) {
   const folder = values.output ? undefined : (await loadConfig(path.resolve(values.projectRoot ?? input), values.config)).values.export?.outputDir;
   const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, "bc-atlas.html") : "bc-atlas.html"));
   const workspace = new Workspace(input, values, { live: false });
-  const start = values.open ? startOf(await workspace.atlas(), values.open) : undefined;
+  // The file opens on Start, the dashboard of the project, unless --open names a view.
+  const start = values.open ? startOf(await workspace.atlas(), values.open) : "area=start";
   const { html, snapshot } = await renderSnapshotHtml(workspace, { log, title: values.title, start });
   await fs.mkdir(path.dirname(output), { recursive: true });
   await fs.writeFile(output, html);

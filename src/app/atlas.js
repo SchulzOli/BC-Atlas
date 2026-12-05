@@ -442,6 +442,8 @@ export async function createAtlas(workspace) {
     config: overview.config,
     // The named filters of .bca.json: the page lists them, and an exported file takes them along.
     filters: context.config?.settings?.filters ?? {},
+    // The tiles of Start, when .bca.json names them: their order and size.
+    dashboard: context.config?.settings?.dashboard,
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),
     nodes: graph.nodes,
     relations: graph.relations,

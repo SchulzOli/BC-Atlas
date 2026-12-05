@@ -64,7 +64,22 @@
   //   filter     a filter of .bca.json by its name; a key of the state wins over it
   const FILTER_KEYS = Object.freeze(["in", "only", "state", "focus", "depth", "direction", "path", "dim"]);
   const DIRECTIONS = Object.freeze(["both", "in", "out"]);
-  const STATES = Object.freeze(["error", "warning", "info", "none"]);
+  // What `state` filters by: the worst finding of a node, how a guide reaches it, or whether a permission set permits it.
+  // A rule of the check is a state too, by its name: the nodes it has a finding on.
+  const STATES = Object.freeze(["error", "warning", "info", "none", "documented", "reached", "unreached", "permitted", "unpermitted"]);
+  const SEVERITIES = Object.freeze(STATES.slice(0, 4));
+  const STATE_GROUPS = { documented: "guides", reached: "guides", unreached: "guides", permitted: "permissions", unpermitted: "permissions" };
+  /** The states a filter names, by what they ask: { severity, guides, permissions, rules }; what is no state is left out. */
+  function statesOf(atlas, value) {
+    const asked = { severity: [], guides: [], permissions: [], rules: [], all: [] };
+    for (const item of list(value)) {
+      const rule = !STATES.includes(item) && atlas.nodes.some((node) => node.kind === "rule" && node.label === item);
+      if (!rule && !STATES.includes(item)) continue;
+      asked[rule ? "rules" : STATE_GROUPS[item] ?? "severity"].push(item);
+      asked.all.push(item);
+    }
+    return asked;
+  }
   const plain = (value) => String(value ?? "").toLowerCase().replace(/[\s_-]+/gu, "");
   const glob = (pattern) => new RegExp(`^${String(pattern).trim().replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*")}$`, "iu");
   const split = (value) => {
@@ -121,7 +136,7 @@
       scope: part(split(now.in), () => true),
       elements: part(names, (name) => !isRelation(name)),
       relationships: part(names, isRelation),
-      state: now.state ? [...list(now.state)].filter((item) => STATES.includes(item)) : undefined,
+      state: statesOf(atlas, now.state).all.length ? statesOf(atlas, now.state).all : undefined,
       focus,
       mode: now.dim ? "dim" : undefined
     }).filter(([, value]) => value !== undefined));
@@ -145,7 +160,8 @@
   function masks(atlas, found, state) {
     const scope = split(state.in);
     const names = split(state.only);
-    const states = [...list(state.state)].filter((item) => STATES.includes(item));
+    const asked = statesOf(atlas, state.state);
+    const states = asked.all;
     const isRelation = (name) => atlas.relations.some((relation) => plain(relation.kind) === plain(name) || plain(relation.relationship) === plain(name));
     const elements = { include: names.include.filter((name) => !isRelation(name)).map(plain), exclude: names.exclude.filter((name) => !isRelation(name)).map(plain) };
     const relations = { include: names.include.filter(isRelation).map(plain), exclude: names.exclude.filter(isRelation).map(plain) };
@@ -179,7 +195,16 @@
       const own = names_(node);
       return (!elements.include.length || elements.include.some((name) => own.includes(name))) && !elements.exclude.some((name) => own.includes(name));
     };
-    const inState = (at) => !states.length || states.includes(found.worst(at) ?? "none");
+    // One of each kind of state that is asked for: its worst finding, its rule, its reach, its permission.
+    const inState = (at) => {
+      if (!states.length) return true;
+      if (asked.severity.length && !asked.severity.includes(found.worst(at) ?? "none")) return false;
+      if (asked.rules.length && !found.findingsOf.get(at)?.some(({ rule }) => asked.rules.includes(rule))) return false;
+      for (const status of ["guides", "permissions"]) {
+        if (asked[status].length && (atlas.nodes[at].external || !asked[status].includes(objectStatus(atlas, found, at, status)))) return false;
+      }
+      return true;
+    };
 
     const nodes = new Uint8Array(atlas.nodes.length);
     if (!scoped && !typed && !states.length) nodes.fill(1);
@@ -312,6 +337,115 @@
     if (node.kind === "area") return { key: node.column, label: `${node.column}, by area`, color: node.color };
     if (node.external) return { key: "external", label: "other apps", color: node.color };
     return { key: kindOf(node), label: node.kind === "object" || node.kind === "member" ? node.type : (KIND_NAMES[node.kind] ?? node.kind).toLowerCase(), color: node.color };
+  }
+
+  // The tiles of Start when .bca.json names none, and what each is read from.
+  const TILES = Object.freeze({
+    health: { title: "State", source: "From the rules of bca check and `check` in .bca.json" },
+    todo: { title: "What to do now", source: "From the findings of bca check, the most severe rule first" },
+    guides: { title: "Documentation from tests", source: "From the AL UI tests and their documentation tags (bca docs)" },
+    map: { title: "The map", source: "From the AL source and app.json" },
+    permissions: { title: "Permissions", source: "From the permission sets of the AL source" },
+    changes: { title: "Changes", source: "From Git, when a comparison is set" },
+    sources: { title: "Read from", source: "From `sources` in .bca.json" },
+    metrics: { title: "Numbers", source: "Counted in the AL source" }
+  });
+  const DASHBOARD = Object.freeze([{ tile: "health" }, { tile: "todo" }, { tile: "guides" }, { tile: "permissions" }, { tile: "map", size: "wide" }, { tile: "metrics" }, { tile: "sources" }]);
+  /**
+   * Start: the tiles of the project in the order of `dashboard` in .bca.json, and behind every number
+   * the state of the page that shows its nodes (`go`).
+   * @returns [{ tile, title, size, source, filter?, ...facts }]: a fact is { count, go } or a list of { title, count, go }
+   */
+  function dashboard(atlas, found) {
+    const MAP = { area: "map", level: "objects", viewpoint: "layered" };
+    const own = atlas.nodes.flatMap((node, at) => (node.kind === "object" && !node.external ? [at] : []));
+    const has = (id, list) => list.some((item) => item.id === id);
+    const size = (view) => {
+      const shows = scene(atlas, found, { ...DEFAULTS, ...view });
+      return { nodes: shows.entries.length, relations: shows.edges.length };
+    };
+    const story = (id) => (atlas.stories.some((entry) => entry.id === id) ? { area: "map", story: id, step: "0" } : undefined);
+    const counted = (status) => {
+      const counts = {};
+      for (const at of own) {
+        const key = objectStatus(atlas, found, at, status);
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+      return counts;
+    };
+    const facts = {
+      health() {
+        // A finding without a node (one of the project) is shown where the findings are told step by step.
+        const severities = ["error", "warning", "info"].map((severity) => {
+          const findings = atlas.findings.filter((finding) => finding.severity === severity);
+          const onNode = findings.some((finding) => finding.nodes.some((at) => atlas.nodes[at].kind !== "rule"));
+          return { id: severity, title: severity, count: findings.length, go: findings.length ? (onNode ? { ...MAP, status: "health", state: severity } : story("fix")) : undefined };
+        });
+        return { passed: atlas.summary.health.passed, failOn: atlas.summary.health.failOn ?? "error", severities, story: story("fix"), go: { ...MAP, status: "health" } };
+      },
+      todo() {
+        const rank = { error: 3, warning: 2, info: 1 };
+        const rules = new Map();
+        for (const finding of atlas.findings) {
+          const rule = rules.get(finding.rule) ?? rules.set(finding.rule, { id: finding.rule, title: finding.rule, severity: finding.severity, count: 0, onNode: false, fix: finding.fix }).get(finding.rule);
+          rule.count++;
+          if (rank[finding.severity] > rank[rule.severity]) rule.severity = finding.severity;
+          if (finding.nodes.some((at) => atlas.nodes[at].kind !== "rule")) rule.onNode = true;
+        }
+        const sorted = [...rules.values()].sort((a, b) => rank[b.severity] - rank[a.severity] || b.count - a.count || a.title.localeCompare(b.title));
+        return { rules: sorted.map(({ onNode, ...rule }) => ({ ...rule, go: onNode ? { ...MAP, status: "health", state: rule.id } : story("fix") })), story: story("fix") };
+      },
+      guides() {
+        const guides = atlas.nodes.filter((node) => node.kind === "guide").length;
+        const counts = counted("guides");
+        const process = has("process", atlas.viewpoints);
+        return {
+          guides: { count: guides, go: guides ? { ...MAP, viewpoint: process ? "process" : "layered", only: process ? "" : "guide" } : undefined },
+          objects: own.length,
+          reach: guides ? ["documented", "reached", "unreached"].map((key) => ({ id: key, title: STATUS_CLASSES.guides.find(([id]) => id === key)[1], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "guides", state: key } : undefined })) : [],
+          stories: atlas.stories.filter((entry) => entry.kind === "journey").map((entry) => ({ id: entry.id, title: entry.title, count: entry.steps.length, go: story(entry.id) }))
+        };
+      },
+      permissions() {
+        const sets = own.filter((at) => atlas.nodes[at].type === "permissionset").length;
+        const counts = counted("permissions");
+        const organization = has("organization", atlas.viewpoints);
+        return {
+          sets: { count: sets, go: sets ? { ...MAP, viewpoint: organization ? "organization" : "layered", only: organization ? "" : "permissionset" } : undefined },
+          needing: (counts.permitted ?? 0) + (counts.unpermitted ?? 0),
+          classes: ["permitted", "unpermitted"].map((key) => ({ id: key, title: STATUS_CLASSES.permissions.find(([id]) => id === key)[1], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "permissions", state: key } : undefined }))
+        };
+      },
+      map({ filter }) {
+        const named = filter && atlas.filters?.[filter] ? { filter } : {};
+        const way = (item, view) => ({ id: item.id, title: item.title, summary: item.summary, ...size({ ...view, ...named }), go: { area: "map", ...view, ...named } });
+        return {
+          filter: named.filter,
+          levels: atlas.levels.filter(({ id }) => id !== "procedures").map((level) => way(level, { level: level.id, viewpoint: "layered" })),
+          viewpoints: atlas.viewpoints.filter(({ id }) => id !== "layered").map((viewpoint) => way(viewpoint, { level: "objects", viewpoint: viewpoint.id })),
+          filters: named.filter ? [] : Object.keys(atlas.filters ?? {}).map((name) => ({ id: name, title: name, ...size({ level: "objects", filter: name }), go: { ...MAP, filter: name } })),
+          stories: atlas.stories.filter((entry) => entry.kind !== "journey" && entry.id !== "fix").map((entry) => ({ id: entry.id, title: entry.title, summary: entry.summary, count: entry.steps.length, go: story(entry.id) }))
+        };
+      },
+      metrics() {
+        const types = new Map();
+        for (const at of own) types.set(atlas.nodes[at].type, (types.get(atlas.nodes[at].type) ?? 0) + 1);
+        const level = (id) => (has(id, atlas.levels) ? { area: "map", level: id, viewpoint: "layered" } : undefined);
+        return {
+          totals: [
+            { id: "apps", title: "apps", count: atlas.nodes.filter((node) => node.kind === "app" && !node.external).length, go: level("apps") },
+            { id: "modules", title: "namespaces", count: atlas.nodes.filter((node) => node.kind === "module").length, go: level("modules") },
+            { id: "objects", title: "objects", count: own.length, go: MAP },
+            { id: "relations", title: "relations", count: atlas.summary.relations, go: { ...MAP, form: "list", sort: "in" } }
+          ],
+          types: [...types].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([type, count]) => ({ id: type, title: type, count, go: { ...MAP, only: type } }))
+        };
+      },
+      sources: () => ({ sources: atlas.sources, go: { area: "setup" } }),
+      // A comparison comes from Git: until one is set there is nothing to count.
+      changes: () => ({ changes: atlas.changes })
+    };
+    return (atlas.dashboard?.length ? atlas.dashboard : DASHBOARD).filter(({ tile }) => facts[tile]).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
   }
 
   /**
@@ -998,7 +1132,7 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

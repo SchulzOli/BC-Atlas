@@ -37,6 +37,19 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
   one a `[REQUIRES]` names triggers it. `bca docs` writes it as
   `views/process.md`.
+- **Start is the dashboard of the project.** Its tiles are the state of
+  the check, what to do now (the rules with findings, the most severe
+  first), documentation from tests, permissions, the ways into the map, the
+  numbers of the project, and what is read. Tiles, order, and size come
+  from `dashboard` in `.bca.json` (the map tile can count and open through
+  a filter); every tile names its source, and every number is a way to the
+  nodes or findings behind it. `bca export` opens on Start unless `--open`
+  names a view.
+- **More states to filter by.** `--state`, `state` of a filter, and
+  `#state=` take the reach of the user guides (`documented`, `reached`,
+  `unreached`), the permission (`permitted`, `unpermitted`), and a rule of
+  the check by its name (the nodes it has a finding on), next to the worst
+  finding.
 - **Filters in one place.** One panel of the map holds every filter: the
   scope (apps, namespaces, and objects, as a tree in a window of its own),
   the focus with its depth, its direction, and the path to another node,

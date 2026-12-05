@@ -106,7 +106,8 @@
       const S = globalThis.BCA_SCENE;
       const only = S.split(now.only);
       const out = new Set(only.exclude.map((name) => name.toLowerCase()));
-      const states = new Set(now.state ? now.state.split("|") : S.STATES);
+      const asked = (now.state ?? "").split("|").filter((entry) => S.SEVERITIES.includes(entry));
+      const states = new Set(asked.length ? asked : S.SEVERITIES);
       const scope = S.split(now.in);
       const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
       const chip = (attribute, key, label, off, color) => `<button class="chip ${off ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!off}" title="Show or leave out">${color ? `<i style="color:${esc(color)}"></i>` : ""}${esc(label)}</button>`;
@@ -186,45 +187,60 @@
   }
 
   /**
-   * Start: how the project stands, and the ways into the map.
-   * @param sizes { levels, viewpoints }: [{ id, title, summary, nodes, relations }] (what each shows)
+   * Start: the dashboard of the project. Every tile names its source, and every number is a way to
+   * the nodes or the findings behind it.
+   * @param tiles what BCA_SCENE.dashboard gives: the tiles of `dashboard` in .bca.json with their facts
    */
-  function start({ atlas, sizes }) {
+  function start({ atlas, tiles }) {
     const { summary } = atlas;
-    const counts = { error: 0, warning: 0, info: 0 };
-    for (const finding of atlas.findings) counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
-    const worst = counts.error ? "error" : counts.warning ? "warning" : "";
-    const way = (go, title, text, count) => `<button class="way" data-go='${esc(JSON.stringify(go))}'><b>${esc(title)}</b>${count === undefined ? "" : `<span>${count}</span>`}<small>${esc(text)}</small></button>`;
-    const sized = (item) => `${plural(item.nodes, "node")}, ${plural(item.relations, "relation")}`;
+    const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
+    // A number with what it counts: a button when something is behind it.
+    const number = ({ count, title, go, id }, tone = "") => (go && count
+      ? `<button class="num ${tone}" ${to(go)} data-number="${esc(id ?? title)}" title="Show ${esc(title)} on the map"><b>${fmt(count)}</b><span>${esc(title)}</span></button>`
+      : `<span class="num none ${tone}" data-number="${esc(id ?? title)}"><b>${fmt(count)}</b><span>${esc(title)}</span></span>`);
+    const way = ({ go, title, summary: text, nodes, relations, count }, unit) => `<button class="way" ${to(go)}><b>${esc(title)}</b><span>${nodes === undefined ? plural(count, unit) : `${plural(nodes, "node")}, ${plural(relations, "relation")}`}</span>${text ? `<small>${esc(text)}</small>` : ""}</button>`;
+    const share = (part, whole) => (whole ? `${Math.round((part / whole) * 100)} %` : "");
+    const bar = (parts, whole) => (whole ? `<div class="bar" aria-hidden="true">${parts.map(({ id, count }) => `<i class="${esc(id)}" style="flex:${count}"></i>`).join("")}</div>` : "");
+    const body = {
+      health: (tile) => `
+        <p class="big">${tile.passed ? "Check passed" : "Check failed"}</p>
+        <div class="nums">${tile.severities.map((severity) => number({ ...severity, title: plural(severity.count, severity.id).replace(/^[\d.,\s]+/u, "") }, severity.id)).join("")}</div>
+        <p>It fails on ${esc(tile.failOn)}.</p>
+        <div class="actions"><button class="btn primary" ${to(tile.go)}>Show on the map</button></div>`,
+      todo: (tile) => (tile.rules.length ? `
+        <ol class="todo">${tile.rules.slice(0, tile.size === "wide" ? 12 : 6).map((rule) => `<li class="${esc(rule.severity)}"><button ${to(rule.go)} data-number="${esc(rule.id)}" title="Show the nodes of ${esc(rule.title)}"><b>${fmt(rule.count)}</b><span><code>${esc(rule.title)}</code>${rule.fix && rule.count === 1 ? `<small>${esc(rule.fix)}</small>` : ""}</span></button></li>`).join("")}</ol>
+        ${tile.rules.length > (tile.size === "wide" ? 12 : 6) ? `<p>And ${plural(tile.rules.length - (tile.size === "wide" ? 12 : 6), "more rule")}.</p>` : ""}
+        ${tile.story ? `<div class="actions"><button class="btn" ${to(tile.story)}>What to fix, step by step</button></div>` : ""}` : `<p class="big">Nothing to do</p><p>No rule of the check has a finding.</p>`),
+      guides: (tile) => (tile.guides.count ? `
+        <div class="nums">${number({ ...tile.guides, id: "guides", title: tile.guides.count === 1 ? "user guide" : "user guides" })}</div>
+        <p>Of ${plural(tile.objects, "object")}, the guides reach ${share(tile.reach[0].count + tile.reach[1].count, tile.objects)}.</p>
+        ${bar(tile.reach, tile.objects)}
+        <div class="nums small">${tile.reach.map((entry) => number(entry, entry.id)).join("")}</div>
+        ${tile.stories.map((story) => way(story, "step")).join("")}` : `<p class="big">No user guide yet</p><p>A guide is written from an AL UI test with documentation tags. <code>bca docs tag</code> drafts the tags of the tests that have none.</p>`),
+      permissions: (tile) => (tile.sets.count || tile.needing ? `
+        <div class="nums">${number({ ...tile.sets, id: "sets", title: tile.sets.count === 1 ? "permission set" : "permission sets" })}</div>
+        <p>${tile.needing ? `Of ${plural(tile.needing, "object")} that need a permission, ${share(tile.classes[0].count, tile.needing)} are in a permission set.` : "No object needs a permission."}</p>
+        ${bar(tile.classes, tile.needing)}
+        <div class="nums small">${tile.classes.map((entry) => number(entry, entry.id)).join("")}</div>` : `<p class="big">No permission set</p><p>The source has no object a permission set could permit.</p>`),
+      map: (tile) => `
+        ${tile.filter ? `<p>Through the filter <b>${esc(tile.filter)}</b> of .bca.json.</p>` : ""}
+        <div class="ways"><div><h3>By level</h3>${tile.levels.map((level) => way(level)).join("")}</div>
+        <div><h3>By viewpoint</h3>${tile.viewpoints.map((viewpoint) => way(viewpoint)).join("")}</div>
+        ${tile.filters.length || tile.stories.length ? `<div>${tile.stories.length ? `<h3>Stories</h3>${tile.stories.map((story) => way(story, "step")).join("")}` : ""}${tile.filters.length ? `<h3>Filters</h3>${tile.filters.map((filter) => way(filter)).join("")}` : ""}</div>` : ""}</div>`,
+      metrics: (tile) => `
+        <div class="nums">${tile.totals.map((total) => number({ ...total, title: total.count === 1 ? total.title.replace(/s$/u, "") : total.title })).join("")}</div>
+        <div class="nums small">${tile.types.map((type) => number(type)).join("")}</div>`,
+      sources: (tile) => `<dl class="facts">${tile.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl><div class="actions"><button class="btn" ${to(tile.go)}>Open Setup</button></div>`,
+      changes: () => `<p class="big">Nothing to compare with</p><p>A comparison needs a source in Git with an earlier state.</p>`
+    };
+    const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
     return `
       <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p></header>
-      <div class="tiles">
-        <section class="tile state ${worst}">
-          <h2>State</h2>
-          <p class="big">${summary.health.passed ? "Check passed" : "Check failed"}</p>
-          <p>${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${fmt(counts.info)} info. It fails on ${esc(summary.health.failOn ?? "error")}.</p>
-          <div class="actions">
-            <button class="btn primary" data-go='${esc(JSON.stringify({ area: "map", level: "objects", viewpoint: "layered", status: "health" }))}'>Show on the map</button>
-            ${atlas.stories.some(({ id }) => id === "fix") ? `<button class="btn" data-go='${esc(JSON.stringify({ area: "map", story: "fix", step: "0" }))}'>What to fix, step by step</button>` : ""}
-          </div>
-          <small class="source">From the rules of bca check and .bca.json</small>
-        </section>
-        <section class="tile">
-          <h2>The map, by level</h2>
-          ${sizes.levels.map((level) => way({ area: "map", level: level.id, viewpoint: "layered", status: "" }, level.title, level.summary, sized(level))).join("")}
-          ${Object.keys(atlas.filters ?? {}).length ? `<h2 style="margin-top:14px">Filters</h2>${Object.keys(atlas.filters).map((name) => way({ area: "map", level: "objects", filter: name }, name, "A filter of .bca.json, on the level of the objects.")).join("")}` : ""}
-          <small class="source">From the AL source and app.json</small>
-        </section>
-        <section class="tile">
-          <h2>The map, by viewpoint</h2>
-          ${sizes.viewpoints.map((viewpoint) => way({ area: "map", level: "objects", viewpoint: viewpoint.id, status: "" }, viewpoint.title, viewpoint.summary, sized(viewpoint))).join("")}
-          <small class="source">ArchiMate viewpoints, on the level of the objects</small>
-        </section>
-        <section class="tile">
-          <h2>Stories</h2>
-          ${atlas.stories.map((story) => way({ area: "map", story: story.id, step: "0" }, story.title, story.summary, plural(story.steps.length, "step"))).join("")}
-          <small class="source">Generated from the source${atlas.stories.some(({ kind }) => kind === "journey") ? " and the AL UI tests" : ""}</small>
-        </section>
+      <div class="tiles">${tiles.map((tile) => `
+        <section class="tile ${tile.size === "wide" ? "wide" : ""}${tone(tile)}" data-tile="${esc(tile.tile)}">
+          <h2>${esc(tile.title)}</h2>${body[tile.tile](tile)}
+          <small class="source">${rich(tile.source)}</small>
+        </section>`).join("")}
       </div>`;
   }
 

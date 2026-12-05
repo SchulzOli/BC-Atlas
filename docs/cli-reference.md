@@ -118,7 +118,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--depth` | n | How many steps from the `--focus` node. Default: `1`. |
 | `--in` | selectors | The scope: only these apps, namespaces, and objects, comma-separated or repeated. `app:Contoso Core`, `namespace:Contoso.Core` (with what is below it), `module:Contoso.Core` (that namespace only), `table:Customer`, or a name with `*` for any text; `!` in front leaves it out (`'!*Test*'`). |
 | `--only` | names | Only these elements and relationships, by their ArchiMate name (`DataObject`, `Triggering`) or what AL calls them (`table`, `calls`); `!` in front leaves it out. A relationship filter leaves the nodes. |
-| `--state` | states | Only nodes whose worst finding is `error`, `warning`, `info`, or `none` (no finding). |
+| `--state` | states | Only nodes in one of these states: the worst finding (`error`, `warning`, `info`, `none`), the reach of the user guides (`documented`, `reached`, `unreached`), the permission (`permitted`, `unpermitted`), or a rule of the check by its name (the nodes it has a finding on). |
 | `--direction` | side | Which side of the `--focus` node: `both` (default), `in` (only what leads to it), or `out` (only what it leads to). |
 | `--path` | node | The shortest ways from the `--focus` node to this one, in place of what is near; `--direction` says whether they follow the relations. |
 | `--dim` | | What the filter leaves out steps back in a picture instead of going away. |
@@ -303,6 +303,13 @@ page with Start, the map on every level, in every viewpoint, and by every
 status, each finding and story, and Setup. A picture or a list
 of one part of the map, story, or object is what [`bca view`](#view) writes; Markdown
 pages of the project are what [`bca docs`](#docs) writes.
+
+The file opens on **Start**, the dashboard of the project: the state of the
+check, what to do now, documentation from tests, permissions, the map, and
+the numbers of the project. Its tiles, their order and their size come from
+`dashboard` in `.bca.json`; every tile names its source, and every number
+leads to the nodes or findings behind it. `--open` opens the file on a part
+of the map, a story, or a user guide instead.
 
 ```text
 bca export ./app -o atlas.html

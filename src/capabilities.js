@@ -157,7 +157,7 @@ export function createCapabilities(version) {
           depth: string("How many steps from the --focus node.", { group: SELECTION, value: "n", default: "1" }),
           in: string("The scope: only these apps, namespaces, and objects, comma-separated. app:Contoso Core, namespace:Contoso.Core (with what is below it), table:Customer, or a name with * for any text; ! in front leaves it out.", { group: FILTER, repeatable: true, value: "selectors" }),
           only: string("Only these elements and relationships, comma-separated, by their ArchiMate name (DataObject, Triggering) or what AL calls them (table, calls); ! in front leaves it out.", { group: FILTER, repeatable: true, value: "names" }),
-          state: string("Only nodes whose worst finding is one of these, comma-separated; error, warning, info, or none (nodes without a finding).", { group: FILTER, repeatable: true, value: "states" }),
+          state: string("Only nodes in one of these states, comma-separated: the worst finding (error, warning, info, none), the reach of the user guides (documented, reached, unreached), the permission (permitted, unpermitted), or a rule of the check by its name.", { group: FILTER, repeatable: true, value: "states" }),
           direction: string("Which side of the --focus node: both, in (only what leads to it), or out (only what it leads to).", { group: FILTER, enum: ["both", "in", "out"], default: "both" }),
           path: string("The shortest ways from the --focus node to this one, in place of what is near.", { group: FILTER, value: "node" }),
           dim: flag("What the filter leaves out steps back in a picture instead of going away.", { group: FILTER }),

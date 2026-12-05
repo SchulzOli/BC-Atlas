@@ -17,8 +17,11 @@
 // - ArchiMate: every node of the graph is an ArchiMate element and every
 //   relation an ArchiMate relationship (src/archimate.js); one without fails.
 //
+// - Start: the exported file opens on Start, and every number on it leads to
+//   the nodes or the findings behind it; one that leads nowhere fails.
+//
 // Raise a floor when BC Atlas gets better, so it does not slip back.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -26,6 +29,8 @@ import { loadProject } from "../src/project.js";
 import { loadCorpus } from "../src/docs/model.js";
 import { exportDocumentation } from "../src/docs/export.js";
 import { Workspace } from "../src/app/workspace.js";
+import { writeExport } from "../src/commands/export.js";
+import "../src/app/ui/scene.js";
 import { ACCESS_TYPES, ELEMENTS, RELATIONSHIPS } from "../src/archimate.js";
 
 const { values, positionals } = parseArgs({
@@ -111,6 +116,40 @@ try {
 }
 archimate.ms = Math.round(performance.now() - started);
 
+// ------------------------------------------------------------------ start
+started = performance.now();
+const start = { ms: 0, opensOn: "", tiles: [], numbers: 0, nowhere: [] };
+const exported = mkdtempSync(path.join(os.tmpdir(), "bca-bcapps-"));
+try {
+  const file = path.join(exported, "bc-atlas.html");
+  await writeExport(root, { output: file });
+  start.opensOn = /"start":"area=(\w+)"/u.exec(readFileSync(file, "utf8"))?.[1] ?? "map";
+  const S = globalThis.BCA_SCENE;
+  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  const found = S.index(atlas);
+  const tiles = S.dashboard(atlas, found);
+  start.tiles = tiles.map(({ tile }) => tile);
+  // Every { count, go } of the tiles: what it leads to has nodes, or steps that tell its findings.
+  const walk = (tile, value) => {
+    if (Array.isArray(value)) return value.forEach((item) => walk(tile, item));
+    if (!value || typeof value !== "object") return undefined;
+    const count = value.count ?? value.nodes;
+    if (typeof count === "number" && count > 0) {
+      start.numbers++;
+      const { go } = value;
+      const behind = !go ? 0 : go.area === "setup" ? 1 : go.story ? atlas.stories.find(({ id }) => id === go.story)?.steps.length ?? 0 : S.scene(atlas, found, { ...S.DEFAULTS, ...go }).entries.length;
+      if (!behind) start.nowhere.push(`${tile} ${value.id ?? value.title}: ${count}`);
+    }
+    return Object.entries(value).forEach(([key, item]) => key !== "go" && walk(tile, item));
+  };
+  for (const tile of tiles) for (const [key, value] of Object.entries(tile)) if (key !== "go") walk(tile.tile, value);
+} catch (error) {
+  start.nowhere.push(error.message);
+} finally {
+  rmSync(exported, { recursive: true, force: true });
+}
+start.ms = Math.round(performance.now() - started);
+
 // ------------------------------------------------------------- the floors
 const minResolved = Number(values["min-resolved"]);
 const minGuides = Number(values["min-guides"]);
@@ -120,6 +159,8 @@ const failures = [
   ...(guides.guides < minGuides ? [`${guides.guides} UI tests became a guide, below the floor of ${minGuides}`] : []),
   ...(guides.diagnostics.length ? [`the documentation corpus has ${guides.diagnostics.length} diagnostic(s)`] : []),
   ...(archimate.unnamed.length || !archimate.nodes ? [`${archimate.unnamed.length} node(s) or relation(s) without an ArchiMate name: ${archimate.unnamed.slice(0, 5).join("; ")}`] : []),
+  ...(start.opensOn !== "start" ? [`the exported file opens on ${start.opensOn}, not on Start`] : []),
+  ...(start.nowhere.length || !start.numbers ? [`${start.nowhere.length} number(s) of Start lead nowhere: ${start.nowhere.slice(0, 5).join("; ")}`] : []),
   ...(typeof generated === "string" ? [`the guides could not be generated: ${generated}`] : [])
 ];
 
@@ -136,6 +177,7 @@ const lines = [
   `| Corpus diagnostics | ${guides.diagnostics.length} | 0 |`,
   `| Nodes that are an ArchiMate element | ${archimate.nodes - archimate.unnamed.filter((entry) => entry.startsWith("node ")).length} of ${archimate.nodes} | all |`,
   `| Kinds of relation that are an ArchiMate relationship | ${Object.keys(archimate.relationships).length} of ${archimate.relations} | all |`,
+  `| Numbers of Start that lead to nodes or findings | ${start.numbers - start.nowhere.length} of ${start.numbers} | all |`,
   `| Guides generated | ${typeof generated === "string" ? "failed" : `${generated} files`} | |`,
   "",
   "What is not resolved points outside the source (the platform's System app, whose symbols are not in the repository):",
@@ -145,5 +187,5 @@ const lines = [
   failures.length ? `**Failed:** ${failures.join("; ")}.` : "Every floor holds."
 ];
 console.log(lines.join("\n"));
-if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, failures }, null, 2)}\n`);
+if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, failures }, null, 2)}\n`);
 if (failures.length) process.exit(1);

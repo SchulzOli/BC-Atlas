@@ -378,15 +378,11 @@
             "description": "Relationships by name: an ArchiMate relationship (Triggering) or what AL calls it (calls)."
           },
           "state": {
-            "description": "Only nodes whose worst finding is one of these; none: nodes without a finding.",
+            "description": "Only nodes in one of these states: the worst finding (error, warning, info, none: without a finding), the reach of the user guides (documented, reached, unreached), the permission (permitted, unpermitted), or a rule of the check by its name.",
             "type": "array",
             "items": {
-              "enum": [
-                "error",
-                "warning",
-                "info",
-                "none"
-              ]
+              "type": "string",
+              "minLength": 1
             },
             "uniqueItems": true
           },

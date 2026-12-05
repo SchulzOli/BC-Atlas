@@ -103,7 +103,7 @@ function createMcpServer(version = pkg.version) {
       path: z.string().optional().describe("The shortest ways from the focus node to this one, in place of what is near"),
       in: z.array(z.string()).optional().describe("The scope: only these apps, namespaces, and objects (app:Contoso Core, namespace:Contoso.Core, table:Customer, a name with *; ! in front leaves it out)"),
       only: z.array(z.string()).optional().describe("Only these elements and relationships, by ArchiMate name (DataObject, Triggering) or AL name (table, calls); ! in front leaves it out"),
-      state: z.array(z.enum(["error", "warning", "info", "none"])).optional().describe("Only nodes whose worst finding is one of these; none: without a finding"),
+      state: z.array(z.string()).optional().describe("Only nodes in one of these states: the worst finding (error, warning, info, none), the reach of the user guides (documented, reached, unreached), the permission (permitted, unpermitted), or a rule of the check by its name (the nodes it has a finding on)"),
       dim: z.boolean().optional().describe("What the filter leaves out steps back in a picture instead of going away"),
       filter: z.string().optional().describe("A filter of .bca.json (filters) by its name; the fields above add to it"),
       find: z.string().optional().describe("Only nodes whose name, type, namespace, or ID match (in a picture they stand out)"),

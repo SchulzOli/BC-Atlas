@@ -101,7 +101,11 @@ export function viewState(atlas, options = {}) {
       if (unknown.length) throw new UsageError(`--only ${unknown.join(", ")}: no element or relationship of this project has that name; it has: ${[...new Set([...atlas.nodes.map(({ type, kind }) => type ?? kind), ...atlas.relations.map(({ kind }) => kind)])].sort().join(", ")}, and their ArchiMate names`);
       state.only = several(options.only).join("|");
     }
-    if (several(options.state).length) state.state = several(options.state).map((item) => oneOf(item, S.STATES, "--state")).join("|");
+    if (several(options.state).length) {
+      // A state is a severity, a reach, a permission, or a rule of the check by its name.
+      const rules = atlas.nodes.filter(({ kind }) => kind === "rule").map(({ label }) => label);
+      state.state = several(options.state).map((item) => (rules.includes(item) ? item : oneOf(item, S.STATES, "--state"))).join("|");
+    }
     if (options.direction !== undefined) {
       state.direction = oneOf(options.direction, S.DIRECTIONS, "--direction");
       if (!state.focus && !(state.filter && atlas.filters[state.filter].focus)) throw new UsageError("--direction needs --focus, the node to start from");

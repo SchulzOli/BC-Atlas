@@ -188,6 +188,35 @@ button { cursor: pointer; }
 .way b { font-weight: 600; }
 .way span { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .way small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+.tile h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tile .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 28px; }
+.tile .ways h3:first-child { margin-top: 0; }
+/* A number of Start: what it counts below it, and a way to what is behind it. */
+.nums { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 2px -8px 8px; }
+.num { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 64px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--text); }
+.num b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.num span { color: var(--muted); font-size: 12.5px; }
+.nums.small .num { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 8px; }
+.nums.small .num b { font-size: 14px; letter-spacing: 0; }
+button.num:hover { background: var(--hover); }
+button.num b { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 4px; }
+.num.none b { color: var(--muted); }
+.num.error:not(.none) b { color: var(--error); }
+.num.warning:not(.none) b { color: var(--warn); }
+.tile .bar { display: flex; height: 6px; margin: 4px 0 8px; border-radius: 3px; overflow: hidden; background: var(--border); gap: 2px; }
+.tile .bar i { min-width: 0; }
+.tile .bar .documented { background: #7C3AED; }
+.tile .bar .reached, .tile .bar .permitted { background: #009E73; }
+.tile .bar .unreached { background: var(--border); }
+.tile .bar .unpermitted { background: #D55E00; }
+.todo { list-style: none; margin: 0 -10px 8px; padding: 0; }
+.todo button { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 8px; align-items: baseline; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--text); }
+.todo button:hover { background: var(--hover); }
+.todo b { text-align: right; font-variant-numeric: tabular-nums; }
+.todo li.error b { color: var(--error); }
+.todo li.warning b { color: var(--warn); }
+.todo code { font-size: 12.5px; overflow-wrap: anywhere; }
+.todo small { display: block; color: var(--muted); font-size: 12.5px; }
 /* On Start and Setup the tools of the map step back. */
 #app:not([data-area="map"]) :is(.search, #check-button, #story-button, #export-button) { display: none; }
 #graph { position: absolute; inset: 0; }

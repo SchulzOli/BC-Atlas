@@ -64,7 +64,7 @@ In VS Code, install the **BC Atlas** extension and open an AL project:
 
 ![The BC Atlas view: the map of an app in three columns (application interfaces, application components, data objects), a codeunit selected with its facts and relations](./docs/generated/images/view.png)
 
-One page with three areas: **Start** (how the project stands), **Map**, and
+One page with three areas: **Start** (the dashboard of the project), **Map**, and
 **Setup** (what is read, and what the words mean). On the map three switches
 choose the part of the one graph BC Atlas reads from the source: the
 **level** (how close), the **viewpoint** (which elements and relationships),

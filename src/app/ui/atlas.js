@@ -324,24 +324,14 @@
       page.hidden = state.area !== id;
       if (page.hidden) continue;
       closeMenu();
-      const html = id === "start" ? P.start({ atlas, sizes: sizes() }) : P.setup({ atlas, live: LIVE });
+      const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
     }
   }
-  /** What each level and each viewpoint shows: the entries of Start into the map. */
-  let sized;
-  function sizes() {
-    const measure = (item, view) => {
-      const shows = S.scene(atlas, found, { ...DEFAULTS, ...view });
-      return { ...item, nodes: shows.entries.length, relations: shows.edges.length };
-    };
-    sized ??= {
-      levels: atlas.levels.filter(({ id }) => id !== "procedures").map((level) => measure(level, { level: level.id })),
-      viewpoints: atlas.viewpoints.filter(({ id }) => id !== "layered").map((viewpoint) => measure(viewpoint, { level: "objects", viewpoint: viewpoint.id }))
-    };
-    return sized;
-  }
+  /** The tiles of Start with their numbers: counted once for an atlas. */
+  let tiles;
+  const dashboard = () => (tiles ??= S.dashboard(atlas, found));
   $("#areas").addEventListener("click", (event) => {
     const area = event.target.closest("button")?.dataset.area;
     if (area) set({ area });
@@ -428,7 +418,7 @@
     const only = S.split(state.only);
     for (const item of only.include) parts.push({ key: `only:${item}`, label: `Only ${item}` });
     for (const item of only.exclude) parts.push({ key: `only:!${item}`, label: `No ${item}` });
-    if (state.state) parts.push({ key: "state", label: `Findings: ${state.state.split("|").join(", ")}` });
+    if (state.state) parts.push({ key: "state", label: `State: ${state.state.split("|").join(", ")}` });
     if (state.focus && nodeLabel(state.focus)) {
       const side = { in: "what leads to ", out: "what follows from " }[state.direction] ?? "near ";
       parts.push({ key: "focus", label: state.path && nodeLabel(state.path) ? `Path: ${nodeLabel(state.focus)} to ${nodeLabel(state.path)}` : `${side[0].toUpperCase()}${side.slice(1)}${nodeLabel(state.focus)}${Number(state.depth) > 1 ? `, ${state.depth} steps` : ""}` });
@@ -470,7 +460,7 @@
     try {
       const saved = await call("saveFilter", { name, filter });
       await load();
-      sized = undefined;
+      tiles = undefined;
       $("#start").dataset.of = "";
       toast(`Saved "${name}" in ${saved.file}.`);
       return set({ ...NO_FILTER, filter: name });
@@ -773,8 +763,11 @@
       set({ only: toggled(now.only, `!${item.dataset.filterOnly}`) }).then(refreshMenu);
     } else if (item.dataset.filterState) {
       const now = S.effective(atlas, found, state);
-      const next = toggled(now.state || S.STATES.join("|"), item.dataset.filterState);
-      set({ state: next.split("|").filter(Boolean).length === S.STATES.length ? "" : next }).then(refreshMenu);
+      // The chips are the four severities; a rule or a reach that is asked for stays as it is.
+      const other = now.state.split("|").filter((entry) => entry && !S.SEVERITIES.includes(entry));
+      const severities = now.state.split("|").filter((entry) => S.SEVERITIES.includes(entry));
+      const next = toggled((severities.length ? severities : S.SEVERITIES).join("|"), item.dataset.filterState).split("|").filter(Boolean);
+      set({ state: [...(next.length === S.SEVERITIES.length ? [] : next), ...other].join("|") }).then(refreshMenu);
     } else if (item.dataset.filterAct) {
       const act = item.dataset.filterAct;
       const now = S.effective(atlas, found, state);
@@ -881,7 +874,7 @@
     try {
       if (text !== "Reading" && LIVE) await call("refresh").catch(() => undefined);
       await load();
-      sized = undefined;
+      tiles = undefined;
       applied = { ...applied, key: undefined };
       await render();
     } catch (error) {
@@ -895,7 +888,7 @@
       const data = event.data;
       if (data?.type === "changed") {
         load().then(() => {
-          sized = undefined;
+          tiles = undefined;
           applied = { ...applied, key: undefined };
           toast("The source changed; the map shows the new analysis.");
           return render();
