@@ -1,0 +1,236 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "title": "Karte – Diagramm, Ebene Apps",
+      "w": 1440,
+      "x": 180,
+      "y": -1582
+    },
+    "Uebersicht.dc.html": {
+      "expand": "fill",
+      "x": 1700,
+      "y": -1582,
+      "w": 1440,
+      "h": 1700,
+      "title": "Übersicht – Aufgaben und Einbindungen"
+    },
+    "Inventar.dc.html": {
+      "expand": "fill",
+      "x": 3220,
+      "y": -1582,
+      "w": 1440,
+      "h": 2300,
+      "title": "Funktionsinventar – heute und neu"
+    },
+    "Startseite.dc.html": {
+      "expand": "fill",
+      "x": 4740,
+      "y": -1582,
+      "w": 1440,
+      "h": 1100,
+      "title": "Start – Dashboard des Projekts",
+      "is_interactive": true
+    },
+    "Quellen.dc.html": {
+      "expand": "fill",
+      "x": 6260,
+      "y": -1582,
+      "w": 1440,
+      "h": 1250,
+      "title": "Datenquellen und Verbraucher"
+    },
+    "Gesamtbild.dc.html": {
+      "expand": "fill",
+      "x": 180,
+      "y": 838,
+      "w": 1440,
+      "h": 1900,
+      "title": "Gesamtbild der Oberfläche"
+    },
+    "Graph.dc.html": {
+      "expand": "fill",
+      "x": 1700,
+      "y": 838,
+      "w": 1440,
+      "h": 1560,
+      "title": "Karte – 2D mit Filtern"
+    },
+    "KarteDiagramm.dc.html": {
+      "expand": "fill",
+      "x": 3220,
+      "y": 838,
+      "w": 1440,
+      "h": 1300,
+      "title": "Karte – Diagramm"
+    },
+    "Karte3D.dc.html": {
+      "expand": "fill",
+      "x": 4740,
+      "y": 838,
+      "w": 1440,
+      "h": 1300,
+      "title": "Karte – 3D mit Fokus"
+    },
+    "FilterBereich.dc.html": {
+      "x": 6260,
+      "y": 838,
+      "w": 760,
+      "h": 860,
+      "title": "Filterfenster – Bereich"
+    },
+    "Einrichten.dc.html": {
+      "expand": "fill",
+      "x": 7100,
+      "y": 838,
+      "w": 1440,
+      "h": 4800,
+      "title": "Einrichten und Glossar",
+      "is_interactive": true
+    },
+    "KarteGruppen.dc.html": {
+      "expand": "fill",
+      "x": 8620,
+      "y": 838,
+      "w": 1440,
+      "h": 1640,
+      "title": "Karte – Gruppen, Kennzahlen, Symbole"
+    },
+    "Ebenen.dc.html": {
+      "expand": "fill",
+      "x": 180,
+      "y": 5800,
+      "w": 1440,
+      "h": 1500,
+      "title": "Layer, Aspect, Ebene"
+    },
+    "Inspector.dc.html": {
+      "expand": "fill",
+      "x": 1700,
+      "y": 5800,
+      "w": 1440,
+      "h": 1150,
+      "title": "Karte – Inspector und Innenansicht"
+    },
+    "Aenderungen.dc.html": {
+      "expand": "fill",
+      "x": 3220,
+      "y": 5800,
+      "w": 1440,
+      "h": 1150,
+      "title": "Karte – Änderungen seit main"
+    },
+    "Pruefen.dc.html": {
+      "expand": "fill",
+      "x": 4740,
+      "y": 5800,
+      "w": 1440,
+      "h": 1500,
+      "title": "Prüfen – Befunde, CLI, Pipeline"
+    },
+    "Dokumentieren.dc.html": {
+      "expand": "fill",
+      "x": 6260,
+      "y": 5800,
+      "w": 1440,
+      "h": 3150,
+      "title": "Dokumentieren – alle Guides und vom Test zum Guide"
+    },
+    "Oberflaechen.dc.html": {
+      "expand": "fill",
+      "x": 7780,
+      "y": 5800,
+      "w": 1440,
+      "h": 1600,
+      "title": "Die vier Oberflächen"
+    },
+    "Zustaende.dc.html": {
+      "expand": "fill",
+      "x": 9300,
+      "y": 5800,
+      "w": 1440,
+      "h": 1250,
+      "title": "Leere und Randzustände"
+    },
+    "Konfig.dc.html": {
+      "expand": "fill",
+      "x": 10820,
+      "y": 5800,
+      "w": 1440,
+      "h": 1900,
+      "title": ".bca.json – vollständiges Beispiel"
+    },
+    "Standards.dc.html": {
+      "expand": "fill",
+      "x": 12340,
+      "y": 5800,
+      "w": 1440,
+      "h": 3300,
+      "title": "ArchiMate – die Sprache von BC Atlas"
+    },
+    "KarteListe.dc.html": {
+      "expand": "fill",
+      "x": 10140,
+      "y": 838,
+      "w": 1440,
+      "h": 1700,
+      "title": "Karte – Liste"
+    },
+    "Design4.dc.html": {
+      "expand": "fill",
+      "x": 180,
+      "y": 9300,
+      "w": 1440,
+      "h": 4300,
+      "title": "Design – vom alten Stand zur gewählten Stufe 3"
+    },
+    "Dunkel.dc.html": {
+      "expand": "fill",
+      "x": 1700,
+      "y": 9300,
+      "w": 1440,
+      "h": 1650,
+      "title": "Design – Dunkel"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-05T10:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {},
+  "order": [
+    "Main.dc.html",
+    "Uebersicht.dc.html",
+    "Inventar.dc.html",
+    "Startseite.dc.html",
+    "Quellen.dc.html",
+    "Gesamtbild.dc.html",
+    "Graph.dc.html",
+    "KarteDiagramm.dc.html",
+    "Karte3D.dc.html",
+    "FilterBereich.dc.html",
+    "Einrichten.dc.html",
+    "KarteGruppen.dc.html",
+    "Ebenen.dc.html",
+    "Inspector.dc.html",
+    "Aenderungen.dc.html",
+    "Pruefen.dc.html",
+    "Dokumentieren.dc.html",
+    "Oberflaechen.dc.html",
+    "Zustaende.dc.html",
+    "Konfig.dc.html",
+    "Standards.dc.html",
+    "KarteListe.dc.html",
+    "Design4.dc.html",
+    "Dunkel.dc.html"
+  ],
+  "pages": [],
+  "title": "BC Atlas – Design Overview"
+}

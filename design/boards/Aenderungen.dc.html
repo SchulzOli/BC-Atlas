@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Änderungen seit main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+/* kartezuerst */
+.mapc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;position:relative}
+.mapc img{mix-blend-mode:multiply;border-radius:12px}
+.zoomp{position:absolute;right:8px;bottom:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:12px;box-shadow:0 4px 16px rgba(11,27,58,.10);padding:4px;font-size:14px;color:#5a6b8c}
+.zoomp span{padding:7px 10px}.zoomp b{color:#0b1b3a}
+.vgl[aria-pressed="true"]{background:rgba(47,111,224,.12) !important;color:#1d4fb0}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">Contoso Multi-App</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="false">Start</button><button aria-pressed="true">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+</header><div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<div class="seg" role="group" aria-label="Ebene"><button aria-pressed="false">Landschaft</button><button aria-pressed="true">Apps</button><button aria-pressed="false">Module</button><button aria-pressed="false">Objekte</button><button aria-pressed="false">Prozeduren</button></div>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Layered</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Status</span> <b>Änderungen</b> ⌄</button>
+<button class="tb vgl" aria-pressed="true" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main · 4 Änderungen</b> ⌄</button>
+<span style="flex: 1 1 20px"></span>
+<div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="true">Diagramm</button><button aria-pressed="false">3D</button><button aria-pressed="false">Liste</button></div>
+</div><div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)"><span style="font-size: 13px; color: #5a6b8c">Vergleich</span><span class="act">Arbeitskopie gegen main <span aria-hidden="true">✕</span></span><span style="font-size: 13px; color: #33415f">2 Objekte geändert · 1 neu · 0 entfernt · 1 Beziehung neu · 1 Befund neu</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start">
+<div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card mapc"><div style="overflow-x: auto"><div style="position: relative; width: 900px; height: 420px">
+<div class="nd" style="left: 40px; top: 40px; width: 230px; height: 62px; border-color: #92400e; background: #fef3c7"><b>Contoso Sales</b><small>4 Objekte, 2 davon · geändert</small></div><div class="nd" style="left: 40px; top: 300px; width: 230px; height: 62px; border-color: #92400e; background: #fef3c7"><b>Contoso Integration</b><small>2 Objekte, 1 neu · geändert</small></div><div class="nd" style="left: 360px; top: 170px; width: 230px; height: 62px; border-color: #1d4fb0; background: #dbeafe"><b>Contoso Core</b><small>6 Objekte · betroffen</small></div><div class="nd" style="left: 650px; top: 170px; width: 230px; height: 62px; border-color: #5a6b8c; background: #fff"><b>Base Application</b><small>außerhalb · gleich</small></div>
+<svg aria-hidden="true" viewBox="0 0 900 420" style="position: absolute; left: 0; top: 0; width: 900px; height: 420px; pointer-events: none"><path d="M270 90L392.3 165.3" stroke="#15803D" stroke-width="2" fill="none"/><polygon points="400,170 394.7,161.5 390.0,169.1" fill="#15803D"/></svg><svg aria-hidden="true" viewBox="0 0 900 420" style="position: absolute; left: 0; top: 0; width: 900px; height: 420px; pointer-events: none"><path d="M270 320L392.5 237.0" stroke="#B45309" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="400,232 390.0,233.3 395.1,240.8" fill="#B45309"/></svg><svg aria-hidden="true" viewBox="0 0 900 420" style="position: absolute; left: 0; top: 0; width: 900px; height: 420px; pointer-events: none"><path d="M590 201L641.0 201.0" stroke="#B45309" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="650,201 641.0,196.5 641.0,205.5" fill="#B45309"/></svg>
+<p style="position: absolute; left: 290px; top: 276px; font-size: 12px; color: #92400e; background: #fff; padding: 0 4px">neu: 1 Beziehung mehr, nicht deklariert</p>
+</div></div><div style="display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: #33415f"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #166534; background: #dcfce7"></span>neu</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #92400e; background: #fef3c7"></span>geändert</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #1d4fb0; background: #dbeafe"></span>betroffen</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #5a6b8c; background: #fff"></span>gleich</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px dashed #991b1b; background: #fee2e2"></span>entfernt</span></div><p class="srcl">Beispielwerte zur Darstellung. Für <code>multi-app</code> gibt es keinen zweiten Stand; die Zustände hier sind gesetzt, nicht gemessen.</p><div class="zoomp" role="group" aria-label="Zoom"><span>−</span><span><b>100 %</b></span><span>+</span><span>Einpassen</span></div></section>
+<section class="card">
+<p class="lbl">Der Vergleich als ein Schalter</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Ein Schalter.</b> „Vergleich“ steht neben Viewpoint und Status, auf Karte und Start. Er wählt den Vergleichsstand (Branch, Tag oder Commit) und schaltet die Änderungen ein; der Stand links ist immer die Arbeitskopie, solange nichts anderes gewählt ist.</p><p><b>Einschalten stellt den Status um.</b> Ist ein Vergleichsstand gewählt, steht Status auf Änderungen; der vorherige Status kommt beim Ausschalten zurück. Die Zahl am Schalter sagt, wie viele Knoten betroffen sind.</p><p><b>Fünf Zustände.</b> Neu, geändert, entfernt, betroffen und gleich. „Betroffen“ ist, was sich nicht geändert hat, aber von Geändertem abhängt.</p><p><b>Gilt auf jeder Ebene.</b> Eine App ist geändert, wenn eines ihrer Objekte es ist. In der Innenansicht sind es einzelne Prozeduren.</p><p><b>Kein Speicher.</b> BC Atlas liest beide Stände bei Bedarf aus Git und merkt sich nichts. Vergleichsstand kann ein Branch, ein Tag oder ein Commit sein.</p><p><b>Dasselbe in CLI und MCP.</b> <code>bca view --against main</code> und <code>bca check --against main</code> liefern dieselben Zustände.</p></div>
+</section>
+</div>
+<aside class="card" style="flex: 1 1 320px; max-width: 420px">
+<p class="lbl">Seit main</p>
+<div style="margin-top: 8px"><div class="row"><span><span class="sev sw_">geändert</span> Codeunit CON Quote Mgt.</span><b>sales/Quotes.al</b></div><div class="row"><span><span class="sev sw_">geändert</span> Table CON Sales Quote</span><b>sales/Quotes.al</b></div><div class="row"><span><span class="tag keep">neu</span> Codeunit CON Item Sync</span><b>integration/ItemSync.al</b></div><div class="row"><span><span class="sev si_">betroffen</span> 3 Objekte in Contoso Core</span><b>über calls, reads</b></div></div>
+<p class="lbl" style="margin-top: 16px">Neue Befunde</p>
+<p style="margin-top: 6px"><span class="sev sw_">WARN</span> <code>undeclared-app-dependency</code> Contoso Integration nutzt Contoso Core</p>
+<p class="lbl" style="margin-top: 16px">Kennzahlen</p>
+<div style="margin-top: 4px"><div class="row"><span>Propagation Cost</span><b>vorher → jetzt</b></div><div class="row"><span>Zyklen</span><b>vorher → jetzt</b></div><div class="row"><span>Guide-Reichweite</span><b>vorher → jetzt</b></div></div><p class="srcl">Hier stehen die Werte beider Stände.</p><div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button class="btn">Als Diagramm exportieren</button><button class="btn">Nur Geändertes zeigen</button></div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Gesamtbild der Oberfläche</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · Gesamtbild der Oberfläche</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Drei Bereiche, ein Weg in die Tiefe</h1>
+<p style="font-size: 15px">Dieselbe Oberfläche in VS Code, in der MCP App und in der exportierten Datei. Start sagt, wie es steht. Die Karte zeigt, warum. Einrichten legt fest, was zählt.</p>
+</div>
+<section class="card" style="padding: 12px">
+<div style="overflow-x: auto">
+<div style="position: relative; width: 1360px; height: 216px; margin: 0 auto">
+<svg role="img" aria-label="Von Start zu Karte" width="67" height="8" viewBox="0 0 67 8" preserveAspectRatio="none" style="position: absolute; left: 232px; top: 104px; width: 67px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 0 4 L 63 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+<svg role="img" aria-label="Von Karte zu Inspector" width="67" height="8" viewBox="0 0 67 8" preserveAspectRatio="none" style="position: absolute; left: 508px; top: 104px; width: 67px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 0 4 L 63 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+<svg role="img" aria-label="Von Inspector zu Innenansicht" width="67" height="8" viewBox="0 0 67 8" preserveAspectRatio="none" style="position: absolute; left: 784px; top: 104px; width: 67px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 0 4 L 63 4" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+<svg role="img" aria-label="Von Innenansicht zu Quelltext und Guide" width="67" height="8" viewBox="0 0 67 8" preserveAspectRatio="none" style="position: absolute; left: 1060px; top: 104px; width: 67px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 0 4 L 63 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+<div style="position: absolute; left: 24px; top: 40px; width: 208px; height: 136px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-top: 4px solid #2f6fe0; border-radius: 10px; font-size: 14px; line-height: 20px"><span><b style="font-size: 16px">Start</b><br>Das Dashboard des Projekts: Kacheln zu Zustand, Befunden, Guides<br><span style="color: #4a5a7a; font-size: 13px">neu</span></span></div>
+<div style="position: absolute; left: 300px; top: 40px; width: 208px; height: 136px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-top: 4px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 20px"><span><b style="font-size: 16px">Karte</b><br>Graph in 2D und 3D, Diagramm, Liste; Ebene, Viewpoint, Status<br><span style="color: #4a5a7a; font-size: 13px">bleibt, neu geordnet</span></span></div>
+<div style="position: absolute; left: 576px; top: 40px; width: 208px; height: 136px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-top: 4px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 20px"><span><b style="font-size: 16px">Inspector</b><br>Fakten, Kennzahlen, Befunde und Guides eines Knotens<br><span style="color: #4a5a7a; font-size: 13px">bleibt, erweitert</span></span></div>
+<div style="position: absolute; left: 852px; top: 40px; width: 208px; height: 136px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-top: 4px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 20px"><span><b style="font-size: 16px">Innenansicht</b><br>Ein Objekt von innen: Prozeduren, Trigger, Events<br><span style="color: #4a5a7a; font-size: 13px">bleibt als Ebene</span></span></div>
+<div style="position: absolute; left: 1128px; top: 40px; width: 208px; height: 136px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-top: 4px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 20px"><span><b style="font-size: 16px">Quelltext und Guide</b><br>Sprung in die Datei, zur Doku-Seite, zum Guide<br><span style="color: #4a5a7a; font-size: 13px">bleibt</span></span></div>
+</div>
+</div>
+</section>
+<section class="card">
+<p class="lbl">Überall erreichbar</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; margin-top: 10px">
+<p><b>Find.</b> Jeder Knoten nach Name, Typ oder ID.</p>
+<p><b>Check.</b> Die Befunde, auf den Knoten und als Liste.</p>
+<p><b>Story.</b> Geführte Rundgänge: System, was zu beheben ist, Journeys.</p>
+<p><b>Export.</b> Jede Ansicht als Bild, Daten oder Link.</p>
+<p><b>Stand.</b> Arbeitskopie oder Commit, Vergleich über Git.</p>
+</div>
+</section>
+<section class="card">
+<p class="lbl">Die Karte · drei Schalter und eine Form</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="min-width: 900px">
+<thead><tr><th>Schalter</th><th>Frage</th><th>Auswahl</th><th>Ersetzt heute</th></tr></thead>
+<tbody>
+<tr><td><b>Ebene</b></td><td>Wie nah bin ich dran?</td><td>Landschaft, Apps, Module, Objekte, Prozeduren</td><td>Lenses Overview, System, Apps, Modules; Innenansicht</td></tr>
+<tr><td><b>Viewpoint</b></td><td>Welche Elemente und Beziehungen sehe ich?</td><td>Layered, Information Structure, Application Cooperation, Application Structure, Application Usage, Organization</td><td>Lenses Data, Calls, Events, Contracts, Pages, Permissions</td></tr>
+<tr><td><b>Status</b></td><td>Was will ich wissen?</td><td>Health, Guide-Reichweite, Kopplung, Sichtbarkeit, Änderungen</td><td>Lenses Health, Visibility; View-Menü Color und Size</td></tr>
+<tr><td><b>Form</b></td><td>Wie ist es gezeichnet?</td><td>2D-Graph, Diagramm nach Aspect, 3D-Graph, Liste</td><td>Liste ist neu</td></tr>
+</tbody>
+</table>
+</div>
+<p class="srcl">Beispiele: <a href="Graph.dc.html">Graph, Ebene Objekte</a> · <a href="Main.dc.html">Diagramm, Ebene Apps</a> · <a href="Startseite.dc.html">Start</a></p>
+</section>
+<section class="card">
+<p class="lbl">Jedes Element von heute und wo es landet</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="min-width: 760px">
+<thead><tr><th>Heute</th><th>Neu</th><th>Entscheidung</th></tr></thead>
+<tbody>
+<tr><td>Lens-Menü mit 12 Lenses</td><td>Drei Schalter: Ebene, Viewpoint, Status</td><td><span class="tag merge">zusammengelegt</span></td></tr>
+<tr><td>Form 2D, Diagram, 3D</td><td>Form 2D, Diagramm, 3D und neu Liste, auf jeder Ebene</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Find</td><td>Find, in Start und Karte</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Check: Ringe am Knoten und Befundliste</td><td>Check; dazu Status „Health“ dauerhaft auf der Karte</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Story: System, Fix, Journeys; Play, Markdown</td><td>Story, unverändert</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>View-Menü: Color, Size, Group</td><td>Schalter Status; „Gruppieren nach“ im Filter</td><td><span class="tag merge">zusammengelegt</span></td></tr>
+<tr><td>Arrange again, Reset the view</td><td>An den Zoom-Knöpfen</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Export: Picture, Drawing, Graph, Nodes, Relations, This lens, Documentation, Link</td><td>Export, unverändert; jede Ansicht als Bild</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Legende mit Filtern für Knoten und Beziehungen</td><td>Legende, unverändert</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Inspector: Fakten, Open, Neighbors, Source, Link, See in, To here</td><td>Inspector; dazu Befunde, Guides, Kennzahlen, Änderungen</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Innenansicht eines Objekts</td><td>Ebene Prozeduren</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>Stand-Anzeige mit Datum</td><td>Vergleichsgruppe neben Status: Stand, Vergleichen mit, Änderungen zeigen</td><td><span class="tag st">neu</span></td></tr>
+<tr><td>Hell und dunkel</td><td>Unverändert</td><td><span class="tag keep">bleibt</span></td></tr>
+<tr><td>–</td><td>Start: ein Dashboard je Projekt</td><td><span class="tag st">neu</span></td></tr>
+<tr><td>–</td><td>Status Guide-Reichweite, Kopplung, Änderungen</td><td><span class="tag st">neu</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas neu geordnet – Funktionsinventar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}.gone{background:rgba(11,27,58,.08);color:#33415f}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+
+<div>
+<p class="lbl">BC Atlas · Funktionsinventar</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Jede Funktion von heute und was aus ihr wird</h1>
+<p style="font-size: 15px">Stand 0.29.0, gelesen aus CLI-Vertrag, MCP-Server und Extension. Nichts fällt weg, ohne dass seine Aufgabe woanders liegt.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<section class="card"><p class="lbl">CLI-Befehle</p><p style="font-size: 30px; font-weight: 650; color: #0b1b3a; margin-top: 6px; line-height: 36px">13 → 6</p></section>
+<section class="card"><p class="lbl">MCP-Tools</p><p style="font-size: 30px; font-weight: 650; color: #0b1b3a; margin-top: 6px; line-height: 36px">14 → 6</p></section>
+<section class="card"><p class="lbl">VS-Code-Befehle</p><p style="font-size: 30px; font-weight: 650; color: #0b1b3a; margin-top: 6px; line-height: 36px">11 → 7</p></section>
+<section class="card"><p class="lbl">Lenses</p><p style="font-size: 30px; font-weight: 650; color: #0b1b3a; margin-top: 6px; line-height: 36px">12 → 3 Schalter</p></section>
+</div>
+<section class="card"><p class="lbl">CLI</p><div style="overflow-x: auto; margin-top: 8px"><table style="min-width: 640px"><thead><tr><th>Heute</th><th>Neu</th><th>Entscheidung</th><th>Warum</th></tr></thead><tbody>
+<tr><td><code>check</code></td><td><code>check</code></td><td><span class="tag keep">bleibt</span></td><td>Das eine Gate. Nimmt die Prüfung der Guides und der Doku-Synchronität auf.</td></tr>
+<tr><td><code>docs validate</code></td><td><code>check</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Ungültige Guides sind ein Befund wie jeder andere.</td></tr>
+<tr><td><code>view</code></td><td><code>view</code></td><td><span class="tag keep">bleibt</span></td><td>Jeder Teil der Karte als Text oder Bild.</td></tr>
+<tr><td><code>docs list</code> <code>docs show</code></td><td><code>view</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Guides sind Knoten der Karte; eine Abfrage reicht.</td></tr>
+<tr><td><code>layers</code></td><td><code>docs</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Eine Dokumentation aus Code und Tests statt zweier Befehle.</td></tr>
+<tr><td><code>docs generate</code></td><td><code>docs</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Wie oben.</td></tr>
+<tr><td><code>docs suggest</code> <code>docs set</code> <code>docs unset</code></td><td><code>docs tag</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Drei Befehle für dieselbe Arbeit: Tags am Test pflegen.</td></tr>
+<tr><td><code>docs glossary</code></td><td><code>help docs</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Nachschlagen gehört in die Hilfe.</td></tr>
+<tr><td><code>docs automation</code></td><td>Beispiel in der Doku</td><td><span class="tag gone">entfällt</span></td><td>Druckt nur eine Vorlage; drei feste Zeilen brauchen keinen Befehl.</td></tr>
+<tr><td><code>export</code></td><td><code>export</code></td><td><span class="tag keep">bleibt</span></td><td>Öffnet künftig auf Start.</td></tr>
+<tr><td><code>mcp</code></td><td><code>mcp</code></td><td><span class="tag keep">bleibt</span></td><td>Startet den Server.</td></tr>
+</tbody></table></div></section>
+<section class="card"><p class="lbl">MCP Server</p><div style="overflow-x: auto; margin-top: 8px"><table style="min-width: 640px"><thead><tr><th>Heute</th><th>Neu</th><th>Entscheidung</th><th>Warum</th></tr></thead><tbody>
+<tr><td><code>bc_atlas_view</code></td><td><code>bc_atlas_view</code></td><td><span class="tag keep">bleibt</span></td><td>Die eine Leseabfrage für Agenten.</td></tr>
+<tr><td><code>bc_atlas_inspect</code> <code>docs_list</code> <code>docs_show</code></td><td><code>bc_atlas_view</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Objekt und Guide sind Knoten; view liefert beide.</td></tr>
+<tr><td><code>bc_atlas_check</code></td><td><code>bc_atlas_check</code></td><td><span class="tag keep">bleibt</span></td><td>Gleicher Bericht wie die CLI.</td></tr>
+<tr><td><code>bc_atlas_docs_validate</code></td><td><code>bc_atlas_check</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Wie in der CLI.</td></tr>
+<tr><td><code>bc_atlas_layers</code> <code>docs_generate</code></td><td><code>bc_atlas_docs</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Eine Dokumentation.</td></tr>
+<tr><td><code>bc_atlas_docs_edit</code> <code>docs_suggest</code></td><td><code>bc_atlas_docs_edit</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Vorschlag ist ein Entwurf ohne Schreiben.</td></tr>
+<tr><td><code>bc_atlas_capabilities</code> <code>docs_glossary</code></td><td><code>bc_atlas_capabilities</code></td><td><span class="tag merge">zusammengelegt</span></td><td>Ein Ort zum Nachschlagen.</td></tr>
+<tr><td><code>bc_atlas_app</code> <code>app_call</code></td><td>MCP App</td><td><span class="tag keep">bleibt</span></td><td>Eigene Einbindung; app_call bleibt intern.</td></tr>
+</tbody></table></div></section>
+<section class="card"><p class="lbl">VS Code Extension</p><div style="overflow-x: auto; margin-top: 8px"><table style="min-width: 640px"><thead><tr><th>Heute</th><th>Neu</th><th>Entscheidung</th><th>Warum</th></tr></thead><tbody>
+<tr><td>Open, Open a Lens…</td><td>Open</td><td><span class="tag merge">zusammengelegt</span></td><td>Die Lens wählt man in der Karte.</td></tr>
+<tr><td>Show This Object, … in 3D, … from the Inside</td><td>Show This Object</td><td><span class="tag merge">zusammengelegt</span></td><td>Ein Einstieg; Ebene und Form (auch 3D) wählt man in der Karte.</td></tr>
+<tr><td>Run Health Check</td><td>Check</td><td><span class="tag keep">bleibt</span></td><td>Füllt das Problems-Panel.</td></tr>
+<tr><td>Generate Documentation from UI Tests…</td><td>Write Documentation</td><td><span class="tag merge">zusammengelegt</span></td><td>Schreibt die eine Dokumentation.</td></tr>
+<tr><td>Export…</td><td>Export…</td><td><span class="tag keep">bleibt</span></td><td></td></tr>
+<tr><td>Select Project…</td><td>Select Project…</td><td><span class="tag keep">bleibt</span></td><td></td></tr>
+<tr><td>Analyze Again</td><td>–</td><td><span class="tag gone">entfällt</span></td><td>Die Karte folgt dem Speichern bereits von selbst.</td></tr>
+<tr><td>Show Output</td><td>Show Output</td><td><span class="tag keep">bleibt</span></td><td>Für die Fehlersuche.</td></tr>
+</tbody></table></div></section>
+<section class="card"><p class="lbl">Die Karte · in Extension, MCP App und exportierter Datei</p><div style="overflow-x: auto; margin-top: 8px"><table style="min-width: 640px"><thead><tr><th>Heute</th><th>Neu</th><th>Entscheidung</th><th>Warum</th></tr></thead><tbody>
+<tr><td>Lenses overview, system, apps, modules</td><td>Schalter <b>Ebene</b>: Landschaft, Apps, Module, Objekte, Prozeduren</td><td><span class="tag merge">zusammengelegt</span></td><td>Vier Lenses zeigen dasselbe in anderer Körnung.</td></tr>
+<tr><td>Lenses data, calls, events, contracts, pages, security</td><td>Schalter <b>Viewpoint</b>: Layered, Information Structure, Application Cooperation, Application Structure, Application Usage, Organization</td><td><span class="tag keep">bleibt</span></td><td>Welche Elemente und Beziehungen man sieht; die Namen kommen aus ArchiMate.</td></tr>
+<tr><td>Lenses health, visibility; Optionen color, size</td><td>Schalter <b>Status</b>: Health, Guide-Reichweite, Berechtigungen, Kopplung, Sichtbarkeit</td><td><span class="tag merge">zusammengelegt</span></td><td>Status färbt jede Ebene und jeden Viewpoint, statt eine eigene Lens zu sein.</td></tr>
+<tr><td>Formen 2D, Diagram, 3D</td><td>2D, Diagramm, 3D und neu <b>Liste</b></td><td><span class="tag keep">bleibt</span></td><td>Alle drei Formen bleiben, ebenso der Export jeder Ansicht als Bild.</td></tr>
+<tr><td>Guide-Formate Markdown, HTML, DITA, Azure DevOps CSV, BPMN</td><td>Markdown und HTML</td><td><span class="tag gone">entfällt</span></td><td>DITA, Azure DevOps CSV und BPMN entfallen. Das Ablaufbild im Guide bleibt.</td></tr>
+</tbody></table></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

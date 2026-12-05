@@ -28,7 +28,8 @@ tasks (understand, check, document, hand over), the same names on every
 surface, one file for every setting, and ArchiMate as the only vocabulary.
 The steps are ordered so that each one ships on its own and the next one
 builds on it. Renames come without aliases; each step that breaks something
-says so in the changelog.
+says so in the changelog. All steps are worked through in one pull request.
+The design concept they implement is in [`design/`](design/README.md).
 
 ### 1. ArchiMate in the core
 
@@ -145,6 +146,10 @@ One inspector for every element, and the inside view of an object:
 its procedures, what each reads, writes, calls and raises, with every
 filter still applying.
 
+Done when: the inside of a codeunit of the warehouse example shows which
+procedure writes and which raises an event, and the same inspector opens
+for an app, a module, an object, a procedure and a guide.
+
 ### 11. Git
 
 The only new source. Compare the working copy with a branch, tag or commit:
@@ -170,6 +175,10 @@ Done when: the file of the multi-app example validates and opens.
 Thresholds and aggregation for projects the size of BCApps (`map.maxNodes`),
 and a clear message with one next action for every empty or broken state:
 no project, parse errors, no UI tests, no git, too many nodes.
+
+Done when: BCApps opens on every level without a view that draws more nodes
+than `map.maxNodes`, and each of the states above has a test that names its
+message.
 
 ### Open questions
 

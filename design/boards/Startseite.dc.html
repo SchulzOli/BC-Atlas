@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Startseite als Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">BC Atlas Purchasing Example</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="true">Start</button><button aria-pressed="false">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+<button class="tb vgl" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main</b> ⌄</button>
+<button onClick="{{ toggleEdit }}" aria-pressed="{{ edit }}" style="border: 1px solid rgba(11,27,58,.22); background: #ffffff; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; min-height: 44px; cursor: pointer">Anpassen</button>
+</header>
+<div style="padding: 20px 24px 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 640px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<sc-if value="{{ zustand }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Zustand</p>
+<div class="row" style="border-top: 0"><span><b>Stabilität</b><br>0 Fehler, 0 Zyklen, Gate bestanden</span><span class="tag keep" style="align-self: center">in Ordnung</span></div>
+<div class="row"><span><b>Sicherheit</b><br>5 Permission Sets, alle 5 Guides nennen ihre Berechtigung</span><span class="tag keep" style="align-self: center">in Ordnung</span></div>
+<div class="row"><span><b>Qualität</b><br>1 von 3 Seiten hat keinen Guide</span><span class="tag cut" style="align-self: center">1 Lücke</span></div>
+<p class="srcl">Quelle: Health-Regeln, UI-Tests</p></section>
+</sc-if>
+<sc-if value="{{ todo }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Was jetzt zu tun ist</p>
+<p><span class="tag cut">Warnung</span></p><p>Seite 50213 Request Approval Entries wird in keinem Guide gezeigt.</p><p><code>src/PurchaseRequestPages.al:137</code></p>
+<p style="margin-top: 8px; color: #5a6b8c">Keine weiteren Befunde.</p>
+<p class="srcl">Quelle: Health-Regeln</p></section>
+</sc-if>
+<sc-if value="{{ guides }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Dokumentation aus Tests</p>
+<div class="row" style="border-top: 0"><span>UI-Tests dokumentiert</span><b>5 von 5</b></div>
+<div class="row"><span>Seiten mit Guide</span><b>2 von 3</b></div>
+<div class="row"><span>Objekte, die ein Guide erreicht</span><b>8 von 16</b></div>
+<p class="srcl">Quelle: AL-UI-Tests, Graph</p></section>
+</sc-if>
+<sc-if value="{{ karte }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Karte</p>
+<p style="font-size: 22px; font-weight: 650; color: #0b1b3a; line-height: 28px">16 Objekte, 53 Beziehungen</p>
+<div class="row"><span>View → Logik → Daten</span><b>3 · 5 · 3 Objekte</b></div>
+<div class="row"><span>Eine Änderung erreicht im Mittel</span><b>32 % der Objekte</b></div>
+<p style="margin-top: 6px"><a href="Main.dc.html">In der Karte öffnen, 2D, Diagram oder 3D</a></p>
+<p class="srcl">Quelle: AL-Quelltext</p></section>
+</sc-if>
+<sc-if value="{{ rechte }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Berechtigungen</p>
+<div class="row" style="border-top: 0"><span>Permission Sets</span><b>5</b></div>
+<div class="row"><span>Berechtigungen auf Tabellen und Objekte</span><b>19</b></div>
+<div class="row"><span>Tabellen ohne Permission Set</span><span class="off">neue Regel</span></div>
+<p class="srcl">Quelle: Permission Sets im Quelltext</p></section>
+</sc-if>
+<sc-if value="{{ diff }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Seit main geändert</p>
+<div class="row" style="border-top: 0"><span>Geänderte Objekte</span><span class="off">mit Git-Anbindung</span></div>
+<div class="row"><span>Neue und behobene Befunde</span><span class="off">mit Git-Anbindung</span></div>
+<div class="row"><span>Betroffene Guides</span><span class="off">mit Git-Anbindung</span></div>
+<p class="srcl">Quelle: Git, Vergleich zweier Stände</p></section>
+</sc-if>
+<sc-if value="{{ hot }}" hint-placeholder-val="{{ true }}">
+<section class="card w"><p class="lbl">Hotspots</p>
+<p>Objekte, die oft geändert werden und von denen viel abhängt.</p>
+<div class="row"><span>Änderungen je Objekt × eingehende Beziehungen</span><span class="off">mit Git-Anbindung</span></div>
+<p class="srcl">Quelle: Git-Verlauf, Graph</p></section>
+</sc-if>
+</div>
+<sc-if value="{{ edit }}" hint-placeholder-val="{{ false }}">
+<aside class="card" style="flex: 1 1 280px">
+<p class="lbl">Kacheln</p>
+<sc-for list="{{ library }}" as="item" hint-placeholder-count="7">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; border-top: 1px solid rgba(11,27,58,.08); cursor: pointer"><input type="checkbox" checked="{{ item.on }}" onChange="{{ item.toggle }}" style="width: 18px; height: 18px"> {{ item.label }}</label>
+</sc-for>
+<p style="margin-top: 12px; font-size: 13px; color: #4a5a7a">Kacheln lassen sich ziehen und in der Größe ändern. Die Auswahl steht in .bca.json und gilt für das Projekt.</p>
+</aside>
+</sc-if>
+</div>
+<div style="padding: 0 24px 32px">
+<section class="card" style="border-style: dashed">
+<p class="lbl">So funktioniert die Anpassung · Vorschlag</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 32px; margin-top: 10px">
+<p><b>Ein Dashboard je Projekt.</b> Es gibt keine Rollen und keine persönliche Ansicht. Jeder, der das Projekt öffnet, sieht dieselben Kacheln.</p>
+<p><b>In .bca.json.</b> Kacheln, Reihenfolge und Größe stehen im Repository. Anpassen geht in VS Code; die exportierte Datei und die MCP App zeigen das Dashboard nur an.</p>
+<p><b>Sinnvoller Anfang.</b> Ohne Eintrag in der Datei sind alle Kacheln da, für die das Projekt Daten hat.</p>
+<p><b>Jede Kachel ist eine Abfrage.</b> Eine Kachel zeigt, was <code>bca view</code> oder <code>bca check</code> liefern, und nennt ihre Quelle. Neue Datenquellen bringen neue Kacheln, keine neue Oberfläche.</p>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+state = { edit: false, on: ['zustand','todo','guides','karte','rechte','diff','hot'] };
+renderVals() {
+const on = this.state.on;
+const names = {"zustand": "Zustand", "todo": "Was jetzt zu tun ist", "guides": "Dokumentation aus Tests", "karte": "Karte", "rechte": "Berechtigungen", "diff": "Seit main geändert", "hot": "Hotspots"};
+const vals = { edit: this.state.edit, toggleEdit: () => this.setState({ edit: !this.state.edit }) };
+Object.keys(names).forEach((k) => { vals[k] = on.indexOf(k) >= 0; });
+vals.library = Object.keys(names).map((k) => ({ label: names[k], on: on.indexOf(k) >= 0, toggle: () => this.setState({ on: on.indexOf(k) >= 0 ? on.filter((x) => x !== k) : on.concat([k]) }) }));
+return vals;
+}
+}
+</script>
+</body>
+</html>

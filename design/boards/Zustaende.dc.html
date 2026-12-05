@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Leere und Randzustände</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · Leere und Randzustände</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Wenn etwas fehlt, zu groß ist oder nicht lesbar</h1>
+<p style="font-size: 15px">Acht Fälle. Jeder sagt, was los ist, und bietet den nächsten Schritt an. Nichts wird still weggelassen.</p>
+</div><div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch"><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Erster Start · keine .bca.json</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">Dieses Projekt ist noch nicht eingerichtet</h2><p>BC Atlas zeigt alles mit Standardwerten. Mit einer <code>.bca.json</code> legst du fest, was wichtig ist, und alle sehen dasselbe.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Einrichten</button><button class="btn">Mit Standardwerten weiter</button></div></div><p class="srcl">Start und Karte funktionieren auch ohne Datei. <code>bca init</code> tut dasselbe im Terminal.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Kein AL gefunden</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">In diesem Ordner liegt kein AL-Quelltext</h2><p>Gesucht in <code>./</code> nach <code>*.al</code> und <code>app.json</code>.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Anderen Ordner wählen</button></div></div><p class="srcl">In der CLI: Exit-Code 2 mit demselben Satz.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Projekt ohne UI-Tests</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">Noch keine Dokumentation aus Tests</h2><p>Kein Test steuert eine TestPage. Guides entstehen aus UI-Tests mit einem <code>[SCENARIO]</code>-Tag.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">So schreibt man einen</button><button class="btn">Kachel ausblenden</button></div></div><p class="srcl">Kachel auf Start und Status „Guide-Reichweite“ zeigen diesen Text statt einer leeren Fläche. Kein Befund.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Sehr großes Projekt</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">Zu viel für eine Ansicht</h2><p>Die Ebene Objekte hätte mehr Knoten, als lesbar sind. Die Karte bleibt auf der Ebene Module; wähle einen Bereich, um tiefer zu gehen.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Bereich wählen</button><button class="btn">Trotzdem alles zeigen</button></div></div><p class="srcl">Die Schwelle steht in <code>.bca.json</code> als <code>map.maxNodes</code>. Der Wert im Beispiel ist ein Platzhalter; festgelegt wird er mit BCApps.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Datei nicht lesbar</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">1 von 5 Dateien konnte nicht gelesen werden</h2><p><code>sales/Quotes.al</code>, Zeile 31: Syntax nicht erkannt. Die Objekte dieser Datei fehlen auf der Karte; alle Kennzahlen gelten ohne sie.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Datei öffnen</button><button class="btn">Befund zeigen</button></div></div><p class="srcl">Ein Band über Start und Karte, solange der Fehler besteht. In check: <code>parse-error</code>, Schwere Fehler. Datei und Zeile sind Platzhalter.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Filter ohne Treffer</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">Nichts passt zu diesen Filtern</h2><p>Bereich: Contoso.Integration · Typ: Page. In diesem Bereich gibt es keine Pages.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Letzten Filter entfernen</button><button class="btn">Alle Filter zurücksetzen</button></div></div><p class="srcl">Die Karte nennt die Filter, die zusammen nichts ergeben.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Git fehlt</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">Vergleich nicht möglich</h2><p>Dieser Ordner ist kein Git-Repository oder <code>main</code> gibt es nicht. Alles andere funktioniert.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Anderen Stand wählen</button></div></div><p class="srcl">Der Schalter „Vergleich“ ist ausgegraut und nennt den Grund. Kacheln „Seit main geändert“ und „Hotspots“ fehlen.</p></section><section class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Fremde Apps ohne Symbole</p><div style="border: 1px dashed rgba(11,27,58,.3); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0">2 Ziele liegen außerhalb</h2><p>Ohne <code>.alpackages</code> kennt BC Atlas fremde Objekte nur dem Namen nach. Sie erscheinen gestrichelt.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri">Symbole laden: so geht es</button></div></div><p class="srcl">Heute schon als Hinweis in check. Neu: derselbe Satz auf der Karte.</p></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

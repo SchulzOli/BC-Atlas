@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Datenquellen und Verbraucher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+.sw{position:relative;width:40px;height:24px;flex:none;border-radius:999px;border:0;background:#94a3b8;cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw[aria-checked="true"]{background:#2f6fe0}
+.sw[aria-checked="true"]::after{left:19px}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · Datenquellen und Verbraucher</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Was wir lesen und wer es nutzt</h1>
+<p style="font-size: 15px">Drei Quellen, alle im Repository. Zwei liest BC Atlas heute, Git kommt als Nächstes. Die vier Aufgaben sind Verbraucher: Jede nutzt nur, was sie braucht, und das ist einstellbar.</p>
+</div><section class="card">
+<p class="lbl">Quellen</p>
+<div style="overflow-x: auto"><table style="min-width: 900px"><thead><tr><th>Quelle</th><th>Connector</th><th>Liefert</th><th>Stufe</th></tr></thead><tbody><tr><td><b>AL-Quelltext</b></td><td>Eigener Parser (tree-sitter), liest <code>*.al</code></td><td>Objekte, Prozeduren und Beziehungen; Permission Sets; UI-Tests mit ihren Tags und TestPage-Aufrufen</td><td><span class="tag s0">heute</span></td></tr><tr><td><b>Projektdateien</b></td><td>Datei lesen: <code>app.json</code>, <code>.alpackages</code>, Workspace-Datei, <code>.bca.json</code></td><td>Apps, Versionen und deklarierte Abhängigkeiten; Objekte fremder Apps; alle Einstellungen</td><td><span class="tag s0">heute</span></td></tr><tr><td><b>Git</b></td><td>Lokales <code>git</code>: Stände, Verlauf, Tags</td><td>Was sich zwischen zwei Ständen geändert hat; wie oft und was gemeinsam sich Objekte ändern</td><td><span class="tag st">Stufe 1</span></td></tr></tbody></table></div>
+</section><section class="card">
+<p class="lbl">Verbraucher · wer welche Quelle nutzt</p>
+<div style="overflow-x: auto"><table style="min-width: 1100px"><thead><tr><th>Quelle</th><th>Verstehen · <code>view</code></th><th>Prüfen · <code>check</code></th><th>Dokumentieren · <code>docs</code></th><th>Weitergeben · <code>export</code></th></tr></thead><tbody><tr><td><b>AL-Quelltext</b></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="AL-Quelltext für view"></button><span>Karte, alle Ebenen</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="AL-Quelltext für check"></button><span>alle Regeln zu Aufbau und Verträgen</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="AL-Quelltext für docs"></button><span>Feldnamen, Tooltips, Rechte</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="AL-Quelltext für export"></button><span>alles</span></span></td></tr><tr><td><b>UI-Tests im Quelltext</b></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="UI-Tests im Quelltext für view"></button><span>Guides als Knoten, Guide-Reichweite</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="false" aria-label="UI-Tests im Quelltext für check"></button><span>Regeln zur Dokumentation; aus bis eingeschaltet</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="UI-Tests im Quelltext für docs"></button><span>Tags und Schritte</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="UI-Tests im Quelltext für export"></button><span>Guides</span></span></td></tr><tr><td><b>Projektdateien</b></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Projektdateien für view"></button><span>Ebenen Apps und Landschaft</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Projektdateien für check"></button><span>nicht deklariert, ungelöst</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Projektdateien für docs"></button><span>Name und Version der App</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Projektdateien für export"></button><span>Titel, Version</span></span></td></tr><tr><td><b>Git</b></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Git für view"></button><span>Status Änderungen, Hotspots</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Git für check"></button><span>nur neue Befunde</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="false" aria-label="Git für docs"></button><span>–</span></span></td><td><span style="display: flex; gap: 10px; align-items: center"><button class="sw" role="switch" aria-checked="true" aria-label="Git für export"></button><span>Stand und Commit in der Datei</span></span></td></tr></tbody></table></div><p class="srcl">Die Schalter stehen in <code>.bca.json</code> unter <code>sources</code>. Eine ausgeschaltete Quelle nimmt dem Verbraucher genau das, was in der Zelle steht; Kacheln, Status und Regeln dazu verschwinden.</p>
+</section><section class="card">
+<p class="lbl">Regeln für Quellen</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Nur das Repository.</b> Der Kern liest Dateien und Git. Kein Netz, keine Zugangsdaten, gleiche Antwort auf jedem Rechner.</p><p><b>Die Pipeline ist keine Quelle.</b> Sie ruft BC Atlas auf und bekommt Ergebnisse. Testläufe, Abdeckung, Analyzer-Berichte und Dienste liest BC Atlas nicht.</p><p><b>Jede Quelle ist optional.</b> Fehlt eine, fehlt ihre Kachel und ihr Status, sonst nichts. Kein Befund ohne Beleg.</p><p><b>Keine Personen.</b> Aus Git lesen wir, was sich wie oft geändert hat, nicht wer es geändert hat.</p></div>
+</section><section class="card" style="border-style: dashed">
+<p class="lbl">Später prüfen</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Hilfstools.</b> Ob Werkzeuge wie <code>altool</code> oder ein AL-MCP-Server Daten liefern können, die der eigene Parser nicht hat, etwa aufgelöste Symbole. Nicht Teil dieser Fassung.</p></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

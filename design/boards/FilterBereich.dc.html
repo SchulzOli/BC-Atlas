@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Filterfenster Bereich</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#e2e8f0}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="width: 760px; height: 860px; box-sizing: border-box; padding: 32px; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<div role="dialog" aria-label="Bereich wählen" style="height: 100%; box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,27,58,.22); border-radius: 12px; box-shadow: 0 10px 30px rgba(11,27,58,.18); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(11,27,58,.12)">
+<h1 style="margin: 0; font-size: 17px; font-weight: 650; flex: 1">Bereich wählen</h1>
+<button class="tb" aria-label="Fenster schließen" style="font-size: 18px">✕</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid rgba(11,27,58,.08)">
+<label style="flex: 1 1 240px"><span style="position: absolute; left: -9999px">Im Baum suchen</span><input type="search" placeholder="App, Modul oder Objekt suchen" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.22); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<button class="tb" style="color: #2f6fe0">Alle aufklappen</button><button class="tb" style="color: #2f6fe0">Alle einklappen</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 20px; border-bottom: 1px solid rgba(11,27,58,.08)">
+<label class="ck" style="clear: none"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur Gewähltes zeigen</label>
+<label class="ck" style="clear: none"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Prozeduren einblenden</label>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px">
+<div class="tr" style="padding-left: 0px"><button class="tw" aria-label="Projekt purchasing-app einklappen">▾</button><button class="cx" role="checkbox" aria-checked="mixed" aria-label="Projekt purchasing-app">–</button><button class="name"><b>Projekt purchasing-app</b></button><span class="cnt">16</span></div>
+<div class="tr" style="padding-left: 16px"><button class="tw" aria-label="App BC Atlas Purchasing Example einklappen">▾</button><button class="cx" role="checkbox" aria-checked="mixed" aria-label="App BC Atlas Purchasing Example">–</button><button class="name">App BC Atlas Purchasing Example</button><span class="cnt">16</span></div>
+<div class="tr" style="padding-left: 32px"><button class="tw" aria-label="Modul BCA.Example.Purchasing einklappen">▾</button><button class="cx" role="checkbox" aria-checked="true" aria-label="Modul BCA.Example.Purchasing">✓</button><button class="name">Modul BCA.Example.Purchasing</button><span class="cnt">15</span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Request">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #1f5fae; flex: none"></span><button class="name">Purchase Request</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Request Setup">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #1f5fae; flex: none"></span><button class="name">Purchase Request Setup</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Request Approval Entry">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #1f5fae; flex: none"></span><button class="name">Request Approval Entry</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Requests">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #2e7d32; flex: none"></span><button class="name">Purchase Requests</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Request Setup">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #2e7d32; flex: none"></span><button class="name">Purchase Request Setup</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Request Approval Entries">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #2e7d32; flex: none"></span><button class="name">Request Approval Entries</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Request Mgt.">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #b26a00; flex: none"></span><button class="name">Purchase Request Mgt.</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Order Creation">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #b26a00; flex: none"></span><button class="name">Purchase Order Creation</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Request Notifications">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #b26a00; flex: none"></span><button class="name">Request Notifications</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="Purchase Request Status">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #33415f; flex: none"></span><button class="name">Purchase Request Status</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="PR - REQUEST">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #5a6b8c; flex: none"></span><button class="name">PR - REQUEST</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="PR - APPROVE">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #5a6b8c; flex: none"></span><button class="name">PR - APPROVE</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="PR - ORDER">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #5a6b8c; flex: none"></span><button class="name">PR - ORDER</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="PR - SETUP">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #5a6b8c; flex: none"></span><button class="name">PR - SETUP</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 48px"><span class="tw" aria-hidden="true"></span><button class="cx" role="checkbox" aria-checked="true" aria-label="PR - ADMIN">✓</button><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #5a6b8c; flex: none"></span><button class="name">PR - ADMIN</button><span class="cnt"></span></div>
+<div class="tr" style="padding-left: 32px"><button class="tw" aria-label="Modul BCA.Example.Purchasing.Test aufklappen">▸</button><button class="cx" role="checkbox" aria-checked="false" aria-label="Modul BCA.Example.Purchasing.Test"></button><button class="name">Modul BCA.Example.Purchasing.Test</button><span class="cnt">1</span></div>
+
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid rgba(11,27,58,.12)">
+<p style="flex: 1 1 200px">1 von 2 Modulen · <b>15 von 16 Objekten</b> gewählt</p>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.22); border-radius: 8px; padding: 8px 16px">Alles wählen</button>
+<a href="Graph.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #0b1b3a; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none">Übernehmen</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, noop: () => {} };
+}
+}
+</script>
+</body>
+</html>
