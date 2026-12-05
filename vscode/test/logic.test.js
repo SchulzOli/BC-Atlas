@@ -60,7 +60,7 @@ test("summarizes health in the status bar", () => {
 });
 
 test("builds view addresses and export arguments", () => {
-  assert.equal(logic.viewHash({ lens: "modules", form: "diagram" }), "#lens=modules&form=diagram");
+  assert.equal(logic.viewHash({ level: "modules", viewpoint: "information", status: "", form: "diagram" }), "#level=modules&viewpoint=information&form=diagram");
   assert.equal(logic.viewHash({ sel: "app::Contoso.Core::table::50000", form: undefined }), "#sel=app%3A%3AContoso.Core%3A%3Atable%3A%3A50000");
   assert.equal(logic.viewHash(), "#");
   assert.deepEqual(logic.exportArgs("/p", "/p/atlas.html"), ["export", "/p", "-o", "/p/atlas.html"]);
