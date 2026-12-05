@@ -30,7 +30,7 @@ test("the layers are pages from the system down to each procedure, and every lin
 
   // Layer 0: the system, with its picture, and the way down to every layer.
   const system = files.get("README.md");
-  assert.match(system, /^# multi-app\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Overview\]\(system\.svg\)/u);
+  assert.match(system, /^# multi-app\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Landscape\]\(system\.svg\)/u);
   assert.match(files.get("system.svg"), /^<svg /u);
   assert.ok(system.includes("| [Contoso Integration](apps/contoso-integration.md) | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |"), "what no app holds is not named like an app");
   assert.ok(system.includes("| [Contoso.Core.Pricing](namespaces/contoso-core-pricing.md) | Contoso Core | 3 | depends on [Contoso.Core.Items](namespaces/contoso-core-items.md) | 3 (info) |"));

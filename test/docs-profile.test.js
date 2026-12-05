@@ -201,14 +201,14 @@ test("names: the files have the names of the patterns, and every link and pictur
   const { files, manifest, fixed } = await build(layers, { pictures: "auto" });
   const written = [...files.keys()];
   for (const file of ["start/index.md", "start/system.svg", "architektur.md", "architektur-apps.svg", "architektur-namespaces.svg", "objekte/table/50000-con-item.md", "objekte/table/50000-con-item.svg",
-    "objekte/interface/con-price-calculation.md", "apps/contoso-core/index.md", "apps/contoso-core/index.svg", "ns/contoso-core/contoso-core-items.md", "sichten/data.md", "sichten/data.svg", "what-to-fix.story.md", "layers.json"]) assert.ok(files.has(file), file);
+    "objekte/interface/con-price-calculation.md", "apps/contoso-core/index.md", "apps/contoso-core/index.svg", "ns/contoso-core/contoso-core-items.md", "sichten/information.md", "sichten/information.svg", "what-to-fix.story.md", "layers.json"]) assert.ok(files.has(file), file);
   assert.ok(!written.some((file) => /^(?:objects|views|stories|namespaces)\/|^README|^architecture/u.test(file)), "nothing is left under its old name");
   assert.deepEqual(manifest.files, written.slice().sort());
   assert.equal(manifest.start, "start/index.md");
   assert.deepEqual(fixed, { readme: "start/index.md", architecture: "architektur.md", findings: "findings.md" });
   // Every link and every picture leads to a file that is written.
   assertLinks(files);
-  assert.match(files.get("start/index.md"), /!\[Overview\]\(system\.svg\)/u);
+  assert.match(files.get("start/index.md"), /!\[Landscape\]\(system\.svg\)/u);
   assert.match(files.get("start/index.md"), /\n\[layers\.json\]\(\.\.\/layers\.json\) lists what this folder holds\./u);
   assert.match(files.get("architektur.md"), /!\[Apps\]\(architektur-apps\.svg\)/u);
   assert.match(files.get("objekte/table/50000-con-item.md"), /^# table 50000 CON Item\n\n\[System\]\(\.\.\/\.\.\/start\/index\.md\) › \[Contoso Core\]\(\.\.\/\.\.\/apps\/contoso-core\/index\.md\) › \[Contoso\.Core\.Items\]\(\.\.\/\.\.\/ns\/contoso-core\/contoso-core-items\.md\)/u);
