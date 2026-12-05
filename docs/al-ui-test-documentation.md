@@ -304,7 +304,7 @@ documenting starts from a draft rather than an empty page. To make them a findin
 ### In the view and the pages of the system
 
 The guides are part of the BC Atlas view: every scenario is a node of the
-Pages lens that `documents` the pages its steps use, and every `[JOURNEY]` is
+viewpoint Application Usage that `documents` the pages its steps use, and every `[JOURNEY]` is
 a story through its stages. In the documentation, the page of a page lists its
 guides, and every guide has an **In the system** section with links to the
 pages of the system it uses.

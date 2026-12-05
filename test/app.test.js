@@ -385,6 +385,7 @@ test("the exported page works in a browser: the three areas, a selection, every 
         await page.click(`[data-set-status="${id}"]`);
         await settled();
         assert.equal((await address()).status ?? "", id);
+        if (await page.innerText("#status-name") !== title) console.log("DBG", level, id, await address(), await page.innerText("#message"), errors, await page.isVisible("#popover"));
         assert.equal(await page.innerText("#status-name"), title);
         assert.equal(await failed(), false, `${level}: the status ${id || "none"} shows`);
       }

@@ -44,7 +44,7 @@ the warehouse example, with its user guides, in
 
 | Layer | Page | Holds |
 | --- | --- | --- |
-| 0 System | `README.md` | What the system is in numbers, its picture, the way to every other layer, lenses, stories, findings, and what it was read from |
+| 0 System | `README.md` | What the system is in numbers, its picture, the way to every other layer, views, stories, findings, and what it was read from |
 | 1 Apps | `apps/<app>.md` | The objects of an app, the apps it depends on, and its namespaces |
 | 2 Namespaces | `namespaces/<name>.md` | The objects of a namespace and what it uses |
 | 3 Objects | `objects/<type>-<id>-<name>.md` | What an object is, its facts, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
@@ -54,7 +54,7 @@ Across the layers:
 
 | Page | Holds |
 | --- | --- |
-| `lenses/<lens>.md` | Each lens of the view as a page with its picture: data, calls, events, contracts, pages, permissions, visibility, findings |
+| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, organization), and every status (health, guides, permissions, coupling, visibility) |
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
 | `findings.md` | Everything the checks found, the most severe first, each linked to the objects it is about |
@@ -81,9 +81,9 @@ nothing; the error says what is wrong and what can be chosen.
 {
   "docs": {
     "outputDir": "docs/atlas",
-    "pages": { "stories": false, "lenses": ["data", "events"] },
+    "pages": { "stories": false, "views": ["information", "cooperation"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
-    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Lenses"] },
+    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Views"] },
     "titles": { "Used by": "Who uses it", "README": "Our system" },
     "language": "de",
     "names": { "objects": "objekte/{type}/{name}.md", "readme": "index.md" },
@@ -109,7 +109,7 @@ nothing; the error says what is wrong and what can be chosen.
 ### Pages
 
 `pages` has one key per kind of page: `readme`, `architecture`, `findings`,
-`apps`, `namespaces`, `objects`, `lenses`, `stories`.
+`apps`, `namespaces`, `objects`, `views`, `stories`.
 
 - `false` leaves the kind out.
 - A list keeps the pages of the kind that match one entry: by name
@@ -118,7 +118,7 @@ nothing; the error says what is wrong and what can be chosen.
   The three kinds with one page take only `true` or `false`.
 
 A page that is not written is still named where it was linked, as text
-without a link. A lens or a story that is left out is also left out of the
+without a link. A view or a story that is left out is also left out of the
 lists of the first page.
 
 ### Scope
@@ -139,7 +139,7 @@ without a link. The first page says that the pages are about a part, and of
 what.
 
 The scope is about objects. The relations and the health in the first
-sentence, `findings.md`, the lenses, and the stories are the
+sentence, `findings.md`, the views, and the stories are the
 ones of the whole system; leave them out with `pages` when they do not fit.
 
 ### Sections
@@ -152,13 +152,13 @@ is an error that lists the ones it has:
 
 | Kind of page | Sections |
 | --- | --- |
-| `readme` | Start here, Layers, Apps, Namespaces, Lenses, Stories, Findings, Read from |
+| `readme` | Start here, Layers, Apps, Namespaces, Views, Stories, Findings, Read from |
 | `architecture` | Apps, Namespaces |
 | `findings` | Error, Warning, Info |
 | `app` | Namespaces, Depends on, Used by, Objects, Findings |
 | `namespace` | Depends on, Used by, Objects, Findings |
 | `object` | Inside, Uses, Used by, Findings |
-| `lens` | Findings |
+| `view` | Findings |
 | `story` | Its steps (`1. <title>`); `[]` leaves what stands above them |
 
 Sections are always named in English, as in this table, whatever `language`
@@ -186,7 +186,7 @@ page in German. `titles` goes over it.
 | --- | --- |
 | The titles of `architecture.md`, `findings.md`, and every section heading | The sentences made from the source: what a part is and holds, the numbers of the first page, the list under **Start here** |
 | Table headers, the names of the facts, the table of the layers | The message and fix of a finding |
-| The way up at the top of a page (`Ebene 2: Namespaces`) | The pages of lenses and stories, except their table headers and section headings |
+| The way up at the top of a page (`Ebene 2: Namespaces`) | The pages of views and stories, except their table headers and section headings |
 | The fixed sentences that explain a section, and the footer | Names from the source and its words: object types, relation kinds (`reads`, `writes`), severities |
 | The labels `Fix`, `On`, `Source` | |
 
@@ -201,7 +201,7 @@ pages. A pattern ends with `.md` and can hold folders.
 | `apps` | `apps/{name}.md` | `{name}` |
 | `namespaces` | `namespaces/{name}.md` | `{name}`, `{app}` |
 | `objects` | `objects/{type}-{id}-{name}.md` | `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}` |
-| `lenses`, `stories` | `lenses/{id}.md`, `stories/{id}.md` | `{id}`, `{name}` (the title) |
+| `views`, `stories` | `views/{id}.md`, `stories/{id}.md` | `{id}`, `{name}` (the title) |
 
 A value is written in lower case, with `-` for everything that is not a
 letter or a digit; a part that is empty (an object without a namespace) is
@@ -217,7 +217,7 @@ Two pages that would get one file are an error that names both; add
 
 `templates` is a folder, relative to the project, with a Markdown file per
 kind of page you want to lay out yourself: `readme.md`, `architecture.md`,
-`findings.md`, `app.md`, `namespace.md`, `object.md`, `lens.md`, `story.md`. A kind without a file is written as
+`findings.md`, `app.md`, `namespace.md`, `object.md`, `view.md`, `story.md`. A kind without a file is written as
 always; other files in the folder are ignored.
 
 ```markdown

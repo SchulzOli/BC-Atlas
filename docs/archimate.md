@@ -105,11 +105,11 @@ marked *reversed*; an event also triggers its subscriber, not the other way.
 
 ## The overview
 
-The overview reads from left to right in three elements: **Application
+The landscape reads from left to right in three elements: **Application
 Interfaces** (where the application is used), **Application Components** (what
 holds the behavior), and **Data Objects** (what the application keeps).
 Business roles, such as permission sets, are not part of that flow; the
-Permissions lens shows them.
+viewpoint Organization shows them.
 
 ## What is not settled
 

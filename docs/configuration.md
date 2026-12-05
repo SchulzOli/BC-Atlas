@@ -253,7 +253,7 @@ are its next steps.
     "outputDir": "docs/atlas",
     "formats": ["markdown", "html"],
     "pictures": "auto",
-    "pages": { "stories": false, "lenses": ["data", "events"] },
+    "pages": { "stories": false, "views": ["information", "cooperation"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
     "sections": { "object": ["Inside", "Uses", "Used by"] },
     "titles": { "Used by": "Who uses it", "README": "Our system" },
@@ -272,9 +272,9 @@ are its next steps.
 | `outputDir` | `docs/atlas` | The folder of the documentation; the user guides are in `guides/` below it |
 | `formats` | `["markdown"]` | The formats of the user guides: `markdown`, `html` |
 | `pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` |
-| `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `apps`, `namespaces`, `objects`, `lenses`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
+| `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `apps`, `namespaces`, `objects`, `views`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
 | `scope` | the whole system | Only objects that match `apps`, `namespaces`, `types`, and no entry of `exclude` are documented |
-| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `app`, `namespace`, `object`, `lens`, `story`): the sections to write, in that order |
+| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `app`, `namespace`, `object`, `view`, `story`): the sections to write, in that order |
 | `titles` | | A heading in English, and what to call it; `object.Used by` for one kind of page, `README` for the title of the first page |
 | `language` | `en` | `de`: the fixed headings, table headers, labels, and the footer in German |
 | `names` | | The file of a kind of page, with `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}`; links and pictures follow |

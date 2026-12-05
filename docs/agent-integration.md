@@ -84,7 +84,7 @@ The server uses stdio. It writes protocol messages to standard output and logs t
 
 Six tools, named like the commands.
 
-- `bc_atlas_view` is the [BC Atlas view](./vscode.md#the-bc-atlas-view) without a window, and in a client that renders MCP Apps the view itself ([The view in the chat](#the-view-in-the-chat-mcp-app)). Without arguments it returns the lenses and stories of the project; `lens` returns that part of the one graph (nodes with their facts and findings, and relations), `inside` an object's procedures and what each does, `focus` a node and what is near it, `story` a generated walk through the graph (`system`: what the system is; `fix`: what to fix). `format` `data` (the default) returns structured content, `text`, `md`, or `csv` that text; `output` writes a file, also a picture (`svg`, `png`) in a `form`. The same as `bca view`.
+- `bc_atlas_view` is the [BC Atlas view](./vscode.md#the-bc-atlas-view) without a window, and in a client that renders MCP Apps the view itself ([The view in the chat](#the-view-in-the-chat-mcp-app)). Without arguments it returns the levels, viewpoints, statuses, and stories of the project; `level`, `viewpoint`, and `status` return that part of the one graph (nodes with their facts and findings, and relations), `inside` an object's procedures and what each does, `focus` a node and what is near it, `story` a generated walk through the graph (`system`: what the system is; `fix`: what to fix). `format` `data` (the default) returns structured content, `text`, `md`, or `csv` that text; `output` writes a file, also a picture (`svg`, `png`) in a `form`. The same as `bca view`.
 - `bc_atlas_view` with `objects` returns a part of the resolved model, sized for a context: the objects its selectors name (as in `.bca.json`: `object:codeunit:50100`, `type:table`, `namespace:Contoso.Sales`, `app:Contoso Core`, ...), at most `limit` of them (default 50) with `next` as the `offset` of the following page, the relations that touch them, and a summary of the whole project. `detail: "summary"` (default) gives each object in a line and the relations counted by kind; `detail: "full"` gives every member and every relation with its evidence: ask for it for a few objects.
 - `bc_atlas_view_call` is what the page of the view calls; an agent does not.
 - `bc_atlas_check` returns the health report used by `bca check`.
@@ -118,11 +118,11 @@ itself: in a chat client that renders
 [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude,
 ChatGPT, VS Code, Goose, and others) the tool `bc_atlas_view` also shows the
 interactive graph inside the conversation. It is the same page the VS Code
-extension shows: every lens, the findings, and the stories.
+extension shows: Start, the map on every level and in every viewpoint, the findings, the stories, and Setup.
 
-- The view opens on what `bc_atlas_view` was asked for: `lens`, `story`,
+- The view opens on what `bc_atlas_view` was asked for: `level`, `viewpoint`, `status`, `story`,
   `inside` (an object, an app, or a namespace), `select`.
-  The model gets the content back, and is told which lens or
+  The model gets the content back, and is told which level, viewpoint, status, or
   story the user looks at when the client supports that.
 - The page asks the MCP server for everything else through
   `bc_atlas_view_call`, a tool only the page can call. It answers with the

@@ -33,10 +33,10 @@ Check that the input path contains `.al` files. Check `--include`, `--exclude`,
 
 ## A picture is too large
 
-Use a lens (`bca view --lens data`), go into one object
+Use a viewpoint (`bca view --level objects --viewpoint information`) or a level further away (`--level modules`), go into one object
 (`--inside codeunit:50100`), or show one node and what is near it
 (`--focus`, `--depth`). Add filters. The BC Atlas view draws every object of a
-large app; use a lens, **Find**, the legend, or **Neighbors** on a node to get
+large app; use a viewpoint, **Find**, the legend, or **Neighbors** on a node to get
 to a part you can read.
 
 ## Many unresolved references

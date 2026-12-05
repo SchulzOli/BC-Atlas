@@ -36,8 +36,8 @@ need no browser or extra download.
 
 Open the folder with your `app.json`. BC Atlas analyzes the source and shows
 health in the status bar, findings in the Problems panel, and CodeLens above
-each object. **BC Atlas: Open Start** shows the view: an overview, health
-findings, every lens, and each object from the inside. It updates when AL
+each object. **BC Atlas: Open Start** shows the view: how the project stands, the map on
+every level and in every viewpoint, and each object from the inside. It updates when AL
 files change. See
 [BC Atlas for VS Code](./vscode.md).
 
@@ -56,8 +56,8 @@ source. See [The pages of the system](./layers.md) and the
 [generated example](../examples/docs/warehouse-app/README.md).
 
 To share the BC Atlas view with people who do not use VS Code,
-`bca export -o atlas.html` writes it as one offline HTML file: the graph
-with every lens, finding, and story.
+`bca export -o atlas.html` writes it as one offline HTML file: the map
+with every level, viewpoint, status, finding, and story.
 
 ## 4. Check the health in CI
 
@@ -88,10 +88,10 @@ scanning and Azure DevOps.
 | I want to | Command | Read |
 | --- | --- | --- |
 | See one object and its neighbors | Select it in the BC Atlas view and choose **Neighbors**, or `bca view --focus codeunit:50100 -o object.svg` | [CLI reference](./cli-reference.md#view) |
-| Look at any part of the app without a window | `bca view --lens data`, `bca view --inside codeunit:50100`, `bca view --story fix` | [CLI reference](./cli-reference.md#view) |
-| Write a picture of one lens | `bca view --lens modules --form diagram -o modules.svg` | [CLI reference](./cli-reference.md#view) |
+| Look at any part of the app without a window | `bca view --level objects --viewpoint information`, `bca view --inside codeunit:50100`, `bca view --story fix` | [CLI reference](./cli-reference.md#view) |
+| Write a picture of one part of the map | `bca view --level modules --form diagram -o modules.svg` | [CLI reference](./cli-reference.md#view) |
 | Keep the view file current while coding | `bca export -o atlas.html --watch` | [CLI reference](./cli-reference.md#export) |
-| Feed the nodes and relations to a script | `bca view --lens system --format csv --rows relations` | [CLI reference](./cli-reference.md#view) |
+| Feed the nodes and relations to a script | `bca view --level objects --format csv --rows relations` | [CLI reference](./cli-reference.md#view) |
 | Turn UI tests into user guides | `bca docs`, and `bca docs tag ./test` for tests without tags | [User guides from AL UI tests](./al-ui-test-documentation.md) |
 | Let an AI agent use BC Atlas | `bca mcp` | [Agent integration](./agent-integration.md) |
 
