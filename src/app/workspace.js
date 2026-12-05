@@ -228,7 +228,7 @@ export class Workspace {
     return (await this.objectIndex()).detail(id);
   }
 
-  /** Everything read from the source as one graph, with its lenses, findings, and stories (atlas.js). */
+  /** Everything read from the source as one graph, with its levels, viewpoints, statuses, findings, and stories (atlas.js). */
   atlas() {
     return this.remember("atlas", () => createAtlas(this));
   }

@@ -13,8 +13,50 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 - **`bca init`** writes the first `.bca.json` of a project, or rewrites an
   older one in the sections of today (`--dry-run` shows it first).
 
+- **Three areas on every surface: Start, Map, and Setup.** Start says how
+  the project stands and leads into the map by level, by viewpoint, and by
+  story; Setup says what BC Atlas reads and what the words of the map mean.
+  The same page in VS Code, as an MCP App, and in an exported file.
+  **BC Atlas: Open Start** opens Start.
+- **Three switches for the map: level, viewpoint, and status.** The level
+  is how close (`landscape`, `apps`, `modules`, `objects`, `procedures`),
+  the viewpoint which elements and relationships show, by the ArchiMate
+  viewpoint (`layered`, `information`, `cooperation`, `structure`, `usage`,
+  `organization`), and the status what the colors say (`health`, `guides`,
+  `permissions`, `coupling`, `visibility`). Any viewpoint and any status on
+  any level: on the level of the apps or the modules a viewpoint sums up
+  the relations of the objects between their holders.
+- **A new look.** The map fills the view and its controls float above it:
+  top left where it looks, top right how it is drawn, the selection on the
+  right, the legend and the zoom at the bottom. Light and dark; in VS Code
+  the colors and the font of the editor. The font is Hanken Grotesk
+  (SIL Open Font License), shipped in `vendor/fonts`.
+
 ### Changed
 
+- **Breaking: the lenses are gone.** `bca view --lens` and `--color` are
+  replaced by `--level`, `--viewpoint`, and `--status`, and so are the
+  parameters of the MCP tool `bc_atlas_view`. Every lens is a combination
+  of the switches: `data` is `--level objects --viewpoint information`,
+  `health` is `--level objects --status health`; the whole table is in the
+  [CLI reference](./docs/cli-reference.md#from-lenses-to-switches).
+  `bca export --open` takes a level, a viewpoint, a status, a story, or a
+  user guide.
+- **Breaking: the address of the page.** The keys `lens` and `color` are
+  replaced by `area`, `level`, `viewpoint`, and `status`
+  (`#level=objects&viewpoint=information`). Links of earlier versions open
+  the landscape.
+- **Breaking: the pages of the documentation.** `bca docs` writes
+  `views/<id>.md` in place of `lenses/<id>.md`, one page per level,
+  viewpoint, and status, and the section of the README is `Views`. In
+  `.bca.json`, `docs.pages.lenses` and `docs.names.lenses` are
+  `docs.pages.views` and `docs.names.views`, and the kind of section
+  `lens` is `view`.
+- **Breaking: the rules of the health check are not nodes of the map.** A
+  finding shows as a ring on the nodes it is about (Check, or the status
+  Health); `bca check` lists the findings by rule.
+- **Pictures in the new colors.** `bca view -o picture.svg` and the
+  pictures of `bca docs` use the light and dark colors of the page.
 - **ArchiMate is the vocabulary.** Every node of the graph is an ArchiMate
   element and carries `element`, `layer`, and `aspect`; every kind of
   relation is an ArchiMate relationship and carries `relationship`, for

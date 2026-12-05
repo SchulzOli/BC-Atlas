@@ -49,10 +49,10 @@ try {
   const overview = { sel: purchasing.id("Purchase Request Mgt.") };
   await shot(path.join(screenshots, "view.png"), purchasing.file, overview);
   await shot(path.join(root, "docs", "generated", "images", "view.png"), purchasing.file, overview, { scheme: "light" });
-  await shot(path.join(screenshots, "diagram.png"), purchasing.file, { lens: "data", form: "diagram" });
-  await shot(path.join(screenshots, "space.png"), purchasing.file, { lens: "system", form: "3d", check: "1" });
-  await shot(path.join(screenshots, "apps.png"), multi.file, { lens: "apps", form: "diagram", sel: multi.id("Contoso Integration", "app") });
-  await shot(path.join(screenshots, "inside.png"), purchasing.file, { inside: purchasing.id("Purchase Request Mgt."), form: "diagram" });
+  await shot(path.join(screenshots, "diagram.png"), purchasing.file, { level: "objects", viewpoint: "information", form: "diagram" });
+  await shot(path.join(screenshots, "space.png"), purchasing.file, { level: "objects", form: "3d", status: "health" });
+  await shot(path.join(screenshots, "apps.png"), multi.file, { level: "apps", form: "diagram", sel: multi.id("Contoso Integration", "app") });
+  await shot(path.join(screenshots, "inside.png"), purchasing.file, { level: "objects", inside: purchasing.id("Purchase Request Mgt."), form: "diagram" });
 } finally {
   await browser.close();
   rmSync(temporary, { recursive: true, force: true });

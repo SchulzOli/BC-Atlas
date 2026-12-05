@@ -133,7 +133,7 @@
       let key;
       if (mode === "coupling") key = coupling;
       else if (node.kind === "object" || node.kind === "guide") key = at >= 0 ? objectStatus(atlas, found, at, mode) : "free";
-      else key = holderStatus(atlas, found, node.objects ?? (HOLDERS[node.kind] && at >= 0 ? found.holderOf[node.kind].flatMap((holder, object) => (holder === at ? [object] : [])) : []), mode);
+      else key = holderStatus(atlas, found, Array.isArray(node.objects) ? node.objects : (HOLDERS[node.kind] && at >= 0 ? found.holderOf[node.kind].flatMap((holder, object) => (holder === at ? [object] : [])) : []), mode);
       const [, label, color] = STATUS_CLASSES[mode].find(([id]) => id === key);
       return { key, label, color };
     }

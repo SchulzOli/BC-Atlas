@@ -174,7 +174,7 @@ async function structure(workspace, graph) {
   try {
     visibility = new Map(analyzeVisibility(model).points.filter(({ kind }) => kind === "object").map((point) => [point.id, point]));
   } catch {
-    // Without levels the Visibility lens colors by type.
+    // Without levels the status Visibility colors by type.
   }
 
   // Objects of the workspace, and those of other apps that the workspace refers to.
