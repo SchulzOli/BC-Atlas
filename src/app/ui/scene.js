@@ -21,15 +21,26 @@
   const STATUS_CLASSES = {
     guides: [["documented", "documented by a guide", "#7C3AED"], ["reached", "reached by a guide", "#009E73"], ["partly", "partly reached", "#B7791F"], ["unreached", "no guide reaches it", NEUTRAL]],
     permissions: [["permitted", "in a permission set", "#009E73"], ["partly", "partly permitted", "#B7791F"], ["unpermitted", "in no permission set", "#D55E00"], ["free", "needs no permission", NEUTRAL]],
+    cohesion: [["high", "holds together: 1.5 relations inside per object, or more", "#009E73"], ["medium", "holds: about one relation inside per object", "#0072B2"], ["low", "loose: fewer relations inside than objects", "#D55E00"], ["single", "one object, or none", NEUTRAL]],
+    propagation: [["wide", "a change reaches more than 10 % of the objects", "#D55E00"], ["medium", "a change reaches 1 to 10 %", "#B7791F"], ["narrow", "a change reaches under 1 %", "#009E73"], ["none", "nothing depends on it", NEUTRAL]],
     coupling: [["stable", "stable: much depends on it", "#0072B2"], ["balanced", "balanced", "#009E73"], ["unstable", "unstable: it depends on much", "#D55E00"], ["isolated", "no relation", NEUTRAL]]
   };
   // The AL types a permission set can permit.
   const PERMITTED_TYPES = new Set(["table", "codeunit", "page", "report", "query", "xmlport"]);
   const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
   // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
-  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings"]);
+  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]);
-  const GROUPS = Object.freeze(["namespace", "app", "kind", "none"]);
+  // What holds nodes together on the map: where they are, what they are, or what their relations say.
+  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
+  // The numbers of an app or a namespace, the same for each, so two of them compare.
+  const HOLDER_METRICS = Object.freeze([
+    { key: "usedBy", title: "Used by", text: (value) => String(value) },
+    { key: "uses", title: "Uses", text: (value) => String(value) },
+    { key: "instability", title: "Instability", text: (value) => (value < 0 ? "" : value.toFixed(2)) },
+    { key: "cohesion", title: "Cohesion", text: (value) => (value < 0 ? "" : value.toFixed(2)) },
+    { key: "propagation", title: "Propagation", text: (value) => `${(value * 100).toFixed(1)} %` }
+  ]);
 
   // What an app and a namespace hold: the objects that name them.
   const HOLDERS = {
@@ -296,7 +307,292 @@
       facts = { documented, reached, permitted };
       return facts;
     };
-    return { position, findingsOf, worst, holderOf, status };
+    let numbers;
+    /**
+     * The numbers of the apps and namespaces, and how far a change to each object reaches. Computed once.
+     * Counted over the objects of the source and every relation between objects:
+     *   usedBy       incoming coupling: objects outside that use an object inside
+     *   uses         outgoing coupling: objects outside that objects inside use
+     *   instability  uses / (usedBy + uses); -1 without a relation to the outside
+     *   cohesion     (relations inside + 1) / objects; -1 for fewer than two objects
+     *   propagation  the share of all objects a change to one object inside reaches, on average
+     * @returns { reach: Float32Array by node, app: Map(node => numbers), module: Map(node => numbers) }
+     */
+    const metrics = () => {
+      if (numbers) return numbers;
+      const count = atlas.nodes.length;
+      const isObject = atlas.nodes.map((node) => node.kind === "object");
+      const own = atlas.nodes.map((node) => node.kind === "object" && !node.external);
+      const out = atlas.nodes.map(() => []);
+      const seen = new Set();
+      for (const [from, to] of atlas.edges) {
+        if (from === to || !isObject[from] || !isObject[to] || seen.has(from * count + to)) continue;
+        seen.add(from * count + to);
+        out[from].push(to);
+      }
+      // What depends on an object, directly or through others: the circles first (Tarjan), then from the users down.
+      const order = new Int32Array(count).fill(-1);
+      const low = new Int32Array(count);
+      const part = new Int32Array(count).fill(-1);
+      const stack = [];
+      const onStack = new Uint8Array(count);
+      const parts = [];
+      let next = 0;
+      for (let root = 0; root < count; root++) {
+        if (order[root] >= 0 || !isObject[root]) continue;
+        const work = [[root, 0]];
+        order[root] = low[root] = next++;
+        stack.push(root);
+        onStack[root] = 1;
+        while (work.length) {
+          const frame = work[work.length - 1];
+          const [node] = frame;
+          if (frame[1] < out[node].length) {
+            const to = out[node][frame[1]++];
+            if (order[to] < 0) {
+              order[to] = low[to] = next++;
+              stack.push(to);
+              onStack[to] = 1;
+              work.push([to, 0]);
+            } else if (onStack[to]) low[node] = Math.min(low[node], order[to]);
+          } else {
+            work.pop();
+            if (work.length) low[work[work.length - 1][0]] = Math.min(low[work[work.length - 1][0]], low[node]);
+            if (low[node] === order[node]) {
+              const members = [];
+              for (;;) {
+                const member = stack.pop();
+                onStack[member] = 0;
+                part[member] = parts.length;
+                members.push(member);
+                if (member === node) break;
+              }
+              parts.push(members);
+            }
+          }
+        }
+      }
+      // Tarjan closes what is used before what uses it: walked backwards, every user is done before what it uses.
+      const words = Math.ceil(parts.length / 32) || 1;
+      const users = parts.map(() => undefined);
+      const reach = new Float32Array(count);
+      const total = own.filter(Boolean).length;
+      const ownIn = parts.map((members) => members.filter((member) => own[member]).length);
+      for (let at = parts.length - 1; at >= 0; at--) {
+        const mine = users[at] ?? new Uint32Array(words);
+        mine[at >> 5] |= 1 << (at & 31);
+        let reached = 0;
+        for (let word = 0; word < words; word++) {
+          let bits = mine[word];
+          while (bits) {
+            const bit = 31 - Math.clz32(bits & -bits);
+            reached += ownIn[word * 32 + bit];
+            bits &= bits - 1;
+          }
+        }
+        for (const member of parts[at]) {
+          if (own[member]) reach[member] = total > 1 ? (reached - 1) / (total - 1) : 0;
+          for (const to of out[member]) {
+            if (part[to] === at) continue;
+            const theirs = users[part[to]] ??= new Uint32Array(words);
+            for (let word = 0; word < words; word++) theirs[word] |= mine[word];
+          }
+        }
+        users[at] = undefined;
+      }
+      const holders = {};
+      for (const key of ["app", "module"]) {
+        const facts = new Map();
+        const of = (holder) => facts.get(holder) ?? facts.set(holder, { objects: 0, inside: 0, from: new Set(), to: new Set(), reach: 0 }).get(holder);
+        const holderAt = holderOf[key];
+        holderAt.forEach((holder, object) => {
+          if (holder === undefined || holder < 0 || !own[object]) return;
+          const entry = of(holder);
+          entry.objects++;
+          entry.reach += reach[object];
+        });
+        for (let from = 0; from < count; from++) {
+          for (const to of out[from]) {
+            const [a, b] = [own[from] ? holderAt[from] : -1, own[to] ? holderAt[to] : -1];
+            if (a >= 0 && a === b) of(a).inside++;
+            else {
+              if (a >= 0) of(a).to.add(to);
+              if (b >= 0) of(b).from.add(from);
+            }
+          }
+        }
+        holders[key] = new Map([...facts].map(([holder, entry]) => [holder, {
+          objects: entry.objects,
+          usedBy: entry.from.size,
+          uses: entry.to.size,
+          instability: entry.from.size + entry.to.size ? entry.to.size / (entry.from.size + entry.to.size) : -1,
+          cohesion: entry.objects > 1 ? (entry.inside + 1) / entry.objects : -1,
+          propagation: entry.objects ? entry.reach / entry.objects : 0
+        }]));
+      }
+      numbers = { reach, ...holders };
+      return numbers;
+    };
+    return { position, findingsOf, worst, holderOf, status, metrics };
+  }
+
+  /** The numbers of a node that is an app or a namespace, or nothing. */
+  const holderMetrics = (found, node, at) => (at >= 0 && (node.kind === "app" || node.kind === "module") ? found.metrics()[node.kind].get(at) : undefined);
+  /** The numbers of a node as the inspector shows them: [[label, text]]. */
+  function numbersOf(found, node, at) {
+    const holder = holderMetrics(found, node, at);
+    if (holder) return HOLDER_METRICS.filter(({ key, text }) => text(holder[key])).map(({ key, title, text }) => [title, key === "usedBy" || key === "uses" ? `${text(holder[key])} objects outside` : text(holder[key])]);
+    return at >= 0 && node.kind === "object" && !node.external ? [["Propagation", `${(found.metrics().reach[at] * 100).toFixed(1)} % of the objects depend on it`]] : [];
+  }
+  /** The class of a node for the statuses that are counted: cohesion (of its namespace, for an object) and propagation. */
+  function metricStatus(atlas, found, node, at, status) {
+    const numbers = found.metrics();
+    const members = Array.isArray(node.objects) ? node.objects : undefined;
+    if (status === "propagation") {
+      const share = members ? members.reduce((sum, object) => sum + numbers.reach[object], 0) / (members.length || 1) : holderMetrics(found, node, at)?.propagation ?? (at >= 0 && node.kind === "object" && !node.external ? numbers.reach[at] : -1);
+      return share < 0 ? "none" : share > 0.1 ? "wide" : share >= 0.01 ? "medium" : share > 0 ? "narrow" : "none";
+    }
+    const holder = holderMetrics(found, node, at) ?? (at >= 0 && node.kind === "object" && !node.external ? numbers.module.get(found.holderOf.module[at]) : members?.length ? numbers.module.get(found.holderOf.module[members[0]]) : undefined);
+    const cohesion = holder?.cohesion ?? -1;
+    return cohesion < 0 ? "single" : cohesion >= 1.5 ? "high" : cohesion >= 1 ? "medium" : "low";
+  }
+
+  /**
+   * Groups the relations of a scene say: the circles (nodes that reach each other), or the communities
+   * (nodes with more relations to each other than to the rest, by modularity).
+   * @returns the name of the group per node
+   */
+  function relationGroups(labels, edges, by) {
+    const count = labels.length;
+    if (by === "cycle") {
+      const out = labels.map(() => []);
+      for (const [from, to] of edges) if (from !== to) out[from].push(to);
+      const order = new Int32Array(count).fill(-1);
+      const low = new Int32Array(count);
+      const onStack = new Uint8Array(count);
+      const stack = [];
+      const names = labels.map(() => "No cycle");
+      const circles = [];
+      let next = 0;
+      for (let root = 0; root < count; root++) {
+        if (order[root] >= 0) continue;
+        const work = [[root, 0]];
+        order[root] = low[root] = next++;
+        stack.push(root);
+        onStack[root] = 1;
+        while (work.length) {
+          const frame = work[work.length - 1];
+          const [node] = frame;
+          if (frame[1] < out[node].length) {
+            const to = out[node][frame[1]++];
+            if (order[to] < 0) {
+              order[to] = low[to] = next++;
+              stack.push(to);
+              onStack[to] = 1;
+              work.push([to, 0]);
+            } else if (onStack[to]) low[node] = Math.min(low[node], order[to]);
+          } else {
+            work.pop();
+            if (work.length) low[work[work.length - 1][0]] = Math.min(low[work[work.length - 1][0]], low[node]);
+            if (low[node] !== order[node]) continue;
+            const members = [];
+            for (;;) {
+              const member = stack.pop();
+              onStack[member] = 0;
+              members.push(member);
+              if (member === node) break;
+            }
+            if (members.length > 1) circles.push(members);
+          }
+        }
+      }
+      // The largest circle first; each is named by the node in it that comes first by name.
+      circles.sort((a, b) => b.length - a.length);
+      circles.forEach((members, at) => {
+        const first = members.map((member) => labels[member]).sort((a, b) => a.localeCompare(b))[0];
+        for (const member of members) names[member] = `Cycle ${at + 1}: ${first} and ${members.length - 1} more`;
+      });
+      return names;
+    }
+    // Communities: every node moves to the neighbors it gains the most modularity with, until none moves.
+    const weightOf = labels.map(() => new Map());
+    const degree = new Float64Array(count);
+    let total = 0;
+    for (const [from, to, , weight = 1] of edges) {
+      if (from === to) continue;
+      weightOf[from].set(to, (weightOf[from].get(to) ?? 0) + weight);
+      weightOf[to].set(from, (weightOf[to].get(from) ?? 0) + weight);
+      degree[from] += weight;
+      degree[to] += weight;
+      total += weight;
+    }
+    // Louvain: the moves, then every community as one node, and the moves again, until nothing moves.
+    const community = Int32Array.from(labels, (_, at) => at);
+    let links = weightOf;
+    let weights = degree;
+    let owner = Int32Array.from(labels, (_, at) => at);
+    for (let level = 0; level < 12 && total; level++) {
+      const size = links.length;
+      const home = Int32Array.from({ length: size }, (_, at) => at);
+      const sum = Float64Array.from(weights);
+      let changed = false;
+      for (let round = 0, moved = true; moved && round < 20; round++) {
+        moved = false;
+        for (let node = 0; node < size; node++) {
+          if (!weights[node]) continue;
+          const near = new Map();
+          for (const [other, weight] of links[node]) if (other !== node) near.set(home[other], (near.get(home[other]) ?? 0) + weight);
+          const from = home[node];
+          sum[from] -= weights[node];
+          let best = from;
+          let gain = (near.get(from) ?? 0) - (sum[from] * weights[node]) / (2 * total);
+          for (const [candidate, weight] of [...near].sort((x, y) => x[0] - y[0])) {
+            const value = weight - (sum[candidate] * weights[node]) / (2 * total);
+            if (value > gain + 1e-12) {
+              gain = value;
+              best = candidate;
+            }
+          }
+          sum[best] += weights[node];
+          if (best !== from) {
+            home[node] = best;
+            moved = true;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+      // The communities become the nodes of the next round.
+      const number = new Map();
+      for (let node = 0; node < size; node++) if (!number.has(home[node])) number.set(home[node], number.size);
+      const nextLinks = Array.from({ length: number.size }, () => new Map());
+      const nextWeights = new Float64Array(number.size);
+      for (let node = 0; node < size; node++) {
+        const mine = number.get(home[node]);
+        nextWeights[mine] += weights[node];
+        for (const [other, weight] of links[node]) {
+          const theirs = number.get(home[other]);
+          nextLinks[mine].set(theirs, (nextLinks[mine].get(theirs) ?? 0) + weight);
+        }
+      }
+      owner = owner.map((at) => number.get(home[at]));
+      links = nextLinks;
+      weights = nextWeights;
+    }
+    owner.forEach((id, node) => { community[node] = id; });
+    const members = new Map();
+    community.forEach((id, node) => (members.get(id) ?? members.set(id, []).get(id)).push(node));
+    const names = labels.map(() => "No relation");
+    for (const nodes of members.values()) {
+      if (nodes.length < 2) {
+        if (degree[nodes[0]]) names[nodes[0]] = `Alone: ${labels[nodes[0]]}`;
+        continue;
+      }
+      // A community is named by its most connected node.
+      const hub = nodes.reduce((best, node) => (degree[node] > degree[best] || (degree[node] === degree[best] && labels[node].localeCompare(labels[best]) < 0) ? node : best));
+      for (const node of nodes) names[node] = `Around ${labels[hub]}`;
+    }
+    return names;
   }
 
   /** The class of one object for a status that is read from the atlas: its key in STATUS_CLASSES. */
@@ -324,6 +620,7 @@
     if (STATUS_CLASSES[mode]) {
       let key;
       if (mode === "coupling") key = coupling;
+      else if (mode === "cohesion" || mode === "propagation") key = metricStatus(atlas, found, node, at, mode);
       else if (node.kind === "object" || node.kind === "guide") key = at >= 0 ? objectStatus(atlas, found, at, mode) : "free";
       else key = holderStatus(atlas, found, Array.isArray(node.objects) ? node.objects : (HOLDERS[node.kind] && at >= 0 ? found.holderOf[node.kind].flatMap((holder, object) => (holder === at ? [object] : [])) : []), mode);
       const [, label, color] = STATUS_CLASSES[mode].find(([id]) => id === key);
@@ -766,9 +1063,18 @@
     // The overview groups by its columns, in their order.
     const byColumn = columns && !state.group;
     const columnOf = (node) => FLOW[ranks.get(node.id)?.rank ?? ranks.get(node.id)]?.title ?? "";
-    const groupOf = (node) => (byColumn ? columnOf(node) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
+    const titled = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
+    const related = groupBy === "cycle" || groupBy === "community" ? relationGroups(shownEntries.map(({ node }) => String(node.label)), edges, groupBy) : undefined;
+    const relatedOf = related && new Map(shownEntries.map(({ node }, at) => [node, related[at]]));
+    const groupOf = (node) => (byColumn ? columnOf(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
     const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? FLOW.findIndex(({ title: name }) => name === a) - FLOW.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
     const groupPosition = new Map(groups.map((group, at) => [group, at]));
+    // Grouped by app or namespace, a group has the numbers of the app or namespace it is.
+    const holderKind = !byColumn && groupBy === "app" ? "app" : !byColumn && groupBy === "namespace" ? "module" : undefined;
+    const groupMetrics = holderKind && shownEntries.some(({ node }) => node.kind === "object") ? groups.map((group) => {
+      const member = shownEntries.find(({ node, at }) => at >= 0 && node.kind === "object" && !node.external && String(groupOf(node)) === group);
+      return member ? found.metrics()[holderKind].get(found.holderOf[holderKind][member.at]) : undefined;
+    }) : undefined;
     // The colors say what the status asks for; without one, what each node is.
     const mode = shows.status?.id ?? "kind";
     // Coupling: how much depends on a node (Ca) against how much it depends on (Ce), among what shows.
@@ -823,7 +1129,8 @@
       classes: [...classes.values()].sort((a, b) => (order ? order.indexOf(a.key) - order.indexOf(b.key) : b.count - a.count)),
       edges,
       kinds,
-      groups
+      groups,
+      ...(groupMetrics ? { groupMetrics } : {})
     };
   }
 
@@ -981,8 +1288,11 @@
       ...(status ? [{ key: "status", title: status.title }] : []),
       { key: "in", title: "In", number: true },
       { key: "out", title: "Out", number: true },
-      { key: "findings", title: "Findings", number: true }
+      { key: "findings", title: "Findings", number: true },
+      // Apps and namespaces have their numbers as columns: two of them compare by the same ones.
+      ...(view.entries.some(({ node }) => node.kind === "app" || node.kind === "module") ? HOLDER_METRICS.map(({ key, title }) => ({ key, title, number: true, metric: true })) : [])
     ];
+    const blank = Object.fromEntries(HOLDER_METRICS.map(({ key }) => [key, -1]));
     const rows = visibleEntries(view, flags).map(({ node, at, index }) => ({
       index,
       node,
@@ -993,17 +1303,23 @@
         status: status ? view.classOf[index].label : "",
         in: into[index],
         out: out[index],
-        findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0
+        findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0,
+        ...(columns.some(({ metric }) => metric) ? holderMetrics(found, node, at) ?? blank : {})
       }
     }));
     const column = columns.find(({ key }) => key === by) ?? columns[0];
     const descending = Boolean(column.number) !== reversed;
     const order = (a, b) => (column.number ? a.cells[column.key] - b.cells[column.key] : String(a.cells[column.key]).localeCompare(String(b.cells[column.key]), undefined, { numeric: true }));
     rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.name.localeCompare(b.cells.name, undefined, { numeric: true }));
-    const groups = view.groups.map((title) => ({ title, rows: [] }));
+    const groups = view.groups.map((title, at) => ({ title, rows: [], ...(view.groupMetrics?.[at] ? { metrics: view.groupMetrics[at] } : {}) }));
     for (const row of rows) groups[view.nodes[row.index].group].rows.push(row);
     return { columns, sort: column.key, descending, groups: groups.filter(({ rows: members }) => members.length) };
   }
+
+  /** A cell of the list as text: a number of an app or namespace in its form, the rest as it is. */
+  const cellText = (key, value) => HOLDER_METRICS.find((metric) => metric.key === key)?.text(value) ?? String(value);
+  /** The numbers of an app or a namespace in one line. */
+  const metricsText = (metrics) => HOLDER_METRICS.map(({ key, title, text }) => (text(metrics[key]) ? `${title.toLowerCase()} ${text(metrics[key])}` : "")).filter(Boolean).join(", ");
 
   /** The list as text: what the view is, then a table per group. */
   function listMarkdown(atlas, found, view, flags, sort) {
@@ -1013,10 +1329,11 @@
     return [
       `# ${atlas.title}: ${status ? `${status.title}, ${view.title}` : view.title}`, "", status ? `${status.summary} ${view.summary}` : view.summary, "", stamp(atlas), "",
       `Read from ${view.view.reads}.`, "",
-      ...groups.flatMap(({ title, rows }) => [
+      ...groups.flatMap(({ title, rows, metrics }) => [
         ...(groups.length > 1 || title ? [`## ${title || "No group"}`, ""] : []),
+        ...(metrics ? [`${metricsText(metrics)}.`, ""] : []),
         `| ${columns.map(({ title: name }) => name).join(" | ")} |`, `| ${columns.map(({ number }) => (number ? "---:" : "---")).join(" | ")} |`,
-        ...rows.map(({ cells }) => `| ${columns.map(({ key }) => cell(cells[key])).join(" | ")} |`), ""
+        ...rows.map(({ cells }) => `| ${columns.map(({ key }) => cell(cellText(key, cells[key]))).join(" | ")} |`), ""
       ])
     ].join("\n");
   }
@@ -1132,7 +1449,7 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

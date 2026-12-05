@@ -26,7 +26,7 @@ Layer 4: its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |
-| `local procedure NotifyRequestProcessed()` | subscriber | 4 | 1 |  |
+| `local procedure NotifyRequestProcessed()` | subscriber | 4 | 1 | calls `SendNotification()` |
 | `local procedure SendNotification()` | procedure | 3 | 1 |  |
 
 ## Uses

@@ -6,7 +6,7 @@
 
 Which application components call and run which, and which publish events others subscribe to.
 
-Read from the procedure calls and `Run` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures.
+Read from the procedure calls, `Run`, `StartSession`, and `TaskScheduler.CreateTask` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |

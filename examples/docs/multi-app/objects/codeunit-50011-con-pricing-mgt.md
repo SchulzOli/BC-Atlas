@@ -26,8 +26,8 @@ Layer 4: its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |
-| `procedure Calculate(ItemNo: Code[20]): Decimal` | procedure | 9 | 1 | calls [CON Standard Pricing](codeunit-50010-con-standard-pricing.md) |
-| `procedure OnAfterCalculate(ItemNo: Code[20]; var Price: Decimal)` | event | 3 | 1 |  |
+| `procedure Calculate(ItemNo: Code[20]): Decimal` | procedure | 9 | 1 | publishes `OnAfterCalculate(Code[20], Decimal)`; calls [CON Standard Pricing](codeunit-50010-con-standard-pricing.md) |
+| `procedure OnAfterCalculate(ItemNo: Code[20]; var Price: Decimal)` | event | 3 | 1 | events [CON Quote Mgt.](codeunit-50100-con-quote-mgt.md) |
 
 ## Uses
 

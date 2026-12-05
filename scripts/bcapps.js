@@ -20,6 +20,10 @@
 // - Start: the exported file opens on Start, and every number on it leads to
 //   the nodes or the findings behind it; one that leads nowhere fails.
 //
+// - Metrics: every namespace has the same numbers (incoming and outgoing
+//   coupling, instability, cohesion, propagation), so two of them compare;
+//   the two with the most objects are shown side by side.
+//
 // Raise a floor when BC Atlas gets better, so it does not slip back.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -150,6 +154,23 @@ try {
 }
 start.ms = Math.round(performance.now() - started);
 
+// ---------------------------------------------------------------- metrics
+started = performance.now();
+const metrics = { ms: 0, modules: 0, incomplete: [], compared: [] };
+try {
+  const S = globalThis.BCA_SCENE;
+  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  const found = S.index(atlas);
+  const numbers = found.metrics();
+  const modules = [...numbers.module].map(([at, values]) => ({ name: atlas.nodes[at].label, ...values })).sort((a, b) => b.objects - a.objects || a.name.localeCompare(b.name));
+  metrics.modules = modules.length;
+  metrics.incomplete = modules.filter((module) => S.HOLDER_METRICS.some(({ key }) => !Number.isFinite(module[key]))).map(({ name }) => name);
+  metrics.compared = modules.slice(0, 2).map((module) => ({ name: module.name, objects: module.objects, ...Object.fromEntries(S.HOLDER_METRICS.map(({ key, text }) => [key, text(module[key])])) }));
+} catch (error) {
+  metrics.incomplete.push(error.message);
+}
+metrics.ms = Math.round(performance.now() - started);
+
 // ------------------------------------------------------------- the floors
 const minResolved = Number(values["min-resolved"]);
 const minGuides = Number(values["min-guides"]);
@@ -161,6 +182,7 @@ const failures = [
   ...(archimate.unnamed.length || !archimate.nodes ? [`${archimate.unnamed.length} node(s) or relation(s) without an ArchiMate name: ${archimate.unnamed.slice(0, 5).join("; ")}`] : []),
   ...(start.opensOn !== "start" ? [`the exported file opens on ${start.opensOn}, not on Start`] : []),
   ...(start.nowhere.length || !start.numbers ? [`${start.nowhere.length} number(s) of Start lead nowhere: ${start.nowhere.slice(0, 5).join("; ")}`] : []),
+  ...(metrics.incomplete.length || metrics.compared.length < 2 ? [`${metrics.incomplete.length} namespace(s) without every number: ${metrics.incomplete.slice(0, 5).join("; ")}`] : []),
   ...(typeof generated === "string" ? [`the guides could not be generated: ${generated}`] : [])
 ];
 
@@ -178,7 +200,14 @@ const lines = [
   `| Nodes that are an ArchiMate element | ${archimate.nodes - archimate.unnamed.filter((entry) => entry.startsWith("node ")).length} of ${archimate.nodes} | all |`,
   `| Kinds of relation that are an ArchiMate relationship | ${Object.keys(archimate.relationships).length} of ${archimate.relations} | all |`,
   `| Numbers of Start that lead to nodes or findings | ${start.numbers - start.nowhere.length} of ${start.numbers} | all |`,
+  `| Namespaces with every number to compare by | ${metrics.modules - metrics.incomplete.length} of ${metrics.modules} | all |`,
   `| Guides generated | ${typeof generated === "string" ? "failed" : `${generated} files`} | |`,
+  "",
+  "The two namespaces with the most objects, by the same numbers:",
+  "",
+  "| Namespace | Objects | Used by | Uses | Instability | Cohesion | Propagation |",
+  "|---|---:|---:|---:|---:|---:|---:|",
+  ...metrics.compared.map((module) => `| ${module.name} | ${module.objects} | ${module.usedBy} | ${module.uses} | ${module.instability} | ${module.cohesion} | ${module.propagation} |`),
   "",
   "What is not resolved points outside the source (the platform's System app, whose symbols are not in the repository):",
   "",
@@ -187,5 +216,5 @@ const lines = [
   failures.length ? `**Failed:** ${failures.join("; ")}.` : "Every floor holds."
 ];
 console.log(lines.join("\n"));
-if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, failures }, null, 2)}\n`);
+if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, metrics, failures }, null, 2)}\n`);
 if (failures.length) process.exit(1);

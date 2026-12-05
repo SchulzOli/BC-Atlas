@@ -57,6 +57,8 @@ The same system on each level, in each viewpoint, and by each status: every view
 | [Health](views/health.md) | 13 | 30 | Each node in the color of its worst finding. |
 | [Permissions](views/permissions.md) | 13 | 30 | What a permission set permits, and what none does. |
 | [Coupling](views/coupling.md) | 13 | 30 | How much depends on a node and how much it depends on: stable, balanced, or unstable. |
+| [Cohesion](views/cohesion.md) | 13 | 30 | How much the objects of a namespace or an app have to do with each other: the relations inside against the objects. |
+| [Propagation](views/propagation.md) | 13 | 30 | How far a change reaches: the share of all objects that depend on a node, directly or through others. |
 | [Visibility](views/visibility.md) | 13 | 30 | What is public, internal, or local. |
 
 ## Stories

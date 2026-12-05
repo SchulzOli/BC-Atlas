@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 
-import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
+import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_GROUPS, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
 import { runHealthCheck } from "./commands/check.js";
 import { writeView } from "./commands/view.js";
 import { viewOverview } from "./app/view.js";
@@ -95,7 +95,7 @@ function createMcpServer(version = pkg.version) {
       ...projectFields,
       level: z.enum(VIEW_LEVELS).optional().describe("How close: landscape (default; how it works, in columns), apps, modules, objects, or procedures (with inside: one object)"),
       viewpoint: z.enum(VIEW_VIEWPOINTS).optional().describe("Which elements and relationships, by the ArchiMate viewpoint: layered (default, all), information (data objects and what uses them), cooperation (calls and events), structure (interfaces and what implements them), usage (pages, reports, user guides), organization (permission sets as business roles)"),
-      status: z.enum(VIEW_STATUSES).optional().describe("What the colors say: health (worst finding), guides (what a user guide documents and reaches), permissions, coupling (stable or unstable), visibility"),
+      status: z.enum(VIEW_STATUSES).optional().describe("What the colors say: health (worst finding), guides (what a user guide documents and reaches), permissions, coupling (stable or unstable), cohesion, propagation (how far a change reaches), visibility"),
       inside: z.string().optional().describe("Go into this node: an object (codeunit:50100, table:Sales Header, or a name), or an app or a namespace"),
       focus: z.string().optional().describe("Only this node and what is near it: a name, an ID, or a selector such as table:Customer"),
       depth: z.number().int().positive().optional().describe("Steps from the focus node (default 1)"),
@@ -120,7 +120,7 @@ function createMcpServer(version = pkg.version) {
       form: z.enum(VIEW_FORMS).optional().describe("Form: 2d, diagram, 3d for a picture; list for a table of the same nodes, grouped like the map (format md)"),
       sort: z.enum(["name", "kind", "element", "status", "in", "out", "findings"]).optional().describe("The column a list is sorted by"),
       size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]).optional(),
-      group: z.enum(["namespace", "app", "kind", "none"]).optional(),
+      group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations)"),
       select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
       theme: z.enum(["light", "dark"]).optional(),
       width: z.number().int().optional(),

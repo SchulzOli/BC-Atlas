@@ -70,7 +70,7 @@ export const LEVELS = [
 export const VIEWPOINTS = [
   { id: "layered", title: "Layered", hint: "every element and every relationship", summary: "Every element and every relationship.", relations: "*", reads: "every relation of the AL source" },
   { id: "information", title: "Information Structure", hint: "data objects and the code that uses them", summary: "Data objects and the code that reads, writes, relates, and extends them.", relations: ["reads", "writes", "relates", "extends"], types: ["table", "tableextension"], reads: "tables and the `reads`, `writes`, `relates`, and `extends` relations" },
-  { id: "cooperation", title: "Application Cooperation", hint: "what calls, runs, and triggers what", summary: "Which application components call and run which, and which publish events others subscribe to.", relations: ["calls", "runs", "starts", "publishes", "subscribes", "events"], reads: "the procedure calls and `Run` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures" },
+  { id: "cooperation", title: "Application Cooperation", hint: "what calls, runs, and triggers what", summary: "Which application components call and run which, and which publish events others subscribe to.", relations: ["calls", "runs", "starts", "publishes", "subscribes", "events"], reads: "the procedure calls, `Run`, `StartSession`, and `TaskScheduler.CreateTask` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures" },
   { id: "structure", title: "Application Structure", hint: "interfaces and what implements them", summary: "Application interfaces and what implements them.", relations: ["implements", "selects"], types: ["interface"], reads: "`interface` objects, `implements`, and the `Implementation` of enum values" },
   { id: "usage", title: "Application Usage", hint: "pages, reports, and what they show", summary: "Pages and reports, and what they show, run, and contain.", relations: "*", from: ["page", "pageextension", "pagecustomization", "report", "reportextension"], types: ["page", "report"], reads: "pages, page extensions, reports, their source tables, parts, and actions" },
   { id: "process", title: "Business Process Cooperation", hint: "the user guides and the order they follow", summary: "What people do, as the user guides tell it: which process leads to which, and the pages that serve each.", relations: ["triggers", "documents"], kinds: ["guide"], form: "diagram", reads: "the documented AL UI tests, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
@@ -78,10 +78,12 @@ export const VIEWPOINTS = [
 ];
 /** The numbers of a node: what its size on the map and the columns of the list can show. */
 const METRICS = [
-  { id: "usedBy", title: "Used by", summary: "Incoming coupling: how many nodes use this one. A change to it can reach each of them." },
-  { id: "uses", title: "Uses", summary: "Outgoing coupling: how many nodes this one uses. It can change with each of them." },
+  { id: "usedBy", title: "Used by", summary: "Incoming coupling. Of a node: how many nodes use it. Of an app or a namespace: how many objects outside use an object inside. A change can reach each of them." },
+  { id: "uses", title: "Uses", summary: "Outgoing coupling. Of a node: how many nodes it uses. Of an app or a namespace: how many objects outside its objects use. It can change with each of them." },
   { id: "relations", title: "Relations", summary: "Used by and uses together: how connected a node is." },
-  { id: "instability", title: "Instability", summary: "Uses divided by relations. Near 0 a node is stable (much depends on it, it depends on little); near 1 it is unstable. The status Coupling colors by it." },
+  { id: "instability", title: "Instability", summary: "Uses divided by used by and uses together. Near 0 a node is stable (much depends on it, it depends on little); near 1 it is unstable. The status Coupling colors by it." },
+  { id: "cohesion", title: "Cohesion", summary: "Of an app or a namespace: the relations between its objects, plus one, divided by its objects. Below 1 its objects have little to do with each other; the status Cohesion colors by it." },
+  { id: "propagation", title: "Propagation", summary: "The share of all objects that depend on a node, directly or through others: how far a change to it reaches. Of an app or a namespace it is the average of its objects. The status Propagation colors by it." },
   { id: "lines", title: "Lines of code", summary: "The lines of the object in the AL source." },
   { id: "complexity", title: "Complexity", summary: "The branches in the code of an object: every if, case, and loop adds one." },
   { id: "objects", title: "Objects", summary: "How many objects an app, a namespace, or an area holds." },
@@ -93,6 +95,8 @@ export const STATUSES = [
   { id: "guides", title: "Guide reach", summary: "What a user guide documents, what it reaches from there, and what no guide reaches." },
   { id: "permissions", title: "Permissions", summary: "What a permission set permits, and what none does." },
   { id: "coupling", title: "Coupling", summary: "How much depends on a node and how much it depends on: stable, balanced, or unstable." },
+  { id: "cohesion", title: "Cohesion", summary: "How much the objects of a namespace or an app have to do with each other: the relations inside against the objects." },
+  { id: "propagation", title: "Propagation", summary: "How far a change reaches: the share of all objects that depend on a node, directly or through others." },
   { id: "visibility", title: "Visibility", summary: "What is public, internal, or local." }
 ];
 /** What a lens of earlier versions is now: stories, pages of the documentation, and --open name a view this way. */
@@ -430,6 +434,8 @@ export async function createAtlas(workspace) {
     .map((viewpoint) => ({ ...viewpoint, relations: viewpoint.relations === "*" ? objectRelations : viewpoint.relations.filter((kind) => present.has(kind)) })), graph);
   const has = {
     health: true,
+    cohesion: true,
+    propagation: true,
     guides: kinds.has("guide"),
     permissions: present.has("permits"),
     coupling: true,
@@ -527,6 +533,22 @@ export async function createInside(workspace, id) {
     edges.push([from, to, relation, 1]);
   };
   for (const key of member.values()) edge(id, key, "contains");
+  // Inside the object: which procedure calls which, and which raises an event of the object.
+  const byName = new Map();
+  for (const procedure of object.procedures ?? []) {
+    const name = procedure.name.toLowerCase();
+    if (!byName.has(name)) byName.set(name, procedure);
+  }
+  for (const procedure of object.procedures ?? []) {
+    for (const call of procedure.calls ?? []) {
+      const target = call.receiver ? undefined : byName.get(call.name.toLowerCase());
+      if (target) edge(member.get(procedure.signature ?? procedure.name), member.get(target.signature ?? target.name), target.kind === "event" ? "publishes" : "calls");
+    }
+  }
+  const eventOf = (name) => {
+    const publisher = name && byName.get(String(name).toLowerCase());
+    return publisher?.kind === "event" ? member.get(publisher.signature ?? publisher.name) : undefined;
+  };
   for (const link of levels.object.edges) {
     if (link.source === id) {
       for (const evidence of link.evidence ?? []) {
@@ -535,6 +557,8 @@ export async function createInside(workspace, id) {
       }
     } else if (link.target === id) {
       for (const kind of Object.keys(link.kinds ?? {})) edge(link.source, id, kind);
+      // An event of the object starts the objects that subscribe to it.
+      for (const evidence of link.evidence ?? []) if (evidence.kind === "subscribes" && eventOf(evidence.event)) edge(eventOf(evidence.event), link.source, "events");
     }
   }
   return { id, nodes, relations, edges };

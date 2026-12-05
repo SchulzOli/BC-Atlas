@@ -27,9 +27,9 @@ Layer 4: its procedures, triggers, and events, and what each of them does.
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |
 | `procedure Process()` | procedure | 7 | 2 |  |
-| `procedure Process(var WarehouseRequest: Record "Warehouse Request")` | procedure | 7 | 1 |  |
+| `procedure Process(var WarehouseRequest: Record "Warehouse Request")` | procedure | 7 | 1 | calls `ValidateRequest(Record "Warehouse Request")`; publishes `OnRequestProcessed()` |
 | `local procedure ValidateRequest(WarehouseRequest: Record "Warehouse Request")` | procedure | 3 | 1 |  |
-| `procedure OnRequestProcessed()` | event | 3 | 1 |  |
+| `procedure OnRequestProcessed()` | event | 3 | 1 | events [Warehouse Notifications](codeunit-50120-warehouse-notifications.md) |
 
 ## Uses
 

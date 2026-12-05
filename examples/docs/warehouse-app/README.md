@@ -56,6 +56,8 @@ The same system on each level, in each viewpoint, and by each status: every view
 | [Guide reach](views/guides.md) | 9 | 21 | What a user guide documents, what it reaches from there, and what no guide reaches. |
 | [Permissions](views/permissions.md) | 9 | 21 | What a permission set permits, and what none does. |
 | [Coupling](views/coupling.md) | 9 | 21 | How much depends on a node and how much it depends on: stable, balanced, or unstable. |
+| [Cohesion](views/cohesion.md) | 9 | 21 | How much the objects of a namespace or an app have to do with each other: the relations inside against the objects. |
+| [Propagation](views/propagation.md) | 9 | 21 | How far a change reaches: the share of all objects that depend on a node, directly or through others. |
 | [Visibility](views/visibility.md) | 9 | 21 | What is public, internal, or local. |
 
 ## Stories

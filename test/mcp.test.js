@@ -98,7 +98,7 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     const overview = JSON.parse((await view({})).content[0].text);
     assert.deepEqual(overview.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
     assert.deepEqual(overview.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "usage", "process", "organization"], "only what the project has");
-    assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "guides", "permissions", "coupling", "visibility"]);
+    assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
     assert.equal(overview.nodes, undefined, "not every node of the project at once");
     const data = JSON.parse((await view({ level: "objects", viewpoint: "information", focus: "table:50200" })).content[0].text);
     assert.ok(data.relations.some(({ kind }) => kind === "writes"));

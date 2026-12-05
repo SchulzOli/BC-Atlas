@@ -99,7 +99,7 @@ project has.
 | --- | --- | --- |
 | `--level` | `landscape`, `apps`, `modules`, `objects`, `procedures` | How close: how it works in three columns, the apps, the namespaces, every object, or one object from the inside (`--inside`). |
 | `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, the user guides as business processes, permission sets. |
-| `--status` | `health`, `guides`, `permissions`, `coupling`, `visibility` | What the colors say: the worst finding, what a user guide reaches, what a permission set permits, how stable a node is, what is public. |
+| `--status` | `health`, `guides`, `permissions`, `coupling`, `cohesion`, `propagation`, `visibility` | What the colors say: the worst finding, what a user guide reaches, what a permission set permits, how stable a node is, how much a namespace holds together, how far a change reaches, what is public. |
 
 ```sh
 bca view --level landscape -o landscape.svg

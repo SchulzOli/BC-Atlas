@@ -56,7 +56,7 @@ test("without a switch the view says what there is to see", async () => {
     relations: 5
   });
   assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["organization", 4, 3]]);
-  assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "visibility"]);
+  assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
   assert.deepEqual(overview.stories.map(({ id, steps }) => [id, steps]), [["system", 10], ["fix", 1]]);
 
   // As JSON: the whole atlas, every node, relation, level, viewpoint, status, finding, and story.
@@ -324,7 +324,7 @@ test("a story reads as text and as a document, and each step is a view", async (
   await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system$/u);
   await assert.rejects(renderView(multi, { story: "fix", step: 9 }), /--step must be a number from 1 to 1/u);
   await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization$/u, "a viewpoint with nothing in it does not exist for a project");
-  await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, visibility$/u, "nor does a status with nothing to say");
+  await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, cohesion, propagation, visibility$/u, "nor does a status with nothing to say");
   await assert.rejects(renderView(multi, { level: "procedures" }), /--level procedures needs --inside, the object to look into/u);
 });
 

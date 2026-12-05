@@ -110,7 +110,7 @@ test("the atlas is everything read from the source as one graph", async () => {
   assert.equal(atlas.lenses, undefined, "no lenses: a lens of earlier versions is a combination of the switches");
   assert.deepEqual(atlas.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
   assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "organization"]);
-  assert.deepEqual(atlas.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "visibility"], "one with nothing to say is left out: this project has no guides");
+  assert.deepEqual(atlas.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"], "one with nothing to say is left out: this project has no guides");
   const kinds = new Set(atlas.relations.map(({ kind }) => kind));
   for (const level of atlas.levels) assert.ok(level.title && level.summary && level.reads, `${level.id} says what it shows and what it reads`);
   for (const viewpoint of atlas.viewpoints) {

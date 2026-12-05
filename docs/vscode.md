@@ -64,7 +64,7 @@ Each corner of the map holds what belongs together:
 | --- | --- | --- |
 | Top left: where the map looks | **Level** | How close: Landscape, Apps, Modules, Objects, Procedures. Procedures are those of one object: select or open one first. |
 | | **Viewpoint** | Which elements and relationships show, by the name of the ArchiMate viewpoint. See [Level, viewpoint, and status](#level-viewpoint-and-status). |
-| | **Status** | What the colors say: health, guide reach, permissions, coupling, or visibility. None: each node in the color of what it is. |
+| | **Status** | What the colors say: health, guide reach, permissions, coupling, cohesion, propagation, or visibility. None: each node in the color of what it is. |
 | | **Filter** | One panel for every filter: the scope (apps, namespaces, and objects as a tree in a window of its own), the focus with its depth, direction, and the path to another node, elements, relationships, and the state (the worst finding; a number of Start adds the reach of the guides, the permission, or a rule of the check). What is left out goes away or steps back. The active filters are chips next to it; a click on a chip takes it away. **Save in .bca.json** keeps the filter under a name: the panel and Start list it, and `bca view --filter` and an exported file show the same nodes. |
 | | The **trail** | Where you are once you went into something: `Contoso Core › CON Item`. Every part of the way is one click back, and **‹** goes one step up. |
 | Top right: how it is drawn | **2D**, **Diagram**, **3D**, **List** | The form. The same nodes as a graph in a plane, as boxes in layers in the direction of their relations, as a graph in space, or as a list: a table grouped like the map, with a column for the status and for the relations in and out. A click on a column sorts by it, a click on a row selects the node, a double click goes into it. Anything in any form, and the selection, the search, and what the legend hides stay; a level opens in the form it reads best in (the landscape, the apps, and the business processes as a diagram). |
@@ -146,6 +146,8 @@ which namespace reads and writes the data of which.
 | Guide reach | what a user guide documents, what it reaches from there, and what no guide reaches | `guides` |
 | Permissions | what a permission set permits, and what none does | `permissions` |
 | Coupling | stable (much depends on it), balanced, or unstable (it depends on much) | `coupling` |
+| Cohesion | how much the objects of a namespace or an app have to do with each other: the relations inside, plus one, by the objects (high, medium, low) | `cohesion` |
+| Propagation | how far a change reaches: the share of all objects that depend on a node, directly or through others (wide, medium, narrow) | `propagation` |
 | Visibility | public, internal, or local | `visibility` |
 
 A value with nothing in it is left out: Guide reach needs a user guide. The
@@ -349,3 +351,28 @@ files.
 unzip -q bc-atlas-<version>.vsix -d .packaged
 BCA_EXTENSION_MAIN=.packaged/extension/dist/extension.js npm test   # the tests against the package
 ```
+
+## Groups and numbers
+
+**View › Group** holds the nodes of the map together by where they are
+(namespace, app), by what they are (type, ArchiMate element, aspect), or by
+what their relations say: **Cycle** puts nodes that reach each other in one
+group, and **Community** computes the groups from the relations alone (nodes
+with more relations to each other than to the rest, by modularity), each
+named by its most connected node.
+
+An app and a namespace have the same five numbers, so any two compare:
+
+| Number | Says |
+| --- | --- |
+| Used by | Incoming coupling: the objects outside that use an object inside. |
+| Uses | Outgoing coupling: the objects outside that the objects inside use. |
+| Instability | Uses by used by and uses together: 0 is stable, 1 unstable. |
+| Cohesion | The relations inside, plus one, by the objects: below 1 the objects have little to do with each other. |
+| Propagation | The share of all objects a change to one object inside reaches, on average. |
+
+They are columns of the **List** on the levels of the apps and the modules
+(a click on a column sorts by it), stand on the group when objects are
+grouped by app or namespace, are in the card of a selected app or namespace,
+and color the map as the statuses Coupling, Cohesion, and Propagation.
+Setup defines each of them.

@@ -40,7 +40,7 @@ the graph. Three switches above the map decide what you see of it:
   cooperation, application structure, application usage, business process
   cooperation (the user guides), organization;
 - the **status** is what the colors say: health, guide reach, permissions,
-  coupling, or visibility;
+  coupling, cohesion, propagation, or visibility;
 - **2D**, **Diagram**, **3D**, or **List** is the form, for any of them: the
   list is a table of the same nodes, sortable by column;
 - **Find** lights up what you look for, **Check** puts the findings on the

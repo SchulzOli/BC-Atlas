@@ -34,11 +34,13 @@
    * The inspector of the selected node: its facts, what can be done with it,
    * the viewpoints it is in, its findings, and its relations.
    */
-  function inspector({ scene, index, findings, off, kindNames, canOpen, sides, focus, live }) {
+  function inspector({ scene, index, findings, off, kindNames, canOpen, sides, focus, live, numbers = [] }) {
     const { node } = scene.entries[index];
     const facts = FACTS.filter(([key]) => node[key] !== undefined && node[key] !== "").map(([key, label]) => [label, node[key]]);
     if (node.level) facts.splice(3, 0, ["Visibility", `${node.level}${node.canBe ? `; can be ${node.canBe}` : ""}${node.why ? ` (${node.why})` : ""}`]);
     if (node.file) facts.push(["Source", `${node.file}${node.line ? `:${node.line}` : ""}`]);
+    // The numbers of an app or a namespace, and how far a change to an object reaches.
+    facts.push(...numbers);
     const out = new Map();
     const into = new Map();
     for (const [from, to, kind] of scene.edges) {
@@ -95,7 +97,7 @@
     story: ({ atlas, state }) => `${atlas.stories.map((story) => `<button class="item" role="menuitem" data-set-story="${esc(story.id)}" ${story.id === state.story ? 'aria-current="true"' : ""}><b>${esc(story.title)}</b><span>${plural(story.steps.length, "step")}</span><small>${esc(story.summary)}</small></button>`).join("")}
       <hr><p class="text" style="color:var(--muted);font-size:12.5px">A story is generated from the source. It explains, documents, tests, or demonstrates the system on the graph, and saves as Markdown.</p>`,
     view: ({ state }) => {
-      const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["none", "Nothing"]];
+      const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
       const select = (name, options, value) => `<label class="field"><span>${name}</span><select data-view="${name.toLowerCase()}">${options.map(([key, label]) => `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
       return `${select("Group", groups, state.group)}${select("Size", SIZES, state.size)}
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
@@ -179,10 +181,11 @@
   function list(scene, table, { lit, selected }) {
     const { columns, groups, sort, descending } = table;
     const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
-    const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number }) => (key === "name"
+    const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name"
       ? `<th scope="row"><i style="background:${scene.nodes[index].color}"></i>${esc(cells.name)}</th>`
-      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
-    const body = groups.map(({ title, rows }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small></th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
+      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
+    const S = globalThis.BCA_SCENE;
+    const body = groups.map(({ title, rows, metrics }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small>${metrics ? `<span class="metrics">${esc(S.metricsText(metrics))}</span>` : ""}</th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
     return `<table>${head}${body}</table>`;
   }
 

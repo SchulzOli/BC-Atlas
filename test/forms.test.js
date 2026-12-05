@@ -132,7 +132,7 @@ test("in the page the list is a real table, and the selection survives a change 
     await page.click('#forms [data-form="list"]');
     await page.waitForSelector("#list table");
     assert.deepEqual(await page.$$eval("#list thead th", (cells) => cells.map((cell) => cell.textContent.trim())), ["Name", "Kind", "Element", "In", "Out", "Findings"]);
-    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.textContent.trim().replace(/\s+\d+$/u, ""))), ["BCA.Example.Purchasing", "User guides"]);
+    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.firstChild.textContent.trim())), ["BCA.Example.Purchasing", "User guides"]);
     const rows = await page.$$eval("#list tbody tr[data-row] th", (cells) => cells.map((cell) => cell.textContent.trim()));
     for (const guide of GUIDES) assert.ok(rows.includes(guide), `${guide} is a row`);
     assert.ok(await page.isHidden("#zoom"), "a list has no zoom");

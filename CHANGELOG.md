@@ -37,6 +37,25 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
   one a `[REQUIRES]` names triggers it. `bca docs` writes it as
   `views/process.md`.
+- **Numbers for apps and namespaces.** Incoming and outgoing coupling
+  (used by, uses), instability, cohesion, and propagation, the same for
+  each, so two compare: as columns of the list on the levels of the apps
+  and the modules (`--sort instability`), on the group when objects are
+  grouped by app or namespace, in the card of a selected one, and as the
+  statuses `cohesion` and `propagation` next to `coupling`. Setup defines
+  each.
+- **More ways to group the map.** `--group` and View › Group take
+  `element` and `aspect` (ArchiMate), `cycle` (nodes that reach each
+  other), and `community` (computed from the relations by modularity,
+  named by the most connected node), next to `namespace`, `app`, and
+  `kind`.
+- **The relations `publishes`, `starts`, and `events` are produced.** An
+  object that raises an event of another object publishes it; inside an
+  object a procedure publishes the event it raises, and the event leads to
+  the objects that subscribe to it (`events`). `StartSession` and
+  `TaskScheduler.CreateTask` start a codeunit; `Codeunit.Run`,
+  `Page.Run`, `Page.RunModal`, and `Report.Run` with a named object run it
+  (`runs`). Inside an object the calls between its procedures show.
 - **Setup shows the check and the glossary, and writes `.bca.json`.**
   Every rule of `bca check` with its definition, severity, threshold, and
   findings; every level, viewpoint, status, and metric, and every ArchiMate

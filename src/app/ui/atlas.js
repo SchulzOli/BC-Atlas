@@ -617,7 +617,8 @@
       // The same node from another side: the viewpoints it is in.
       sides: at >= 0 ? S.viewpointsOf(atlas, found, node.id).filter(({ id }) => id !== state.viewpoint || state.level !== "objects" || state.inside || state.focus) : [],
       focus: state.focus,
-      live: LIVE
+      live: LIVE,
+      numbers: S.numbersOf(found, node, at)
     });
   }
   $("#inspector").addEventListener("click", (event) => {
