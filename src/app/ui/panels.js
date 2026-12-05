@@ -54,12 +54,12 @@
     const kind = node.kind === "object" || node.kind === "member" ? node.type : kindNames[node.kind] ?? node.kind;
     return `
       <header>
-        <div style="flex:1;min-width:0"><div class="kind"><i style="background:${esc(scene.nodes[index].color)}"></i>${esc(kind)}${node.external ? " · other app" : ""}</div><h2>${esc(node.label)}</h2></div>
+        <div style="flex:1;min-width:0"><div class="kind" data-part="kind"><i style="background:${esc(scene.nodes[index].color)}"></i>${esc(kind)}${node.external ? " · other app" : ""}${node.element ? ` <span class="element" title="The ArchiMate element: ${esc(node.layer)}, ${esc(node.aspect)}">${esc(String(node.element).replace(/([a-z])([A-Z])/gu, "$1 $2"))}</span>` : ""}</div><h2>${esc(node.label)}</h2></div>
         <button class="close" data-close aria-label="Close" title="Close (Esc)">×</button>
       </header>
       ${node.about || node.caption ? `<p class="about">${rich(node.about ?? node.caption)}</p>` : ""}
-      ${facts.length ? `<dl class="facts">${facts.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>` : ""}
-      <div class="actions">
+      ${facts.length ? `<dl class="facts" data-part="facts">${facts.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>` : ""}
+      <div class="actions" data-part="actions">
         ${canOpen ? `<button class="btn primary" data-act="inside" title="${node.kind === "object" ? "Its procedures and what each does" : "Its objects and what they do with each other"} (double click)">Open</button>` : ""}
         <button class="btn" data-act="focus">${focus === node.id ? "Show all" : "Neighbors"}</button>
         ${node.file ? `<button class="btn" data-act="source">${live ? "Go to source" : "Source"}</button>` : ""}
@@ -67,8 +67,9 @@
       </div>
       ${sides.length ? `<h3>See in</h3><div class="chips sides">${sides.map((viewpoint) => `<button class="chip" data-side="${esc(viewpoint.id)}" title="${esc(viewpoint.summary)}">${esc(viewpoint.title)}</button>`).join("")}</div>` : ""}
       ${findings.length ? `<h3>${plural(findings.length, "finding")}</h3>${findings.slice(0, 20).map((finding) => `<div class="finding ${esc(finding.severity)}"><b>${esc(finding.severity)} · ${esc(finding.rule)}</b><p>${rich(finding.message)}</p>${finding.fix ? `<p class="fix">${rich(finding.fix)}</p>` : ""}</div>`).join("")}` : ""}
-      ${out.size ? `<h3>From here</h3><ul class="rows">${rows(out, "→")}</ul>` : ""}
-      ${into.size ? `<h3>To here</h3><ul class="rows">${rows(into, "←")}</ul>` : ""}`;
+      ${out.size ? `<h3>From here</h3><ul class="rows" data-part="relations">${rows(out, "→")}</ul>` : ""}
+      ${into.size ? `<h3>To here</h3><ul class="rows" data-part="relations">${rows(into, "←")}</ul>` : ""}
+      ${out.size || into.size ? "" : '<p class="about" data-part="relations">No relation in this view.</p>'}`;
   }
 
   /** The bar of a story: the step, where it is, and the controls. */

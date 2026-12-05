@@ -246,6 +246,7 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 #change .diff .old { background: color-mix(in srgb, var(--error) 12%, transparent); }
 #change .diff .new { background: color-mix(in srgb, #009E73 14%, transparent); }
 #list tr.group .metrics { margin-left: 14px; font-weight: 400; color: var(--muted); font-size: 12px; }
+#inspector .kind .element { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 999px; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; }
 /* On Start and Setup the tools of the map step back. */
 #app:not([data-area="map"]) :is(.search, #check-button, #story-button, #export-button) { display: none; }
 #graph { position: absolute; inset: 0; }

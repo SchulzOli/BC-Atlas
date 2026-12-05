@@ -29,11 +29,18 @@
   const PERMITTED_TYPES = new Set(["table", "codeunit", "page", "report", "query", "xmlport"]);
   const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
   // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
-  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"]);
+  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]);
   // What holds nodes together on the map: where they are, what they are, or what their relations say.
   const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
   // The numbers of an app or a namespace, the same for each, so two of them compare.
+  // What a procedure does, as columns of the list inside an object: the kinds of relation each column tells.
+  const MEMBER_COLUMNS = Object.freeze([
+    { key: "reads", title: "Reads", kinds: ["reads", "source"] },
+    { key: "writes", title: "Writes", kinds: ["writes"] },
+    { key: "calls", title: "Calls", kinds: ["calls", "runs", "starts", "uses"] },
+    { key: "raises", title: "Raises", kinds: ["publishes"] }
+  ]);
   const HOLDER_METRICS = Object.freeze([
     { key: "usedBy", title: "Used by", text: (value) => String(value) },
     { key: "uses", title: "Uses", text: (value) => String(value) },
@@ -168,12 +175,13 @@
    * What a filter lets through, by position in the atlas.
    * @returns { nodes: Uint8Array, kind: (relation) => boolean } or undefined when nothing is filtered
    */
-  function masks(atlas, found, state) {
+  function masks(atlas, found, state, inner = []) {
     const scope = split(state.in);
     const names = split(state.only);
     const asked = statesOf(atlas, state.state);
     const states = asked.all;
-    const isRelation = (name) => atlas.relations.some((relation) => plain(relation.kind) === plain(name) || plain(relation.relationship) === plain(name));
+    // Inside an object there are relations the map of the objects does not have (a procedure calls another).
+    const isRelation = (name) => [...atlas.relations, ...inner].some((relation) => plain(relation.kind) === plain(name) || plain(relation.relationship) === plain(name));
     const elements = { include: names.include.filter((name) => !isRelation(name)).map(plain), exclude: names.exclude.filter((name) => !isRelation(name)).map(plain) };
     const relations = { include: names.include.filter(isRelation).map(plain), exclude: names.exclude.filter(isRelation).map(plain) };
     const scoped = scope.include.length || scope.exclude.length;
@@ -252,7 +260,7 @@
       const own = [plain(relation.kind), plain(relation.relationship)];
       return (!relations.include.length || relations.include.some((name) => own.includes(name))) && !relations.exclude.some((name) => own.includes(name));
     };
-    return { nodes, kind: related ? kind : () => true };
+    return { nodes, kind: related ? kind : () => true, element: isElement, typed: Boolean(typed), related: Boolean(related) };
   }
   const kindOf = (node) => (node.kind === "object" || node.kind === "member" ? node.type : node.kind);
   const fmtCount = (value) => Number(value).toLocaleString("en-US");
@@ -791,7 +799,7 @@
     const state = effective(atlas, found, given);
     const resolved = viewOf(atlas, state, levelOf(atlas, found, state));
     // The filter: what it lets through of the atlas. Dimmed, everything stays and what is out steps back.
-    const mask = masks(atlas, found, state);
+    const mask = masks(atlas, found, state, within?.relations);
     const hides = mask && !state.dim;
     const ok = (at) => !hides || Boolean(mask.nodes[at]);
     const shows = mask ? { ...resolved, relations: resolved.relations.filter((kind) => mask.kind(atlas.relations.find((relation) => relation.kind === kind) ?? { kind })) } : resolved;
@@ -955,9 +963,17 @@
       // A viewpoint other than Layered keeps its relationships, and the members that take part in them.
       const wanted = shows.viewpoint.id === "layered" ? undefined : new Set(shows.relations);
       const inner = new Map(within.nodes.map((node) => [node.id, node]));
-      if (!wanted) for (const node of within.nodes) enter(node, -1);
+      // Every filter applies inside as well: a member by what it is, a relation by its kind, an object outside by all of them.
+      const member = (node) => !hides || mask.element(node);
+      const all = !wanted && !(hides && mask.related);
+      if (all) for (const node of within.nodes) if (member(node)) enter(node, -1);
       for (const [from, to, relation, weight] of within.edges) {
-        if (wanted && !wanted.has(within.relations[relation].kind)) continue;
+        const kind = within.relations[relation];
+        if (wanted && !wanted.has(kind.kind)) continue;
+        if (hides && !mask.kind(kind)) continue;
+        // What holds the members is no relation to filter by: it shows with all of them.
+        if (!all && kind.kind === "contains") continue;
+        if ([from, to].some((id) => (inner.has(id) ? !member(inner.get(id)) : id !== center.id && !(position.has(id) && ok(position.get(id)))))) continue;
         for (const id of [from, to]) {
           if (place.has(id)) continue;
           if (inner.has(id)) enter(inner.get(id), -1);
@@ -1293,6 +1309,16 @@
       ...(view.entries.some(({ node }) => node.kind === "app" || node.kind === "module") ? HOLDER_METRICS.map(({ key, title }) => ({ key, title, number: true, metric: true })) : [])
     ];
     const blank = Object.fromEntries(HOLDER_METRICS.map(({ key }) => [key, -1]));
+    // Inside an object: what each procedure reads, writes, calls, and raises, by name.
+    const members = view.entries.some(({ node }) => node.kind === "member");
+    const does = view.entries.map(() => ({ reads: [], writes: [], calls: [], raises: [] }));
+    if (members) {
+      columns.push(...MEMBER_COLUMNS.map(({ key, title }) => ({ key, title, does: true })));
+      for (const [from, to, kind] of visibleEdges(view, flags)) {
+        const column = MEMBER_COLUMNS.find(({ kinds }) => kinds.includes(view.kinds[kind].kind));
+        if (column && view.entries[from].node.kind === "member") does[from][column.key].push(String(view.entries[to].node.label));
+      }
+    }
     const rows = visibleEntries(view, flags).map(({ node, at, index }) => ({
       index,
       node,
@@ -1304,7 +1330,8 @@
         in: into[index],
         out: out[index],
         findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0,
-        ...(columns.some(({ metric }) => metric) ? holderMetrics(found, node, at) ?? blank : {})
+        ...(columns.some(({ metric }) => metric) ? holderMetrics(found, node, at) ?? blank : {}),
+        ...(members ? Object.fromEntries(MEMBER_COLUMNS.map(({ key }) => [key, [...new Set(does[index][key])].sort((a, b) => a.localeCompare(b)).join(", ")])) : {})
       }
     }));
     const column = columns.find(({ key }) => key === by) ?? columns[0];
@@ -1449,7 +1476,7 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

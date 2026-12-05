@@ -27,7 +27,7 @@ Layer 4: its procedures, triggers, and events, and what each of them does.
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |
 | `procedure Recalculate(var Quote: Record "CON Sales Quote")` | procedure | 7 | 1 | writes [CON Sales Quote](table-50100-con-sales-quote.md); calls [CON Pricing Mgt.](codeunit-50011-con-pricing-mgt.md) |
-| `local procedure RoundPrice(ItemNo: Code[20]; var Price: Decimal)` | subscriber | 4 | 1 |  |
+| `local procedure RoundPrice(ItemNo: Code[20]; var Price: Decimal)` | subscriber | 4 | 1 | subscribes [CON Pricing Mgt.](codeunit-50011-con-pricing-mgt.md) |
 
 ## Uses
 

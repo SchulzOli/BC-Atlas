@@ -376,3 +376,24 @@ They are columns of the **List** on the levels of the apps and the modules
 grouped by app or namespace, are in the card of a selected app or namespace,
 and color the map as the statuses Coupling, Cohesion, and Propagation.
 Setup defines each of them.
+
+## The inside of an object, and the card
+
+Double-click an object and it opens: its procedures, triggers, and events
+are nodes, with what each of them does. A procedure **reads** and **writes**
+the tables it works on, **calls** other procedures (of the object and of
+other objects), and **publishes** the events it raises; an event leads to
+the objects that subscribe to it (**events**). As a **List** the same view
+has a column for each: Reads, Writes, Calls, Raises, so the row of a
+procedure says what it does.
+
+Every filter of the map applies inside as well: the scope and the state
+take objects outside away, an element (`procedure`, `Application Event`)
+takes members away, and a relationship (`writes`, `Triggering`) leaves what
+takes part in it.
+
+The card of a selected node is the same for every element, an app, a
+namespace, an object, a procedure, or a user guide: what it is and its
+ArchiMate element, its facts and numbers, what to do with it (open it, its
+neighbors, its source, a link), its findings, and its relations from here
+and to here.

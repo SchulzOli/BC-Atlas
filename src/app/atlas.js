@@ -541,7 +541,8 @@ export async function createInside(workspace, id) {
   }
   for (const procedure of object.procedures ?? []) {
     for (const call of procedure.calls ?? []) {
-      const target = call.receiver ? undefined : byName.get(call.name.toLowerCase());
+      // Of procedures with the same name, the one with as many parameters as the call has arguments.
+      const target = call.receiver ? undefined : (object.procedures ?? []).find((candidate) => candidate.name.toLowerCase() === call.name.toLowerCase() && (candidate.arity ?? 0) === (call.arity ?? 0)) ?? byName.get(call.name.toLowerCase());
       if (target) edge(member.get(procedure.signature ?? procedure.name), member.get(target.signature ?? target.name), target.kind === "event" ? "publishes" : "calls");
     }
   }
@@ -549,6 +550,15 @@ export async function createInside(workspace, id) {
     const publisher = name && byName.get(String(name).toLowerCase());
     return publisher?.kind === "event" ? member.get(publisher.signature ?? publisher.name) : undefined;
   };
+  // What each procedure does with other objects, from every statement of the object: the map of the
+  // objects keeps only a few of them as evidence.
+  const memberOf = (name) => (name ? member.get(name) ?? (byName.has(String(name).toLowerCase()) ? member.get(byName.get(String(name).toLowerCase()).signature ?? byName.get(String(name).toLowerCase()).name) : undefined) : undefined);
+  const shown = new Set(levels.object.nodes.map((node) => node.id));
+  for (const relation of model.edges) {
+    if (relation.from !== id || !relation.to || relation.wildcard || !shown.has(relation.to) || !RELATION_STYLES[relation.kind] && !ATLAS_RELATIONS[relation.kind]) continue;
+    const kind = relation.kind === "reads" && ["sourcetable", "dataitemtable"].includes(relation.property) ? "source" : relation.kind;
+    edge(memberOf(relation.sourceProcedure ?? relation.member) ?? id, relation.to, kind);
+  }
   for (const link of levels.object.edges) {
     if (link.source === id) {
       for (const evidence of link.evidence ?? []) {

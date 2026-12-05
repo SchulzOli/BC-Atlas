@@ -77,6 +77,8 @@ bca view ./app --level objects --status health            # the findings with th
 bca view ./app --level objects --status coupling -f md    # what is stable, balanced, or unstable
 bca view ./app --level modules --form list --sort instability -f md   # the namespaces by the same numbers: coupling, instability, cohesion, propagation
 bca view ./app --inside codeunit:50100 --form diagram -o posting.png
+bca view ./app --inside codeunit:50100 --form list -f md   # its procedures: what each reads, writes, calls, and raises
+bca view ./app --inside codeunit:50100 --only writes       # inside, only what writes: every filter applies there too
 bca view ./app --inside "Contoso Core"                    # how an app or a namespace works: its interfaces, components, data objects
 bca view ./app --level objects --inside "Contoso Core"    # its objects, and everything they do with each other
 bca view ./app --focus "table:Sales Header" --depth 2

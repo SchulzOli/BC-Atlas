@@ -37,6 +37,17 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
   one a `[REQUIRES]` names triggers it. `bca docs` writes it as
   `views/process.md`.
+- **The inside of an object says what each procedure does.** Every
+  statement of the object is read for it, so a procedure shows what it
+  reads, writes, calls, and raises, also where the map of the objects keeps
+  only a few statements as evidence. As a list the view has the columns
+  Reads, Writes, Calls, and Raises (`bca view --inside <object> --form
+  list`). Every filter applies inside as well: scope, state, elements
+  (`--only procedure`), and relationships (`--only writes`).
+- **One card for every element.** The card of a selected app, namespace,
+  object, procedure, or user guide has the same parts: what it is with its
+  ArchiMate element, its facts and numbers, its actions, its findings, and
+  its relations.
 - **Numbers for apps and namespaces.** Incoming and outgoing coupling
   (used by, uses), instability, cohesion, and propagation, the same for
   each, so two compare: as columns of the list on the levels of the apps

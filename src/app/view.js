@@ -5,6 +5,7 @@
 // or PNG. `bca view` and the MCP tool bc_atlas_view call it.
 import { textWidth } from "../diagram/text.js";
 import { UsageError } from "../cli/errors.js";
+import { AL_TYPE_ELEMENTS, RELATION_RELATIONSHIPS } from "../archimate.js";
 // They register themselves, as they do in the page, and in this order.
 import "./ui/graph-layout.js";
 import "./ui/graph-draw.js";
@@ -96,7 +97,9 @@ export function viewState(atlas, options = {}) {
     }
     if (several(options.in).length) state.in = several(options.in).join("|");
     if (several(options.only).length) {
-      const known = new Set([...atlas.nodes.flatMap(({ element, type, kind }) => [element, type, kind]), ...atlas.relations.flatMap(({ kind, relationship }) => [kind, relationship])].filter(Boolean).map(simple));
+      // Inside an object there are members and relations the map of the objects does not have.
+      const inner = state.inside ? [...Object.keys(AL_TYPE_ELEMENTS), ...Object.values(AL_TYPE_ELEMENTS).map(([element]) => element), ...Object.keys(RELATION_RELATIONSHIPS)] : [];
+      const known = new Set([...atlas.nodes.flatMap(({ element, type, kind }) => [element, type, kind]), ...atlas.relations.flatMap(({ kind, relationship }) => [kind, relationship]), ...inner].filter(Boolean).map(simple));
       const unknown = several(options.only).filter((name) => !known.has(simple(name.replace(/^!/u, ""))));
       if (unknown.length) throw new UsageError(`--only ${unknown.join(", ")}: no element or relationship of this project has that name; it has: ${[...new Set([...atlas.nodes.map(({ type, kind }) => type ?? kind), ...atlas.relations.map(({ kind }) => kind)])].sort().join(", ")}, and their ArchiMate names`);
       state.only = several(options.only).join("|");

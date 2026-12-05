@@ -202,7 +202,7 @@ function evidenceFor(edge) {
     operation: edge.operation,
     member: edge.sourceProcedure ?? edge.member ?? edge.sourceProcedures?.[0],
     // The event a subscriber listens to.
-    event: edge.kind === "subscribes" ? edge.member : undefined,
+    event: edge.kind === "subscribes" ? edge.event ?? edge.member : undefined,
     property: edge.property,
     bindingKind: edge.bindingKind,
     contract: edge.contract,

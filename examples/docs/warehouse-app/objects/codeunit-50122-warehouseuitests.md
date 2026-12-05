@@ -28,8 +28,8 @@ Layer 4: its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |
-| `procedure WarehouseRequests_CreateRequest_PersistsDescription()` | procedure | 28 | 2 |  |
-| `procedure WarehouseRequests_ProcessRequest_MarksRequestProcessed()` | procedure | 34 | 2 |  |
+| `procedure WarehouseRequests_CreateRequest_PersistsDescription()` | procedure | 28 | 2 | writes [Warehouse Request](table-50100-warehouse-request.md); reads [Warehouse Request](table-50100-warehouse-request.md) |
+| `procedure WarehouseRequests_ProcessRequest_MarksRequestProcessed()` | procedure | 34 | 2 | writes [Warehouse Request](table-50100-warehouse-request.md); reads [Warehouse Request](table-50100-warehouse-request.md) |
 | `procedure WarehouseRequests_OpenList_ShowsRequests()` | procedure | 8 | 1 |  |
 
 ## Uses
