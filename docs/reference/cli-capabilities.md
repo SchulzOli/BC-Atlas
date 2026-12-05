@@ -55,7 +55,7 @@ What `bca view` and the map show; a level, viewpoint, or status with nothing in 
 
 - **Level** (`--level`): `landscape`, `apps`, `modules`, `objects`, `procedures`
 - **Viewpoint** (`--viewpoint`): `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `organization`
-- **Status** (`--status`): `health`, `guides`, `permissions`, `coupling`, `cohesion`, `propagation`, `visibility`
+- **Status** (`--status`): `health`, `changes`, `guides`, `permissions`, `coupling`, `cohesion`, `propagation`, `visibility`
 
 ## Exit codes
 

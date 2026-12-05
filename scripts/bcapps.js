@@ -51,28 +51,35 @@ const top = (counts, most = 10) => Object.entries(counts).sort((a, b) => b[1] - 
 
 // ------------------------------------------------------------ resolution
 let started = performance.now();
-const { model } = await loadProject(root);
-const references = model.edges.filter(({ wildcard }) => !wildcard);
-const unresolved = references.filter(({ to }) => !to);
-const own = new Set(model.objects.filter(({ externalSymbol }) => !externalSymbol).map(({ type, name }) => `${type}:${name}`.toLowerCase()));
-const misses = unresolved.filter(({ unresolved: target }) => target && own.has(`${target.type}:${target.name}`.toLowerCase()));
-const byType = {};
+// In a block of its own: the model is let go before the next reading of the project.
 const byTarget = {};
-for (const { unresolved: target } of unresolved) {
-  byType[target?.type ?? "unknown"] = (byType[target?.type ?? "unknown"] ?? 0) + 1;
-  const name = target ? `${target.type} ${target.name}` : "unknown";
-  byTarget[name] = (byTarget[name] ?? 0) + 1;
+let resolution;
+{
+  const { model } = await loadProject(root);
+  const references = model.edges.filter(({ wildcard }) => !wildcard);
+  const unresolved = references.filter(({ to }) => !to);
+  const own = new Set(model.objects.filter(({ externalSymbol }) => !externalSymbol).map(({ type, name }) => `${type}:${name}`.toLowerCase()));
+  const misses = unresolved.filter(({ unresolved: target }) => target && own.has(`${target.type}:${target.name}`.toLowerCase()));
+  const byType = {};
+  for (const { unresolved: target } of unresolved) {
+    byType[target?.type ?? "unknown"] = (byType[target?.type ?? "unknown"] ?? 0) + 1;
+    const name = target ? `${target.type} ${target.name}` : "unknown";
+    byTarget[name] = (byTarget[name] ?? 0) + 1;
+  }
+  resolution = {
+    ms: Math.round(performance.now() - started),
+    objects: model.objects.filter(({ externalSymbol }) => !externalSymbol).length,
+    references: references.length,
+    resolved: references.length - unresolved.length,
+    share: (references.length - unresolved.length) / references.length,
+    unresolvedByType: Object.fromEntries(top(byType, 20)),
+    unresolvedTargets: Object.fromEntries(top(byTarget, 15)),
+    misses: misses.map(({ kind, unresolved: target, location }) => ({ kind, target, file: location?.file, line: location?.line }))
+  };
 }
-const resolution = {
-  ms: Math.round(performance.now() - started),
-  objects: model.objects.filter(({ externalSymbol }) => !externalSymbol).length,
-  references: references.length,
-  resolved: references.length - unresolved.length,
-  share: (references.length - unresolved.length) / references.length,
-  unresolvedByType: Object.fromEntries(top(byType, 20)),
-  unresolvedTargets: Object.fromEntries(top(byTarget, 15)),
-  misses: misses.map(({ kind, unresolved: target, location }) => ({ kind, target, file: location?.file, line: location?.line }))
-};
+// One reading of the project for everything the map shows.
+let shared = new Workspace(root, {}, { live: false });
+
 
 // ---------------------------------------------------------------- guides
 started = performance.now();
@@ -103,7 +110,7 @@ const guides = {
 started = performance.now();
 const archimate = { ms: 0, nodes: 0, relations: 0, elements: {}, relationships: {}, unnamed: [] };
 try {
-  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  const atlas = await shared.atlas();
   archimate.nodes = atlas.nodes.length;
   archimate.relations = atlas.relations.length;
   for (const node of atlas.nodes) {
@@ -129,7 +136,7 @@ try {
   await writeExport(root, { output: file });
   start.opensOn = /"start":"area=(\w+)"/u.exec(readFileSync(file, "utf8"))?.[1] ?? "map";
   const S = globalThis.BCA_SCENE;
-  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  const atlas = await shared.atlas();
   const found = S.index(atlas);
   const tiles = S.dashboard(atlas, found);
   start.tiles = tiles.map(({ tile }) => tile);
@@ -159,7 +166,7 @@ started = performance.now();
 const metrics = { ms: 0, modules: 0, incomplete: [], compared: [] };
 try {
   const S = globalThis.BCA_SCENE;
-  const atlas = await new Workspace(root, {}, { live: false }).atlas();
+  const atlas = await shared.atlas();
   const found = S.index(atlas);
   const numbers = found.metrics();
   const modules = [...numbers.module].map(([at, values]) => ({ name: atlas.nodes[at].label, ...values })).sort((a, b) => b.objects - a.objects || a.name.localeCompare(b.name));
@@ -170,6 +177,49 @@ try {
   metrics.incomplete.push(error.message);
 }
 metrics.ms = Math.round(performance.now() - started);
+
+// ---------------------------------------------------------------- changes
+// What a pull request does: a page that a user guide shows changes in the working copy.
+// Against HEAD the page is changed and its guides are affected. The file is put back.
+started = performance.now();
+const changes = { ms: 0, page: "", guides: [], expected: [], counts: {}, skipped: "" };
+try {
+  // Picked in a function of its own, so the atlas it read is let go before the comparison.
+  const pick = async () => {
+    const atlas = await shared.atlas();
+    const documents = atlas.relations.findIndex(({ kind }) => kind === "documents");
+    const shown = atlas.edges.filter(([, to, relation]) => relation === documents && atlas.nodes[to].file && atlas.nodes[to].line);
+    if (!shown.length) return undefined;
+    const { id, type, label, file, line } = atlas.nodes[shown[0][1]];
+    return { id, type, label, file, line, guides: shown.filter(([, to]) => atlas.nodes[to].id === id).map(([from]) => atlas.nodes[from].label).sort((a, b) => a.localeCompare(b)) };
+  };
+  const page = await pick();
+  shared = undefined;
+  if (!page) changes.skipped = "no user guide shows a page";
+  else {
+    changes.page = `${page.type} ${page.label}`;
+    changes.expected = page.guides;
+    const file = path.resolve(root, page.file);
+    const before = readFileSync(file, "utf8");
+    try {
+      const text = before.split("\n");
+      text[page.line - 1] = `${text[page.line - 1].replace(/\r$/u, "")} // changed by scripts/bcapps.js`;
+      writeFileSync(file, text.join("\n"));
+      const after = await new Workspace(root, { against: "HEAD" }, { live: false }).atlas();
+      changes.counts = after.changes.counts;
+      changes.changed = after.nodes.find((node) => node.id === page.id)?.change;
+      changes.guides = after.changes.guides;
+    } finally {
+      writeFileSync(file, before);
+    }
+  }
+} catch (error) {
+  // Without Git (an archive of the source) there is nothing to compare with.
+  if (/in no Git repository/u.test(error.message)) changes.skipped = "the source is not in a Git repository";
+  else changes.failed = error.message;
+}
+changes.ms = Math.round(performance.now() - started);
+const affectedGuides = changes.expected.filter((guide) => changes.guides.includes(guide)).length;
 
 // ------------------------------------------------------------- the floors
 const minResolved = Number(values["min-resolved"]);
@@ -183,6 +233,8 @@ const failures = [
   ...(start.opensOn !== "start" ? [`the exported file opens on ${start.opensOn}, not on Start`] : []),
   ...(start.nowhere.length || !start.numbers ? [`${start.nowhere.length} number(s) of Start lead nowhere: ${start.nowhere.slice(0, 5).join("; ")}`] : []),
   ...(metrics.incomplete.length || metrics.compared.length < 2 ? [`${metrics.incomplete.length} namespace(s) without every number: ${metrics.incomplete.slice(0, 5).join("; ")}`] : []),
+  ...(changes.failed ? [`the comparison with Git failed: ${changes.failed}`] : []),
+  ...(!changes.skipped && !changes.failed && (changes.changed !== "changed" || affectedGuides < changes.expected.length) ? [`a change of ${changes.page} is ${changes.changed ?? "not seen"} and affects ${affectedGuides} of its ${changes.expected.length} guide(s)`] : []),
   ...(typeof generated === "string" ? [`the guides could not be generated: ${generated}`] : [])
 ];
 
@@ -201,6 +253,7 @@ const lines = [
   `| Kinds of relation that are an ArchiMate relationship | ${Object.keys(archimate.relationships).length} of ${archimate.relations} | all |`,
   `| Numbers of Start that lead to nodes or findings | ${start.numbers - start.nowhere.length} of ${start.numbers} | all |`,
   `| Namespaces with every number to compare by | ${metrics.modules - metrics.incomplete.length} of ${metrics.modules} | all |`,
+  `| Guides affected by a change of the page they show (${changes.skipped || changes.page}) | ${changes.skipped ? "not compared" : `${affectedGuides} of ${changes.expected.length}`} | all |`,
   `| Guides generated | ${typeof generated === "string" ? "failed" : `${generated} files`} | |`,
   "",
   "The two namespaces with the most objects, by the same numbers:",
@@ -216,5 +269,5 @@ const lines = [
   failures.length ? `**Failed:** ${failures.join("; ")}.` : "Every floor holds."
 ];
 console.log(lines.join("\n"));
-if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, metrics, failures }, null, 2)}\n`);
+if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, metrics, changes, failures }, null, 2)}\n`);
 if (failures.length) process.exit(1);

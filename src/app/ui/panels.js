@@ -14,11 +14,11 @@
   const FACTS = [
     ["objectId", "ID"], ["namespace", "Namespace"], ["app", "App"], ["origin", "Origin"],
     ["publisher", "Publisher"], ["version", "Version"], ["access", "Access"], ["obsolete", "Obsolete"], ["severity", "Severity"],
-    ["objects", "Objects"], ["procedures", "Procedures"], ["lines", "Lines"], ["complexity", "Complexity"], ["uses", "Uses"], ["usedBy", "Used by"],
+    ["objects", "Objects"], ["procedures", "Procedures"], ["lines", "Lines"], ["complexity", "Complexity"], ["commits", "Commits"], ["change", "Against Git"], ["uses", "Uses"], ["usedBy", "Used by"],
     ["guides", "User guides"], ["document", "Document ID"], ["features", "Features"], ["journeys", "Journeys"], ["roles", "Roles"], ["permissions", "Permission sets"], ["actions", "Actions"],
     ["header", "Declaration"]
   ];
-  const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["objects", "Objects"], ["findings", "Findings"]];
+  const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["commits", "Commits"], ["objects", "Objects"], ["findings", "Findings"]];
 
   /** The legend: what shows, its classes of node and kinds of relation to switch on and off. */
   function legend(scene, { hidden, off, fold }) {
@@ -235,7 +235,13 @@
         <div class="nums">${tile.totals.map((total) => number({ ...total, title: total.count === 1 ? total.title.replace(/s$/u, "") : total.title })).join("")}</div>
         <div class="nums small">${tile.types.map((type) => number(type)).join("")}</div>`,
       sources: (tile) => `<dl class="facts">${tile.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl><div class="actions"><button class="btn" ${to(tile.go)}>Open Setup</button></div>`,
-      changes: () => `<p class="big">Nothing to compare with</p><p>A comparison needs a source in Git with an earlier state.</p>`
+      changes: (tile) => (tile.classes ? `
+        <p>The working copy against <b>${esc(tile.against)}</b> (${esc(tile.commit)}).</p>
+        <div class="nums">${tile.classes.map((entry) => number(entry, entry.id)).join("")}</div>
+        ${tile.guides.length ? `<h3>${plural(tile.guides.length, "user guide")} to look at again</h3><div class="ways"><div>${tile.guides.slice(0, 8).map((guide) => `<button class="way" ${to(guide.go)}><b>${esc(guide.title)}</b></button>`).join("")}</div></div>${tile.guides.length > 8 ? `<p>And ${fmt(tile.guides.length - 8)} more.</p>` : ""}` : `<p>No user guide shows a page that changed.</p>`}
+        ${tile.hot.length ? `<h3>Changes most often</h3><div class="nums small">${tile.hot.map((entry) => number(entry)).join("")}</div>` : ""}
+        <div class="actions"><button class="btn" ${to(tile.go)}>Open the changes</button></div>`
+        : `<p class="big">Nothing to compare with</p><p>Name a branch, tag, or commit: <code>--against main</code>, or <code>sources.git.against</code> in .bca.json.</p>`)
     };
     const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
     return `

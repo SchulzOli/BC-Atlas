@@ -115,7 +115,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | --- | --- | --- |
 | `--level` | id | How close: `landscape` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `apps`, `modules`, `objects`, or `procedures` (one object from the inside; needs `--inside`). |
 | `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `process` (Business Process Cooperation: the user guides, which leads to which, and the pages that serve them; only in a project with user guides), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
-| `--status` | id | What the colors say: `health` (the worst finding; the same as `--check`), `guides` (what a user guide documents and reaches), `permissions` (what a permission set permits), `coupling` (stable, balanced, unstable), `cohesion` (how much the objects of a namespace or app have to do with each other), `propagation` (how far a change reaches), or `visibility` (public, internal, local). Without it each node has the color of what it is. Markdown and CSV get a column for it. |
+| `--status` | id | What the colors say: `health` (the worst finding; the same as `--check`), `changes` (new, changed, removed, and affected against `--against`), `guides` (what a user guide documents and reaches), `permissions` (what a permission set permits), `coupling` (stable, balanced, unstable), `cohesion` (how much the objects of a namespace or app have to do with each other), `propagation` (how far a change reaches), or `visibility` (public, internal, local). Without it each node has the color of what it is. Markdown and CSV get a column for it. |
 | `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--level objects` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
 | `--depth` | n | How many steps from the `--focus` node. Default: `1`. |
@@ -145,6 +145,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `-o`, `--output` | path | Write to this file instead of stdout. A PNG needs it. |
 | `--project-root` | path | Analyze this app or multi-app workspace; the positional path becomes the focus. |
 | `--config` | path | Configuration file. Default: `<app-root>/.bca.json` when present. |
+| `--against` | ref | Compare the working copy with this branch, tag, or commit of Git. Default: `sources.git.against` of `.bca.json`. See [Compare with Git](./configuration.md#compare-with-git). |
 | `--paths` | glob | Only analyze AL files below these project-relative folders or globs. |
 
 - Without a switch, a story, or an object, `text` lists the levels,
@@ -197,6 +198,7 @@ bca check ./app
 bca check ./app --fail-on warning
 bca check ./app --format markdown -o health.md
 bca check ./app --format sarif -o bca.sarif
+bca check ./app --against main               # only what the branch adds
 ```
 
 | Option | Value | Description |
@@ -209,6 +211,7 @@ bca check ./app --format sarif -o bca.sarif
 | `--namespace`, `--type`, `--include`, `--exclude`, `--paths` | glob | Filters, as for [`export`](#export). |
 | `--project-root` | path | Analyze this app or workspace root; the positional path becomes the focus. |
 | `--config` | path | Configuration file. Default: `<app-root>/.bca.json`. |
+| `--against` | ref | Report only the findings that were not there at this branch, tag, or commit of Git: what the working copy adds. Default: `sources.git.against` of `.bca.json`. See [Compare with Git](./configuration.md#compare-with-git). |
 | `--strict` | flag | Fail when analysis produces warning or error diagnostics: the same as `--fail-on warning`. |
 
 ## Document

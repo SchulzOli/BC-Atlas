@@ -72,6 +72,34 @@ Every source has `use`: the tasks it feeds, of `view`, `check`, `docs`, and
 `"use": ["docs"]` are written as guides but are not part of the view and
 not checked by `check.documentation`.
 
+### Compare with Git
+
+With `sources.git.against`, or `--against <ref>` on `bca view`, `bca check`,
+and `bca export`, BC Atlas compares the working copy with a branch, a tag,
+or a commit:
+
+- **The map** has the status `changes`: every object and user guide is new,
+  changed (a changed line is one of its own), removed, or affected. An
+  object is affected when it uses one that changed; a user guide when a
+  page it shows changed or is affected. The same words are states of a
+  filter (`--state changed,affected`), and what was removed is on the map
+  only where the changes are asked for.
+- **Start** has the tile `changes`: the four numbers, the user guides to
+  look at again, and the objects that change most often.
+- **`bca check`** reports only the findings that were not there before, and
+  fails only on those.
+- **Commits** is a number of every object when `sources.git` is set: how
+  often its file changed in the last 1,000 commits. Size the map by it
+  (`--size commits`) to see where the project moves.
+
+The earlier state is put together in a temporary folder (the files of
+today, and from Git the ones that changed), analyzed with the settings of
+today, and the folder is removed afterwards. Nothing is stored, the
+repository is not touched, and neither authors nor commit messages are
+read. A sparse or shallow checkout works as long as it has the commit to
+compare with. In a pipeline the branch to compare with has to
+be fetched (`git fetch origin main`, then `--against origin/main`).
+
 Symbol packages are read from `.alpackages` and from every
 `al.packageCachePath` of `.vscode/settings.json` and the `.code-workspace`
 file.
@@ -237,7 +265,7 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
 | `important` | The terms and metrics that count in this project: the glossary of Setup marks those that are `true` (a metric such as `instability`, an element such as `DataObject`, a relationship, a level, a viewpoint, a status) |
 | `map` | What the map opens with: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint`, `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy`, and `maxNodes`, above which groups stand for single nodes |
 | `filters` | Named filters of the map. `scope` by selector (`app:Contoso Core`, `namespace:Contoso.Core`, `table:Customer`, a name with `*`), `elements` and `relationships` by ArchiMate name or by what AL calls them (`DataObject` or `table`, `Triggering` or `calls`), each with `include` and `exclude`; `state` (the worst finding of a node: `error`, `warning`, `info`, `none`; the reach of the user guides: `documented`, `reached`, `unreached`; the permission: `permitted`, `unpermitted`; or a rule of the check by its name); `focus` (`node`, `depth`, `direction`: `both`, `in`, `out`, and `path` to another node); `mode` (`hide`, the default, or `dim`). The Filter panel of the view writes them (**Save in .bca.json**) and lists them, Start shows them as ways into the map, and `bca view --filter <name>` and `#filter=<name>` in an exported file show the same nodes |
-| `dashboard` | The tiles of Start in their order: `tile` (`health`: the state of the check; `todo`: the rules with findings, the most severe first; `guides`: documentation from tests; `map`: the ways into the map; `permissions`; `metrics`: the numbers of the project; `sources`: what is read; `changes`), `size` (`normal`, `wide`), and for the map tile a `filter` of `filters` it counts and opens through. Without it Start shows `health`, `todo`, `guides`, `permissions`, `map`, `metrics`, and `sources`. Every tile names its source, and every number is a way to the nodes or findings behind it |
+| `dashboard` | The tiles of Start in their order: `tile` (`health`: the state of the check; `todo`: the rules with findings, the most severe first; `guides`: documentation from tests; `map`: the ways into the map; `permissions`; `metrics`: the numbers of the project; `sources`: what is read; `changes`: what is new, changed, removed, and affected against Git), `size` (`normal`, `wide`), and for the map tile a `filter` of `filters` it counts and opens through. Without it Start shows `health`, `todo`, `guides`, `permissions`, `map`, `metrics`, and `sources`, and `changes` after `health` when there is a comparison. Every tile names its source, and every number is a way to the nodes or findings behind it |
 
 All four sections are read and checked. The view applies `filters`,
 `dashboard`, and `important` today; `map` follows as the

@@ -223,6 +223,7 @@ function sceneText(atlas, found, scene, flags, state) {
         node.external ? "other app" : undefined,
         node.level && scene.view.status?.id === "visibility" ? `${node.level}${node.canBe ? `, can be ${node.canBe}` : ""}` : undefined,
         node.status,
+        node.change,
         findings.length ? `${plural(findings.length, "finding")}, worst ${found.worst(at)}` : undefined
       ].filter(Boolean);
       lines.push(`  ${S.kindOf(node)} ${node.label}${facts.length ? ` (${facts.join("; ")})` : ""}`);

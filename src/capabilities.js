@@ -9,7 +9,7 @@ export const FAIL_LEVELS = Object.freeze(["error", "warning", "info", "never"]);
 export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objects", "procedures"]);
 export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "organization"]);
 export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
-export const VIEW_STATUSES = Object.freeze(["health", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
+export const VIEW_STATUSES = Object.freeze(["health", "changes", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
 export const VIEW_FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
 export const VIEW_FORMATS = Object.freeze(["text", "md", "csv", "svg", "png", "link"]);
 /** The four tasks, and the command of each. */
@@ -39,6 +39,7 @@ const projectOptions = {
     value: "path"
   }),
   config: string("Configuration file (default: <app-root>/.bca.json).", { group: GENERAL, value: "path" }),
+  against: string("Compare the working copy with this branch, tag, or commit of Git: the map marks what is new, changed, removed, and affected (--status changes), and the check reports only findings that were not there before. Default: sources.git.against in .bca.json.", { group: GENERAL, value: "ref" }),
   strict: flag("Fail when analysis produces warning or error diagnostics.", { group: GENERAL })
 };
 
@@ -152,7 +153,7 @@ export function createCapabilities(version) {
         options: {
           level: string("How close: the landscape (how it works, in columns from the application interfaces to the data objects), the apps, the modules (namespaces), the objects, or the procedures of one object (with --inside). Without a level, a viewpoint, a status, or a story, the command lists what the project has.", { group: SELECTION, enum: VIEW_LEVELS, default: "landscape" }),
           viewpoint: string("Which elements and relationships, by the name of the ArchiMate viewpoint: layered (all of them), information (Information Structure: data objects and what uses them), cooperation (Application Cooperation: calls and events), structure (Application Structure: interfaces and what implements them), usage (Application Usage: pages, reports, and the user guides), process (Business Process Cooperation: the user guides, the order they follow, and the pages that serve them), organization (permission sets as business roles). It applies on every level.", { group: SELECTION, enum: VIEW_VIEWPOINTS, default: "layered" }),
-          status: string("What the colors say, on every level and in every viewpoint: health (the worst finding of a node, with a ring), guides (what a user guide documents and reaches), permissions (what a permission set permits), coupling (stable or unstable, sized by relations), cohesion (how much the objects of a namespace or app have to do with each other), propagation (how far a change reaches), visibility (public, internal, local). Without it, what each node is.", { group: SELECTION, enum: VIEW_STATUSES }),
+          status: string("What the colors say, on every level and in every viewpoint: health (the worst finding of a node, with a ring), changes (what is new, changed, removed, and affected against --against), guides (what a user guide documents and reaches), permissions (what a permission set permits), coupling (stable or unstable, sized by relations), cohesion (how much the objects of a namespace or app have to do with each other), propagation (how far a change reaches), visibility (public, internal, local). Without it, what each node is.", { group: SELECTION, enum: VIEW_STATUSES }),
           inside: string("Go into a node: an object opens to its procedures, triggers, and events and what each does with other objects; an app or a namespace to its objects. A name, an ID, or a selector such as codeunit:50100.", { group: SELECTION, value: "node" }),
           focus: string("Only this node and what is near it (see --depth). A name, an ID, or a selector such as table:Customer.", { group: SELECTION, value: "node" }),
           depth: string("How many steps from the --focus node.", { group: SELECTION, value: "n", default: "1" }),
@@ -172,7 +173,7 @@ export function createCapabilities(version) {
           stories: flag("Every story of the system as one document (text or md).", { group: "Stories" }),
           form: string("The form: a graph in a plane, boxes in layers in the direction of the relations, a graph in space, or a list (a table of the same nodes, grouped like the map; text formats only). Without it, the form the level reads best in: a diagram for the landscape and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
           sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest.", { group: RENDERING, enum: ["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"], default: "name" }),
-          size: string("Size the nodes by this.", { group: RENDERING, enum: ["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"] }),
+          size: string("Size the nodes by this.", { group: RENDERING, enum: ["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"] }),
           group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, aspect), or what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest).", { group: RENDERING, enum: VIEW_GROUPS }),
           select: string("The selected node of a picture: it and its relations stand out.", { group: RENDERING, value: "node" }),
           theme: string("Colors of a picture.", { group: RENDERING, enum: ["light", "dark"], default: "light" }),
@@ -182,6 +183,7 @@ export function createCapabilities(version) {
           rows: string("csv: one row per node or per relation.", { group: OUTPUT, enum: ["nodes", "relations"], default: "nodes" }),
           output: string("Write to this file instead of stdout (a PNG always needs it).", { group: OUTPUT, short: "o", value: "path" }),
           projectRoot: projectOptions.projectRoot,
+          against: projectOptions.against,
           config: projectOptions.config,
           paths: string("Only analyze AL files below these project-relative folders or globs.", { group: FILTERS, repeatable: true, value: "glob" })
         },

@@ -19,6 +19,7 @@
   const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
+    changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
     guides: [["documented", "documented by a guide", "#7C3AED"], ["reached", "reached by a guide", "#009E73"], ["partly", "partly reached", "#B7791F"], ["unreached", "no guide reaches it", NEUTRAL]],
     permissions: [["permitted", "in a permission set", "#009E73"], ["partly", "partly permitted", "#B7791F"], ["unpermitted", "in no permission set", "#D55E00"], ["free", "needs no permission", NEUTRAL]],
     cohesion: [["high", "holds together: 1.5 relations inside per object, or more", "#009E73"], ["medium", "holds: about one relation inside per object", "#0072B2"], ["low", "loose: fewer relations inside than objects", "#D55E00"], ["single", "one object, or none", NEUTRAL]],
@@ -30,7 +31,7 @@
   const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
   // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
   const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
-  const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]);
+  const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]);
   // What holds nodes together on the map: where they are, what they are, or what their relations say.
   const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
   // The numbers of an app or a namespace, the same for each, so two of them compare.
@@ -84,12 +85,12 @@
   const DIRECTIONS = Object.freeze(["both", "in", "out"]);
   // What `state` filters by: the worst finding of a node, how a guide reaches it, or whether a permission set permits it.
   // A rule of the check is a state too, by its name: the nodes it has a finding on.
-  const STATES = Object.freeze(["error", "warning", "info", "none", "documented", "reached", "unreached", "permitted", "unpermitted"]);
+  const STATES = Object.freeze(["error", "warning", "info", "none", "documented", "reached", "unreached", "permitted", "unpermitted", "new", "changed", "removed", "affected"]);
   const SEVERITIES = Object.freeze(STATES.slice(0, 4));
-  const STATE_GROUPS = { documented: "guides", reached: "guides", unreached: "guides", permitted: "permissions", unpermitted: "permissions" };
+  const STATE_GROUPS = { documented: "guides", reached: "guides", unreached: "guides", permitted: "permissions", unpermitted: "permissions", new: "changes", changed: "changes", removed: "changes", affected: "changes" };
   /** The states a filter names, by what they ask: { severity, guides, permissions, rules }; what is no state is left out. */
   function statesOf(atlas, value) {
-    const asked = { severity: [], guides: [], permissions: [], rules: [], all: [] };
+    const asked = { severity: [], guides: [], permissions: [], changes: [], rules: [], all: [] };
     for (const item of list(value)) {
       const rule = !STATES.includes(item) && atlas.nodes.some((node) => node.kind === "rule" && node.label === item);
       if (!rule && !STATES.includes(item)) continue;
@@ -187,7 +188,9 @@
     const scoped = scope.include.length || scope.exclude.length;
     const typed = elements.include.length || elements.exclude.length;
     const related = relations.include.length || relations.exclude.length;
-    if (!scoped && !typed && !states.length && !related) return undefined;
+    // What is gone since the state compared with is on the map only where the changes are asked for.
+    const ghosts = Boolean(atlas.changes?.counts.removed) && state.status !== "changes" && !asked.changes.includes("removed");
+    if (!scoped && !typed && !states.length && !related && !ghosts) return undefined;
 
     // A selector names an app (app:), a namespace with what is below it (namespace:), an object (type:name), or any of them by name.
     const matcher = (selector) => {
@@ -219,6 +222,7 @@
       if (!states.length) return true;
       if (asked.severity.length && !asked.severity.includes(found.worst(at) ?? "none")) return false;
       if (asked.rules.length && !found.findingsOf.get(at)?.some(({ rule }) => asked.rules.includes(rule))) return false;
+      if (asked.changes.length && !asked.changes.includes(atlas.nodes[at].change)) return false;
       for (const status of ["guides", "permissions"]) {
         if (asked[status].length && (atlas.nodes[at].external || !asked[status].includes(objectStatus(atlas, found, at, status)))) return false;
       }
@@ -256,11 +260,12 @@
         else nodes[at] = isElement(node) && inState(at) && (!scoped || near[at] || (included.length > 0 && inScope(node))) ? 1 : 0;
       });
     }
+    if (ghosts) atlas.nodes.forEach((node, at) => { if (node.removed) nodes[at] = 0; });
     const kind = (relation) => {
       const own = [plain(relation.kind), plain(relation.relationship)];
       return (!relations.include.length || relations.include.some((name) => own.includes(name))) && !relations.exclude.some((name) => own.includes(name));
     };
-    return { nodes, kind: related ? kind : () => true, element: isElement, typed: Boolean(typed), related: Boolean(related) };
+    return { nodes, kind: related ? kind : () => true, element: isElement, typed: Boolean(typed), related: Boolean(related), filters: Boolean(scoped || typed || states.length || related) };
   }
   const kindOf = (node) => (node.kind === "object" || node.kind === "member" ? node.type : node.kind);
   const fmtCount = (value) => Number(value).toLocaleString("en-US");
@@ -285,7 +290,7 @@
     });
     const holderOf = {
       app: atlas.nodes.map((node) => (node.kind === "object" ? holderNodes.app.get(node.app) ?? -1 : -1)),
-      module: atlas.nodes.map((node) => (node.kind === "object" && !node.external ? holderNodes.module.get(`${node.app ?? ""}\n${node.namespace}`) ?? holderNodes.module.get(`\n${node.namespace}`) ?? -1 : -1))
+      module: atlas.nodes.map((node) => (node.kind === "object" && !node.external && !node.removed ? holderNodes.module.get(`${node.app ?? ""}\n${node.namespace}`) ?? holderNodes.module.get(`\n${node.namespace}`) ?? -1 : -1))
     };
     let facts;
     /** What the statuses need of each node: who documents and reaches it, and who permits it. Computed once. */
@@ -606,6 +611,7 @@
   /** The class of one object for a status that is read from the atlas: its key in STATUS_CLASSES. */
   function objectStatus(atlas, found, at, status) {
     const node = atlas.nodes[at];
+    if (status === "changes") return node.change ?? "same";
     const facts = found.status();
     if (status === "guides") return node.kind === "guide" || facts.documented[at] ? "documented" : facts.reached[at] ? "reached" : "unreached";
     if (node.kind !== "object" || node.external || !PERMITTED_TYPES.has(node.type)) return "free";
@@ -618,6 +624,8 @@
       const key = objectStatus(atlas, found, at, status);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
+    // What holds something that changed has changed; else it is affected where one of its objects is.
+    if (status === "changes") return counts.get("new") || counts.get("changed") || counts.get("removed") ? "changed" : counts.get("affected") ? "affected" : "same";
     const [good, bad] = status === "guides" ? [(counts.get("documented") ?? 0) + (counts.get("reached") ?? 0), counts.get("unreached") ?? 0] : [counts.get("permitted") ?? 0, counts.get("unpermitted") ?? 0];
     if (!good && !bad) return status === "guides" ? "unreached" : "free";
     return !bad ? (status === "guides" ? "reached" : "permitted") : good ? "partly" : status === "guides" ? "unreached" : "unpermitted";
@@ -651,7 +659,7 @@
     guides: { title: "Documentation from tests", source: "From the AL UI tests and their documentation tags (bca docs)" },
     map: { title: "The map", source: "From the AL source and app.json" },
     permissions: { title: "Permissions", source: "From the permission sets of the AL source" },
-    changes: { title: "Changes", source: "From Git, when a comparison is set" },
+    changes: { title: "Changes", source: "From Git: the working copy against `--against` or `sources.git.against` in .bca.json" },
     sources: { title: "Read from", source: "From `sources` in .bca.json" },
     metrics: { title: "Numbers", source: "Counted in the AL source" }
   });
@@ -663,7 +671,7 @@
    */
   function dashboard(atlas, found) {
     const MAP = { area: "map", level: "objects", viewpoint: "layered" };
-    const own = atlas.nodes.flatMap((node, at) => (node.kind === "object" && !node.external ? [at] : []));
+    const own = atlas.nodes.flatMap((node, at) => (node.kind === "object" && !node.external && !node.removed ? [at] : []));
     const has = (id, list) => list.some((item) => item.id === id);
     const size = (view) => {
       const shows = scene(atlas, found, { ...DEFAULTS, ...view });
@@ -748,9 +756,27 @@
       },
       sources: () => ({ sources: atlas.sources, go: { area: "setup" } }),
       // A comparison comes from Git: until one is set there is nothing to count.
-      changes: () => ({ changes: atlas.changes })
+      changes() {
+        const changes = atlas.changes;
+        if (!changes) return {};
+        const WORDS = { new: "new", changed: "changed", removed: "removed", affected: "affected" };
+        // The objects; the user guides are told on their own.
+        const counts = {};
+        for (const node of atlas.nodes) if (node.kind === "object" && node.change) counts[node.change] = (counts[node.change] ?? 0) + 1;
+        return {
+          against: changes.against,
+          commit: changes.commit,
+          classes: Object.keys(WORDS).map((key) => ({ id: key, title: WORDS[key], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "changes", state: key } : undefined })),
+          guides: changes.guides.map((title) => ({ id: title, title, go: { ...MAP, status: "changes", viewpoint: has("process", atlas.viewpoints) ? "process" : "layered", q: title } })),
+          hot: own.filter((at) => atlas.nodes[at].commits > 1).sort((a, b) => atlas.nodes[b].commits - atlas.nodes[a].commits || atlas.nodes[a].label.localeCompare(atlas.nodes[b].label)).slice(0, 5)
+            .map((at) => ({ id: atlas.nodes[at].id, title: atlas.nodes[at].label, count: atlas.nodes[at].commits, go: { ...MAP, sel: atlas.nodes[at].id } })),
+          go: { ...MAP, status: "changes" }
+        };
+      }
     };
-    return (atlas.dashboard?.length ? atlas.dashboard : DASHBOARD).filter(({ tile }) => facts[tile]).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
+    // A comparison is told first when there is one, unless .bca.json places the tiles.
+    const tiles = atlas.dashboard?.length ? atlas.dashboard : atlas.changes ? [DASHBOARD[0], { tile: "changes" }, ...DASHBOARD.slice(1)] : DASHBOARD;
+    return tiles.filter(({ tile }) => facts[tile]).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
   }
 
   /**
@@ -800,7 +826,8 @@
     const resolved = viewOf(atlas, state, levelOf(atlas, found, state));
     // The filter: what it lets through of the atlas. Dimmed, everything stays and what is out steps back.
     const mask = masks(atlas, found, state, within?.relations);
-    const hides = mask && !state.dim;
+    // What is gone is never dimmed: it is out.
+    const hides = mask && (!state.dim || !mask.filters);
     const ok = (at) => !hides || Boolean(mask.nodes[at]);
     const shows = mask ? { ...resolved, relations: resolved.relations.filter((kind) => mask.kind(atlas.relations.find((relation) => relation.kind === kind) ?? { kind })) } : resolved;
     const { position } = found;

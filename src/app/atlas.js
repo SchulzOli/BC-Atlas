@@ -84,6 +84,7 @@ const METRICS = [
   { id: "instability", title: "Instability", summary: "Uses divided by used by and uses together. Near 0 a node is stable (much depends on it, it depends on little); near 1 it is unstable. The status Coupling colors by it." },
   { id: "cohesion", title: "Cohesion", summary: "Of an app or a namespace: the relations between its objects, plus one, divided by its objects. Below 1 its objects have little to do with each other; the status Cohesion colors by it." },
   { id: "propagation", title: "Propagation", summary: "The share of all objects that depend on a node, directly or through others: how far a change to it reaches. Of an app or a namespace it is the average of its objects. The status Propagation colors by it." },
+  { id: "commits", title: "Commits", summary: "How often the file of an object changed in the last 1,000 commits of Git: where it changes often, look first. Read when Git is a source of the project." },
   { id: "lines", title: "Lines of code", summary: "The lines of the object in the AL source." },
   { id: "complexity", title: "Complexity", summary: "The branches in the code of an object: every if, case, and loop adds one." },
   { id: "objects", title: "Objects", summary: "How many objects an app, a namespace, or an area holds." },
@@ -92,6 +93,7 @@ const METRICS = [
 
 export const STATUSES = [
   { id: "health", title: "Health", summary: "Each node in the color of its worst finding." },
+  { id: "changes", title: "Changes", summary: "What is new, changed, removed, and affected against another state in Git." },
   { id: "guides", title: "Guide reach", summary: "What a user guide documents, what it reaches from there, and what no guide reaches." },
   { id: "permissions", title: "Permissions", summary: "What a permission set permits, and what none does." },
   { id: "coupling", title: "Coupling", summary: "How much depends on a node and how much it depends on: stable, balanced, or unstable." },
@@ -421,6 +423,8 @@ export async function createAtlas(workspace) {
   addGuides(graph, guides);
   const report = await health(workspace, graph, findings);
   const overview = await workspace.overview();
+  // Git: what is new, changed, removed, and affected against another state, and how often each object changes.
+  const changes = markChanges(graph, await workspace.changes(), (await workspace.model()).options.projectRoot);
 
   // What the switches offer: a level, a viewpoint, or a status with nothing in it is left out.
   const kinds = new Set(graph.nodes.map(({ kind }) => kind));
@@ -434,6 +438,7 @@ export async function createAtlas(workspace) {
     .map((viewpoint) => ({ ...viewpoint, relations: viewpoint.relations === "*" ? objectRelations : viewpoint.relations.filter((kind) => present.has(kind)) })), graph);
   const has = {
     health: true,
+    changes: Boolean(changes),
     cohesion: true,
     propagation: true,
     guides: kinds.has("guide"),
@@ -472,6 +477,7 @@ export async function createAtlas(workspace) {
     },
     // The terms and metrics .bca.json marks as the ones that count here.
     important: Object.entries(context.config?.settings?.important ?? {}).filter(([, yes]) => yes).map(([name]) => name),
+    ...(changes ? { changes } : {}),
     // The tiles of Start, when .bca.json names them: their order and size.
     dashboard: context.config?.settings?.dashboard,
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),
@@ -485,6 +491,58 @@ export async function createAtlas(workspace) {
     findings,
     stories: [...stories({ graph, findings, report, title: overview.title }), ...journeyStories(graph, guides)]
   };
+}
+
+/**
+ * Marks what changed against another Git state on the graph: `change` of a node is new, changed,
+ * removed, or affected (it uses something that changed; a guide, when a page it shows did), and
+ * `commits` is how often its file changed. What was removed comes back as a node of its own.
+ * @returns { against, commit, counts: { new, changed, removed, affected }, guides: [label] } or undefined
+ */
+function markChanges(graph, changes, projectRoot) {
+  if (!changes) return undefined;
+  const fileOf = (node) => (node.file ? path.resolve(projectRoot, node.file) : undefined);
+  const perFile = new Map();
+  for (const node of graph.nodes) if (node.kind === "object" && !node.external && node.file) perFile.set(node.file, (perFile.get(node.file) ?? 0) + 1);
+  const touched = new Set();
+  for (const node of graph.nodes) {
+    if (node.external || (node.kind !== "object" && node.kind !== "guide")) continue;
+    const file = fileOf(node);
+    if (file && changes.counts.get(file)) node.commits = changes.counts.get(file);
+    if (!changes.base) continue;
+    const entry = file && changes.files.get(file);
+    if (!changes.base.nodes.has(node.id)) node.change = "new";
+    else if (entry) {
+      // A file of several objects: the object changed when a changed line is one of its own.
+      const [first, last] = [node.line ?? 1, (node.line ?? 1) + (node.lines ?? Infinity) - 1];
+      if (entry.status === "new" || perFile.get(node.file) === 1 || !node.lines || entry.ranges.some(([from, to]) => from <= last && to >= first)) node.change = "changed";
+    }
+    if (node.change) touched.add(node.id);
+  }
+  if (!changes.base) return undefined;
+  // What is gone is on the map once more, to say so.
+  const removed = [];
+  for (const [id, node] of changes.base.nodes) {
+    if (graph.has(id) || node.kind !== "object") continue;
+    graph.node(compact({ ...node, color: NEUTRAL, change: "removed", removed: true }));
+    removed.push(id);
+  }
+  // Affected: what uses something that changed, directly; and the guides that show such a page.
+  const affected = new Set();
+  const documents = graph.relations.findIndex(({ kind }) => kind === "documents");
+  for (const [from, to, relation] of graph.edges) {
+    if (relation !== documents && touched.has(graph.nodes[to].id) && graph.nodes[from].kind === "object" && !graph.nodes[from].external) affected.add(from);
+  }
+  for (const id of removed) for (const user of changes.base.users.get(id) ?? []) if (graph.has(user)) affected.add(graph.at(user));
+  for (const at of affected) if (!graph.nodes[at].change) graph.nodes[at].change = "affected";
+  const guides = new Set();
+  for (const [from, to, relation] of graph.edges) {
+    if (relation === documents && graph.nodes[to].change && graph.nodes[from].kind === "guide") guides.add(from);
+  }
+  for (const at of guides) if (!graph.nodes[at].change) graph.nodes[at].change = "affected";
+  const counts = { new: 0, changed: 0, removed: 0, affected: 0 };
+  for (const node of graph.nodes) if (node.change) counts[node.change]++;
+  return { against: changes.against, commit: changes.commit.slice(0, 8), counts, guides: [...guides].map((at) => graph.nodes[at].label).sort((a, b) => a.localeCompare(b)) };
 }
 
 /**

@@ -126,7 +126,7 @@ test("a named view, a story step, and --open name the same combinations", async 
     ...STATUSES.map(({ id }) => id)
   ]);
   for (const { id, view } of VIEWS) {
-    const offered = !["guides", "process"].includes(id);
+    const offered = !["guides", "process", "changes"].includes(id);
     if (!offered) {
       assert.throws(() => startOf(atlas, id), /is no part of the map, story, or user guide of this project/u, "a status or a viewpoint the project has nothing for");
       continue;

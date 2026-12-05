@@ -8,13 +8,15 @@ import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
 import { changedLines, setSetting } from "../config-edit.js";
+import { changeCounts } from "../git.js";
+import { earlier } from "../against.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 
 // Options that select what is analyzed; every page shares them.
-const SHARED = ["projectRoot", "config", "namespace", "type", "include", "exclude", "paths", "alSettings", "alEditorSettings"];
+const SHARED = ["against", "projectRoot", "config", "namespace", "type", "include", "exclude", "paths", "alSettings", "alEditorSettings"];
 
 const MAX_EVIDENCE = 3;
 // In an editor the parse cache is written after this many milliseconds without a new analysis: writing it took
@@ -70,7 +72,7 @@ export class Workspace {
   health() {
     return this.remember("health", async () => {
       const parseCache = await this.parseCache();
-      const result = await runHealthCheck(this.input, this.values, { parseCache, guideCorpus: (options) => this.guideCorpus(options) });
+      const result = await runHealthCheck(this.input, this.values, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
       this.scheduleSave(parseCache);
       return result;
     });
@@ -192,6 +194,42 @@ export class Workspace {
       this.reset();
     }
     return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, lines, written: Boolean(write && lines.length) };
+  }
+
+  /**
+   * What changed against another Git state: the files, and the project as it was there. The state is
+   * `--against`, else `sources.git.against` of .bca.json; without one there is nothing to compare.
+   * The earlier state is read into a temporary folder, analyzed, and the folder removed: nothing is kept.
+   * @returns { against, commit, files, counts, base: { nodes: Map(id => node), users: Map(id => [id]), findings: Set(key) } } or undefined
+   */
+  changes() {
+    return this.remember("changes", async () => {
+      const { options, context } = await this.model();
+      const source = options.sources?.git;
+      const against = this.values.against ?? (feeds(source, "view") ? source?.against : undefined);
+      // Without a state to compare with, Git still says how often each file changes, when it is a source.
+      if (!against) return source && feeds(source, "view") ? { counts: await changeCounts(options.projectRoot) } : undefined;
+      // The settings of today for both states: what differs is the source, not the rules.
+      const { against: _against, projectRoot, ...values } = this.values;
+      const config = context.config.path;
+      const state = await earlier(this.input, options.projectRoot, against, async (input, root) => {
+        // Only what the comparison asks: the objects, who uses whom, and the user guides. No atlas of its own.
+        const was = new Workspace(input, { ...values, ...(projectRoot ? { projectRoot: root } : {}), ...(config ? { config } : {}), against: "" }, { live: false });
+        // A file that did not change is parsed once for both states.
+        was.parsing = this.parseCache();
+        const [levels, guides] = await Promise.all([was.levels(), was.guides().catch(() => undefined)]);
+        const apps = new Map(levels.app.nodes.map(({ id, label }) => [id, label]));
+        const base = { nodes: new Map(), users: new Map() };
+        for (const node of levels.object.nodes) {
+          if (node.origin !== "workspace") continue;
+          base.nodes.set(node.id, { id: node.id, kind: "object", label: node.label, type: node.type, objectId: node.objectId, namespace: node.namespace, app: apps.get(node.app), file: node.file, line: node.line });
+        }
+        for (const guide of guides?.guides ?? []) base.nodes.set(`guide::${guide.id}`, { kind: "guide" });
+        for (const edge of levels.object.edges) (base.users.get(edge.target) ?? base.users.set(edge.target, []).get(edge.target)).push(edge.source);
+        return base;
+      });
+      return { ...state, base: state.base ?? { nodes: new Map(), users: new Map() }, counts: await changeCounts(options.projectRoot) };
+    });
   }
 
   async healthReport() {

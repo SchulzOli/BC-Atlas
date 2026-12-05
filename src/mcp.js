@@ -36,7 +36,8 @@ const projectFields = {
   include: z.array(z.string()).optional(),
   exclude: z.array(z.string()).optional(),
   paths: z.array(z.string()).optional().describe("Only analyze AL files below these project-relative folders or globs"),
-  config: z.string().optional()
+  config: z.string().optional(),
+  against: z.string().min(1).optional().describe("Compare the working copy with this branch, tag, or commit of Git: the view marks what is new, changed, removed, and affected (status changes); the check reports only new findings")
 };
 
 function text(value) {
@@ -119,7 +120,7 @@ function createMcpServer(version = pkg.version) {
       detail: z.enum(["summary", "full"]).optional().describe("With objects: summary (default), each object in a line, the relations counted by kind; full, members and relations with their evidence"),
       form: z.enum(VIEW_FORMS).optional().describe("Form: 2d, diagram, 3d for a picture; list for a table of the same nodes, grouped like the map (format md)"),
       sort: z.enum(["name", "kind", "element", "status", "in", "out", "findings"]).optional().describe("The column a list is sorted by"),
-      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]).optional(),
+      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]).optional(),
       group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations)"),
       select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
       theme: z.enum(["light", "dark"]).optional(),

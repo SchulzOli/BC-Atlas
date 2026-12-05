@@ -10,6 +10,16 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Added
 
+- **Compare with Git.** `--against <ref>` on `bca view`, `bca check`, and
+  `bca export` (or `sources.git.against` in `.bca.json`) compares the
+  working copy with a branch, a tag, or a commit. The map has the status
+  `changes`: every object and user guide is new, changed, removed, or
+  affected (it uses what changed; a guide, when a page it shows did), and
+  the same words are states of a filter. Start has the tile `changes` with
+  the user guides to look at again, and `bca check --against main` reports
+  only the findings the working copy adds. With `sources.git` every object
+  has the number `commits` (how often its file changed), to size the map
+  by. Nothing is stored, and no author or commit message is read.
 - **`bca init`** writes the first `.bca.json` of a project, or rewrites an
   older one in the sections of today (`--dry-run` shows it first).
 
