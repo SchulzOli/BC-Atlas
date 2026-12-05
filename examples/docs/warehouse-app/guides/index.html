@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="BC Atlas">
+<title>BC Atlas Warehouse Example</title>
+<style>/*
+ * BC Atlas design tokens, shared by the app and the HTML
+ * documentation export. Without a data-theme attribute the page follows the
+ * operating system; data-theme="light" or "dark" overrides it. In VS Code
+ * (data-host="vscode") the tokens come from the editor's color theme.
+ */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #eef1f7;
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-solid: #ffffff;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2f6fe0;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(47, 111, 224, 0.12);
+  --hover: rgba(15, 23, 42, 0.06);
+  --input: #ffffff;
+  --label: #0f172a;
+  --label-shadow: 0 0 3px #fff, 0 0 6px #fff;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  --ok: #15803d;
+  --warn: #b45309;
+  --error: #dc2626;
+  --info: #0369a1;
+  --paper: #ffffff;
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --link: var(--accent);
+  --focus: var(--accent);
+  --selected: var(--accent-soft);
+  --selected-text: var(--accent);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1020;
+    --surface: #11182a;
+    --surface-2: #172036;
+    --panel: rgba(17, 24, 42, 0.92);
+    --panel-solid: #11182a;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.32);
+    --text: #e5e9f2;
+    --muted: #94a3b8;
+    --accent: #5b8def;
+    --accent-soft: rgba(91, 141, 239, 0.16);
+    --hover: rgba(148, 163, 184, 0.12);
+    --input: rgba(15, 23, 42, 0.9);
+    --label: #f1f5f9;
+    --label-shadow: 0 0 3px #000, 0 0 6px #000;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --error: #f87171;
+    --info: #38bdf8;
+    --paper: #f8fafc;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b1020;
+  --surface: #11182a;
+  --surface-2: #172036;
+  --panel: rgba(17, 24, 42, 0.92);
+  --panel-solid: #11182a;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.32);
+  --text: #e5e9f2;
+  --muted: #94a3b8;
+  --accent: #5b8def;
+  --accent-soft: rgba(91, 141, 239, 0.16);
+  --hover: rgba(148, 163, 184, 0.12);
+  --input: rgba(15, 23, 42, 0.9);
+  --label: #f1f5f9;
+  --label-shadow: 0 0 3px #000, 0 0 6px #000;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --error: #f87171;
+  --info: #38bdf8;
+  --paper: #f8fafc;
+  color-scheme: dark;
+}
+
+/*
+ * VS Code: the page inherits the editor's color theme. VS Code sets the
+ * --vscode-* variables on every webview and updates them when the theme
+ * changes, so any theme (light, dark, high contrast, or a custom one) gives
+ * the panel its own colors, font, and accents. The fallbacks keep the page
+ * readable if a theme leaves a color out.
+ */
+:root[data-host="vscode"][data-theme] {
+  --bg: var(--vscode-editor-background, #1e1e1e);
+  --surface: var(--vscode-sideBar-background, var(--vscode-editor-background, #252526));
+  --surface-2: var(--vscode-editorWidget-background, var(--vscode-sideBar-background, #2d2d30));
+  --panel: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252526));
+  --panel-solid: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252526));
+  --border: var(--vscode-panel-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.35)));
+  --border-strong: var(--vscode-contrastBorder, var(--vscode-input-border, var(--vscode-focusBorder, rgba(128, 128, 128, 0.6))));
+  --text: var(--vscode-foreground, #cccccc);
+  --muted: var(--vscode-descriptionForeground, rgba(204, 204, 204, 0.7));
+  --accent: var(--vscode-button-background, var(--vscode-focusBorder, #0e639c));
+  --accent-text: var(--vscode-button-foreground, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--vscode-button-background, #0e639c) 18%, transparent);
+  --hover: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
+  --input: var(--vscode-input-background, var(--vscode-editor-background, #3c3c3c));
+  --label: var(--vscode-editor-foreground, var(--vscode-foreground, #cccccc));
+  --label-shadow: 0 0 3px var(--vscode-editor-background, #000), 0 0 6px var(--vscode-editor-background, #000);
+  --shadow: 0 6px 20px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green, #89d185));
+  --warn: var(--vscode-editorWarning-foreground, var(--vscode-charts-yellow, #cca700));
+  --error: var(--vscode-editorError-foreground, var(--vscode-errorForeground, #f48771));
+  --info: var(--vscode-editorInfo-foreground, var(--vscode-charts-blue, #3794ff));
+  --font: var(--vscode-font-family, system-ui, sans-serif);
+  --font-size: var(--vscode-font-size, 13px);
+  --mono: var(--vscode-editor-font-family, ui-monospace, monospace);
+  --link: var(--vscode-textLink-foreground, var(--accent));
+  --focus: var(--vscode-focusBorder, var(--accent));
+  --selected: var(--vscode-list-activeSelectionBackground, var(--accent-soft));
+  --selected-text: var(--vscode-list-activeSelectionForeground, var(--text));
+}
+
+/*
+ * High contrast themes draw emphasis with their contrast colors; their
+ * button color is plain black or white, so the accent follows the focus
+ * border instead.
+ */
+:root[data-host="vscode"] body.vscode-high-contrast,
+:root[data-host="vscode"] body.vscode-high-contrast-light {
+  --accent: var(--vscode-focusBorder, var(--vscode-contrastActiveBorder, #f38518));
+  --accent-text: var(--vscode-editor-background, #000000);
+  --accent-soft: transparent;
+  --selected: transparent;
+  --selected-text: var(--vscode-foreground, #ffffff);
+}
+
+:root{--fg:var(--text);--line:var(--border);--soft:var(--surface-2);--ui:var(--accent)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--fg);font:15px/1.55 var(--font)}
+header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;flex:1 1 auto}
+header input{flex:0 1 280px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--fg)}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr)}
+nav{border-right:1px solid var(--line);padding:16px;position:sticky;top:0;height:100vh;overflow:auto;font-size:14px}
+nav h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
+nav ul{list-style:none;margin:0;padding:0}nav li{margin:2px 0}
+nav a{color:var(--fg);text-decoration:none}nav a:hover{color:var(--accent)}
+main{padding:24px;max-width:960px}
+a{color:var(--accent)}
+section,article{margin-bottom:40px}
+article{border-top:1px solid var(--line);padding-top:24px}
+h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:20px 0 6px}
+.muted{color:var(--muted)}.short{font-size:16px}
+.ui{color:var(--ui)}
+kbd{font:inherit;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.note{background:var(--soft);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0}
+.info{display:block;color:var(--muted);font-size:14px}
+.result{display:block;margin-top:4px}
+ol.steps>li{margin:6px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.chips span{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:0 4px 4px 0;font-size:12px}
+details{margin-top:12px;font-size:13px;color:var(--muted)}
+.link-map svg,.diagram svg{max-width:100%;height:auto;border-radius:8px}
+.diagram{overflow-x:auto;margin:8px 0 4px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+@media print{nav,header input{display:none}.layout{display:block}article{break-before:page}main{max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>BC Atlas Warehouse Example</h1><input id="filter" type="search" placeholder="Filter scenarios" aria-label="Filter scenarios"></header>
+<div class="layout">
+<nav aria-label="Contents">
+<h2>Use cases</h2><ul><li><a href="#use-case-warehouse-requests">Warehouse requests</a></li></ul>
+<h2>End-to-end journeys</h2><ul><li><a href="#journey-inbound-warehouse-request">Inbound warehouse request</a></li></ul>
+<h2>Scenarios</h2><ul><li data-search="warehouse-request-create create a new warehouse request warehouse-requests"><a href="#warehouse-request-create">Create a new Warehouse Request</a></li><li data-search="warehouse-request-process process an existing warehouse request from the request list warehouse-requests"><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></li></ul>
+</nav>
+<main>
+<p class="muted">Generated by BC Atlas from AL UI tests. Do not edit; regenerate instead.</p>
+<section id="overview">
+<h2>Use cases</h2>
+<h3 id="use-case-warehouse-requests">Warehouse requests</h3><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 176" width="716" height="176" role="img" aria-label="Warehouse requests" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+<title>Warehouse requests</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arrow-Process_use-case-warehouse-requests" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5b6470"/></marker></defs>
+<rect x="24" y="24" width="668" height="128" fill="#ffffff" stroke="#9aa4b0" stroke-width="1.2"/>
+<rect x="24" y="24" width="30" height="128" fill="#f3f6f9" stroke="#9aa4b0" stroke-width="1.2"/>
+<g transform="rotate(-90 39 88)"><text x="39" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="39" y="80.5">Warehouse</tspan><tspan x="39" y="95.5">requests</tspan></text></g>
+<rect x="54" y="24" width="638" height="128" fill="none" stroke="#9aa4b0" stroke-width="1"/>
+<rect x="54" y="24" width="30" height="128" fill="#f3f6f9" stroke="#9aa4b0" stroke-width="1"/>
+<g transform="rotate(-90 69 88)"><text x="69" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="69" y="80.5">WAREHOUSE</tspan><tspan x="69" y="95.5">PROCESS</tspan></text></g>
+<polyline points="144,88 200,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_use-case-warehouse-requests)"/>
+<polyline points="360,88 416,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_use-case-warehouse-requests)"/>
+<polyline points="576,88 632,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_use-case-warehouse-requests)"/>
+<g class="bpmn-start"><circle cx="126" cy="88" r="18" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/></g>
+<a href="#warehouse-request-create"><g class="bpmn-subprocess"><title>Create a new Warehouse Request.</title><rect x="200" y="46" width="160" height="84" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><rect x="273" y="114" width="14" height="14" rx="2" fill="#fff" stroke="#0b62d6" stroke-width="1.2"/><path d="M280 117V125M276 121H284" stroke="#0b62d6" stroke-width="1.4"/><text x="280" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="280" y="72.5">Create a new</tspan><tspan x="280" y="87.5">Warehouse Request</tspan></text></g></a>
+<a href="#warehouse-request-process"><g class="bpmn-subprocess"><title>Process an existing warehouse request from the request list.</title><rect x="416" y="46" width="160" height="84" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><rect x="489" y="114" width="14" height="14" rx="2" fill="#fff" stroke="#0b62d6" stroke-width="1.2"/><path d="M496 117V125M492 121H500" stroke="#0b62d6" stroke-width="1.4"/><text x="496" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="496" y="65.0">Process an existing</tspan><tspan x="496" y="80.0">warehouse request</tspan><tspan x="496" y="95.0">from the request list</tspan></text></g></a>
+<g class="bpmn-end"><circle cx="650" cy="88" r="18" fill="#fdecea" stroke="#c62828" stroke-width="3.5"/></g>
+</svg>
+</div><ol><li><a href="#warehouse-request-create">Create a new Warehouse Request</a></li><li><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></li></ol>
+<h2>End-to-end journeys</h2>
+<h3 id="journey-inbound-warehouse-request">Inbound warehouse request</h3><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 176" width="716" height="176" role="img" aria-label="Inbound warehouse request" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+<title>Inbound warehouse request</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arrow-Process_journey-inbound-warehouse-request" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5b6470"/></marker></defs>
+<rect x="24" y="24" width="668" height="128" fill="#ffffff" stroke="#9aa4b0" stroke-width="1.2"/>
+<rect x="24" y="24" width="30" height="128" fill="#f3f6f9" stroke="#9aa4b0" stroke-width="1.2"/>
+<g transform="rotate(-90 39 88)"><text x="39" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="39" y="80.5">Inbound</tspan><tspan x="39" y="95.5">warehouse…</tspan></text></g>
+<rect x="54" y="24" width="638" height="128" fill="none" stroke="#9aa4b0" stroke-width="1"/>
+<rect x="54" y="24" width="30" height="128" fill="#f3f6f9" stroke="#9aa4b0" stroke-width="1"/>
+<g transform="rotate(-90 69 88)"><text x="69" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="69" y="80.5">WAREHOUSE</tspan><tspan x="69" y="95.5">PROCESS</tspan></text></g>
+<polyline points="144,88 200,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_journey-inbound-warehouse-request)"/>
+<polyline points="360,88 416,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_journey-inbound-warehouse-request)"/>
+<polyline points="576,88 632,88" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_journey-inbound-warehouse-request)"/>
+<g class="bpmn-start"><circle cx="126" cy="88" r="18" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/></g>
+<a href="#warehouse-request-create"><g class="bpmn-subprocess"><title>Create a new Warehouse Request.</title><rect x="200" y="46" width="160" height="84" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><rect x="273" y="114" width="14" height="14" rx="2" fill="#fff" stroke="#0b62d6" stroke-width="1.2"/><path d="M280 117V125M276 121H284" stroke="#0b62d6" stroke-width="1.4"/><text x="280" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="280" y="72.5">Create a new</tspan><tspan x="280" y="87.5">Warehouse Request</tspan></text></g></a>
+<a href="#warehouse-request-process"><g class="bpmn-subprocess"><title>Process an existing warehouse request from the request list.</title><rect x="416" y="46" width="160" height="84" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><rect x="489" y="114" width="14" height="14" rx="2" fill="#fff" stroke="#0b62d6" stroke-width="1.2"/><path d="M496 117V125M492 121H500" stroke="#0b62d6" stroke-width="1.4"/><text x="496" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="496" y="65.0">Process an existing</tspan><tspan x="496" y="80.0">warehouse request</tspan><tspan x="496" y="95.0">from the request list</tspan></text></g></a>
+<g class="bpmn-end"><circle cx="650" cy="88" r="18" fill="#fdecea" stroke="#c62828" stroke-width="3.5"/></g>
+</svg>
+</div><ol><li><a href="#warehouse-request-create">Create a new Warehouse Request</a> <span class="muted">Purchasing Agent, WAREHOUSE PROCESS</span></li><li><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a> <span class="muted">Warehouse Worker, WAREHOUSE PROCESS</span></li></ol>
+<h2>How the scenarios link</h2><div class="link-map"><svg xmlns="http://www.w3.org/2000/svg" class="bca-diagram" viewBox="0 0 547 161" width="547" height="161" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<rect class="background" width="547" height="161" fill="#ffffff"/>
+
+
+<g class="groups"><g class="group" data-group="use-case-warehouse-requests"><rect x="24" y="24" width="499" height="113" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/><text x="38" y="45" font-size="12" font-weight="700" fill="#334155">Warehouse requests</text></g></g>
+<g class="edges"><g class="edge" data-from="use-case-warehouse-requests.warehouse-request-create" data-to="use-case-warehouse-requests.warehouse-request-process" data-kind="flow"><path d="M271 89.5L283 89.5" fill="none" stroke="#0b62d6" stroke-width="2"/><polygon points="291,89.5 282,93 282,86" fill="#0b62d6" stroke="#0b62d6" stroke-width="1"/></g></g>
+<g class="nodes"><g class="node" data-node="use-case-warehouse-requests.warehouse-request-create"><rect x="38" y="64.5" width="233" height="50" rx="6" fill="#eef4fd" stroke="#0b62d6" stroke-width="2"/><text x="50" y="86.2" font-size="13" font-weight="700" fill="#1f2937">Create a new Warehouse Request</text><text x="50" y="101.2" font-size="11" fill="#4b5563">WAREHOUSE PROCESS · 4 steps</text></g><g class="node" data-node="use-case-warehouse-requests.warehouse-request-process"><rect x="291" y="56" width="218" height="67" rx="6" fill="#eef4fd" stroke="#0b62d6" stroke-width="2"/><text x="303" y="77.7" font-size="13" font-weight="700" fill="#1f2937">Process an existing warehouse</text><text x="303" y="94.6" font-size="13" font-weight="700" fill="#1f2937">request from the request list</text><text x="303" y="109.6" font-size="11" fill="#4b5563">WAREHOUSE PROCESS · 4 steps</text></g></g>
+
+</svg>
+</div>
+<h2>Scenarios by feature</h2><table><tbody><tr><th>Warehouse requests</th><td><a href="#warehouse-request-create">Create a new Warehouse Request</a>, <a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></td></tr></tbody></table>
+<h2>Scenarios by role</h2><table><tbody><tr><th>Purchasing Agent</th><td><a href="#warehouse-request-create">Create a new Warehouse Request</a></td></tr><tr><th>Warehouse Worker</th><td><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></td></tr></tbody></table>
+<h2>Scenarios by page</h2><table><tbody><tr><th>Warehouse Requests</th><td><a href="#warehouse-request-create">Create a new Warehouse Request</a>, <a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></td></tr></tbody></table>
+<h2>Scenarios by permission set</h2><table><tbody><tr><th>WAREHOUSE PROCESS</th><td><a href="#warehouse-request-create">Create a new Warehouse Request</a>, <a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></td></tr></tbody></table>
+<h2>Support runbook</h2><h3><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></h3><h4>What to monitor</h4><ul><li>Requests that stay unprocessed for more than a day in the Warehouse Requests list.</li></ul><h4>How to recover</h4><ul><li>Open the request again and choose Process; processing a request twice changes nothing.</li></ul><h4>Troubleshooting</h4><ul><li>Process is not available: the user lacks the WAREHOUSE PROCESS permission set.</li></ul>
+<h2>Coverage</h2>
+<p>1 of 1 pages are covered by at least one scenario.</p>
+<h3>UI tests without documentation</h3><p>1 UI test(s) have no [SCENARIO] and are not documented.</p><ul><li><code>WarehouseUITests.al#WarehouseRequests_OpenList_ShowsRequests</code></li></ul>
+</section>
+<article id="warehouse-request-create" data-search="warehouse-request-create create a new warehouse request create a new warehouse request. warehouse-requests purchasing agent warehouse process">
+<h2>Create a new Warehouse Request</h2>
+<p class="chips"><span>Warehouse requests</span><span>Purchasing Agent</span></p><p class="short">Use this guide to create a new Warehouse Request.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 176" width="1008" height="176" role="img" aria-label="Create a new Warehouse Request" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+<title>Create a new Warehouse Request</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arrow-Process_warehouse-request-create" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5b6470"/></marker></defs>
+<polyline points="60,68 116,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-create)"/>
+<polyline points="256,68 312,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-create)"/>
+<polyline points="452,68 508,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-create)"/>
+<polyline points="648,68 704,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-create)"/>
+<polyline points="844,68 900,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-create)"/>
+<g class="bpmn-start"><circle cx="42" cy="68" r="18" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/></g>
+<g class="bpmn-task"><title>Choose the 🔍 icon, enter Warehouse Requests, and then choose the related link. Choose New to create a record.</title><rect x="116" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(123 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="186" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="186" y="63.5">Create Warehouse</tspan><tspan x="186" y="78.5">Request</tspan></text></g>
+<g class="bpmn-task"><title>In the Entry No. field, enter a value, for example 10000.</title><rect x="312" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(319 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="382" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="382" y="71.0">Enter Entry No.</tspan></text></g>
+<g class="bpmn-task"><title>In the Description field, enter a value, for example Receive summer stock.</title><rect x="508" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(515 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="578" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="578" y="71.0">Enter Description</tspan></text></g>
+<g class="bpmn-task"><title>Close the Warehouse Requests page. Business Central saves your changes.</title><rect x="704" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(711 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="774" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="774" y="63.5">Close Warehouse</tspan><tspan x="774" y="78.5">Requests</tspan></text></g>
+<g class="bpmn-end"><circle cx="918" cy="68" r="18" fill="#fdecea" stroke="#c62828" stroke-width="3.5"/><text x="918" font-size="11" font-weight="400" fill="#5b6470" text-anchor="middle" dominant-baseline="middle"><tspan x="918" y="96.0">The warehouse request</tspan><tspan x="918" y="109.8">is saved with the</tspan><tspan x="918" y="123.5">entered description.</tspan></text></g>
+</svg>
+</div>
+<h3>Before you start</h3><ul><li>Required permission: <b class="ui">WAREHOUSE PROCESS</b></li><li>Required state: No warehouse request exists for entry number 10000.</li></ul>
+<h3>Steps</h3>
+<p class="note">The values below are examples from the automated UI test. Use values appropriate for your environment.</p>
+<ol class="steps"><li>Choose the 🔍 icon, enter <b class="ui">Warehouse Requests</b>, and then choose the related link. Choose <b class="ui">New</b> to create a record.</li><li>In the <b class="ui">Entry No.</b> field, enter a value, for example <kbd>10000</kbd>.<span class="info">Specifies the number that identifies the warehouse request.</span></li><li>In the <b class="ui">Description</b> field, enter a value, for example <kbd>Receive summer stock</kbd>.<span class="info">Specifies what the warehouse needs to do.</span></li><li>Close the <b class="ui">Warehouse Requests</b> page. Business Central saves your changes.</li></ol>
+<h3>What should happen</h3><ul><li>The warehouse request is saved with the entered description.</li></ul>
+<h3>In the system</h3><ul><li><a href="../objects/page-50110-warehouse-requests.md">page 50110 Warehouse Requests</a></li></ul>
+<h3>Next steps</h3><ul><li><a href="#warehouse-request-process">Process an existing warehouse request from the request list</a></li></ul>
+<details><summary>Source and verification</summary>
+File: <code>WarehouseUITests.al</code> · Function: <code>WarehouseRequests_CreateRequest_PersistsDescription</code> · Source SHA-256: <code>94bbae274066562efab4658cb5eeda179b56ea45202544dc06348e6cedce35ed</code>
+</details>
+</article>
+<article id="warehouse-request-process" data-search="warehouse-request-process process an existing warehouse request from the request list process an existing warehouse request from the request list. warehouse-requests warehouse worker warehouse process">
+<h2>Process an existing warehouse request from the request list</h2>
+<p class="chips"><span>Warehouse requests</span><span>Warehouse Worker</span></p><p class="short">Use this guide to process an existing warehouse request from the request list.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 176" width="1008" height="176" role="img" aria-label="Process an existing warehouse request from the request list" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+<title>Process an existing warehouse request from the request list</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arrow-Process_warehouse-request-process" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5b6470"/></marker></defs>
+<polyline points="60,68 116,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-process)"/>
+<polyline points="256,68 312,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-process)"/>
+<polyline points="452,68 508,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-process)"/>
+<polyline points="648,68 704,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-process)"/>
+<polyline points="844,68 900,68" fill="none" stroke="#5b6470" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow-Process_warehouse-request-process)"/>
+<g class="bpmn-start"><circle cx="42" cy="68" r="18" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/></g>
+<g class="bpmn-task"><title>Choose the 🔍 icon, enter Warehouse Requests, and then choose the related link.</title><rect x="116" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(123 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="186" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="186" y="63.5">Open Warehouse</tspan><tspan x="186" y="78.5">Requests</tspan></text></g>
+<g class="bpmn-task"><title>Select the record you want to work with.</title><rect x="312" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(319 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="382" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="382" y="71.0">Select the record</tspan></text></g>
+<g class="bpmn-task"><title>Choose the Process action.</title><rect x="508" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(515 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="578" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="578" y="71.0">Choose Process</tspan></text></g>
+<g class="bpmn-task"><title>Close the Warehouse Requests page. Business Central saves your changes.</title><rect x="704" y="32" width="140" height="72" rx="10" fill="#eef4fd" stroke="#0b62d6" stroke-width="1.6"/><g transform="translate(711 38)" fill="none" stroke="#0b62d6" stroke-width="1.2"><circle cx="7" cy="5" r="3.2"/><path d="M1 15c0-3.6 2.7-6 6-6s6 2.4 6 6z"/></g><text x="774" font-size="12" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="774" y="63.5">Close Warehouse</tspan><tspan x="774" y="78.5">Requests</tspan></text></g>
+<g class="bpmn-end"><circle cx="918" cy="68" r="18" fill="#fdecea" stroke="#c62828" stroke-width="3.5"/><text x="918" font-size="11" font-weight="400" fill="#5b6470" text-anchor="middle" dominant-baseline="middle"><tspan x="918" y="96.0">The warehouse request</tspan><tspan x="918" y="109.8">is marked as</tspan><tspan x="918" y="123.5">processed.</tspan></text></g>
+</svg>
+</div>
+<h3>Before you start</h3><ul><li>Required permission: <b class="ui">WAREHOUSE PROCESS</b></li><li>Master data: A warehouse request exists and is not processed.</li><li>Complete <a href="#warehouse-request-create">Create a new Warehouse Request</a> first.</li></ul>
+<h3>Steps</h3>
+<ol class="steps"><li>Choose the 🔍 icon, enter <b class="ui">Warehouse Requests</b>, and then choose the related link.</li><li>Select the record you want to work with.</li><li>Choose the <b class="ui">Process</b> action.<span class="info">Process the selected warehouse request and mark it as processed.</span></li><li>Close the <b class="ui">Warehouse Requests</b> page. Business Central saves your changes.</li></ol>
+<h3>What should happen</h3><ul><li>The warehouse request is marked as processed.</li></ul>
+<h3>Support</h3><h4>What to monitor</h4><ul><li>Requests that stay unprocessed for more than a day in the Warehouse Requests list.</li></ul><h4>How to recover</h4><ul><li>Open the request again and choose Process; processing a request twice changes nothing.</li></ul><h4>Troubleshooting</h4><ul><li>Process is not available: the user lacks the WAREHOUSE PROCESS permission set.</li></ul>
+<h3>In the system</h3><ul><li><a href="../objects/page-50110-warehouse-requests.md">page 50110 Warehouse Requests</a></li></ul>
+<details><summary>Source and verification</summary>
+File: <code>WarehouseUITests.al</code> · Function: <code>WarehouseRequests_ProcessRequest_MarksRequestProcessed</code> · Source SHA-256: <code>9bc2bb49f37dd728c24b2473ad3c871d981f85357690b328fef4bcc3e89070d3</code>
+</details>
+</article>
+</main>
+</div>
+<script>
+const input=document.getElementById("filter");
+input&&input.addEventListener("input",()=>{const q=input.value.trim().toLowerCase();
+for(const el of document.querySelectorAll("[data-search]")){el.hidden=q&&!el.dataset.search.includes(q);}});
+// Embedded through srcdoc (the BC Atlas app, VS Code), #links resolve against
+// the host page and would load it into the frame: scroll to the target instead.
+location.protocol==="about:"&&document.addEventListener("click",(event)=>{
+const a=event.target.closest&&event.target.closest('a[href^="#"]');if(!a)return;
+const target=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+if(target){event.preventDefault();target.scrollIntoView();}});
+</script>
+</body>
+</html>

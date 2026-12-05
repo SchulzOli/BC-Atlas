@@ -199,7 +199,7 @@ in the README of the repository, in the light design.
 >   or in 3D;
 > - puts findings in the Problems panel and CodeLens above objects;
 > - gates CI on them with `bca check`;
-> - writes documentation that stays in sync with the source (`bca layers`);
+> - writes documentation that stays in sync with the source (`bca docs`);
 > - exposes it all to AI agents through MCP.
 >
 > It runs locally and is MIT-licensed. Feedback and issues welcome:

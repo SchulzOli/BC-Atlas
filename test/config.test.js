@@ -92,8 +92,7 @@ test("keys of older files are renamed without an alias, and bca init rewrites th
     const refused = bca(["check", folder]);
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /\.bca\.json:3: "paths" is now sources\.al\.paths; run "bca init" to rewrite the file/u);
-    const migrated = JSON.parse(bca(["init", folder, "--format", "json"]).stdout);
-    assert.equal(migrated.action, "migrated");
+    assert.match(bca(["init", folder]).stdout, /^Rewrote .+\.bca\.json in the sections of today\./u);
     assert.deepEqual((await loadConfig(folder)).settings, next);
   });
 });

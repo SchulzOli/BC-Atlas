@@ -33,14 +33,6 @@ export function html(value) {
   }).join("");
 }
 
-export function dita(value) {
-  return tokens(value).map((token) => {
-    if (typeof token === "string") return escapeXml(token);
-    if (token.ui !== undefined) return `<uicontrol>${escapeXml(token.ui)}</uicontrol>`;
-    return `<userinput>${escapeXml(token.input ?? token.text)}</userinput>`;
-  }).join("");
-}
-
 export function plain(value) {
   return plainText(tokens(value));
 }

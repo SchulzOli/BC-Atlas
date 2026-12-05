@@ -29,6 +29,8 @@ export async function writeView(input, values = {}) {
 }
 
 export async function viewCommand(input, values) {
+  // The model has one file format, the ArchiMate exchange file; a JSON of our own is not written.
+  if ((values.format ?? EXTENSIONS[path.extname(values.output ?? "").toLowerCase()]) === "json") throw new UsageError("bca view writes text, md, csv, svg, png, or link, not json");
   const { content, output, scene, atlas, counts } = await writeView(input, values);
   if (!output) {
     process.stdout.write(content);

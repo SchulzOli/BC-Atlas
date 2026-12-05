@@ -50,22 +50,22 @@ src/
   cli.js               entry point: resolves the command and dispatches it
   capabilities.js      command catalog: feature areas, options, examples
   cli/                 argument parsing, help rendering, error types
-  commands/            check, export, report, view, layers
+  commands/            view, check, docs, export, init
   analyzer.js          parse: objects, members, relations
   resolver.js          resolve references across apps and symbol packages
   project.js           one project: read, selected, with insights; every command starts here
-  health.js            health rules used by check, the view, and bca layers
+  health.js            health rules used by check, the view, and bca docs
   graph/               what depends on what: objects, namespaces, apps
-  app/                 the atlas (one graph), the view, the layered documentation
+  app/                 the atlas (one graph), the view, the pages of the documentation
   diagram/             layout and SVG/PNG drawing
-  docs/                AL UI-test documentation pipeline
+  docs/                the user guides from AL UI tests
   mcp.js               MCP stdio server
 ```
 
 To add or change a command, edit `src/capabilities.js` first. Help text,
-argument parsing, enum validation, the `bca help --format json` contract, and the
+argument parsing, enum validation, and the
 generated reference in `docs/reference/` all derive from it. Then add the
-handler in `src/commands/`, register it in `src/cli.js`, document every option
+handler in `src/commands/`, register it in `src/cli/handlers.js`, document every option
 in `docs/cli-reference.md` (a test enforces this), and run `npm run docs`.
 
 ## Documentation website
@@ -95,7 +95,7 @@ corresponding screenshots described in [examples/README.md](./examples/README.md
 
 ## Performance
 
-`npm run benchmark` times `check`, `layers`, `export`, and the loop of the
+`npm run benchmark` times `check`, `docs`, `export`, and the loop of the
 editor (a file saved, until the view is updated) on a synthetic app, with the
 peak memory of each. CI runs it for a pull request and for its base on the
 same machine and fails when the change is clearly slower or larger. To

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking: seven commands, named like the areas and the four tasks.**
+  **Open Start**, **Open Map** (on the AL object at the cursor), **Run
+  Check**, **Write Documentation** (`bca docs`: the pages of the system and
+  the user guides), **Suggest Tags for UI Tests** (`bca docs tag`),
+  **Export…**, and **Set Up…** (chooses the project and opens `.bca.json`).
+  They replace Open, Open Lens, Show Object, Show Object in 3D, Object
+  Diagram, Refresh, Generate Documentation, Select Project, and Show Output.
+- The export of the view no longer offers a JSON file.
+
 ## 0.29.0 - 2026-11-23
 
 - **User guides in the view.** The Pages lens shows the user guides from the

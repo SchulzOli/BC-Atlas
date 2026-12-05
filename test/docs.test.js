@@ -11,11 +11,11 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderDocumentation, writeDocumentation } from "../src/docs/markdown.js";
+import { renderDocumentation } from "../src/docs/markdown.js";
 import { loadAlUiTest } from "../src/docs/al-ui-source.js";
-import { loadCorpus } from "../src/docs/model.js";
+import { loadCorpus, scenarioSummary } from "../src/docs/model.js";
 import { documentationHtml } from "../src/docs/export.js";
-import { createAutomationPlan } from "../src/docs/automation.js";
+import { documentationGlossary } from "../src/docs/tags.js";
 import { planMetadataEdit, writeMetadataEdit } from "../src/docs/al-ui-writer.js";
 
 const AL_UI_TEST = `codeunit 50100 WidgetUITest
@@ -231,7 +231,7 @@ test("accepts teardown metadata without publishing it as a user action", async (
   }
 });
 
-test("renders and writes deterministic Markdown directly from AL", async () => {
+test("renders deterministic Markdown directly from AL", async () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-docs-"));
   const sourceFile = path.join(directory, "WidgetUITest.Codeunit.al");
   const output = path.join(directory, "output");
@@ -252,9 +252,7 @@ test("renders and writes deterministic Markdown directly from AL", async () => {
     assert.doesNotMatch(markdown, new RegExp(directory.replaceAll("\\", "\\\\"), "u"));
     assert.match(markdown, /Source SHA-256: [a-f0-9]{64}/u);
 
-    const filename = await writeDocumentation(source, output);
-    assert.ok(existsSync(filename));
-    assert.equal(readFileSync(filename, "utf8"), markdown);
+    assert.equal(renderDocumentation(await loadAlUiTest(sourceFile)), markdown);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -306,28 +304,17 @@ test("omits permissions when the UI test does not specify them", async () => {
   }
 });
 
-test("docs generate writes Markdown without a browser or agent", () => {
+test("bca docs writes the guides as Markdown without a browser or agent", () => {
   const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-docs-"));
-  const source = path.join(directory, "WidgetUITest.Codeunit.al");
   const output = path.join(directory, "output");
   try {
-    writeFileSync(source, AL_UI_TEST);
-    const result = spawnSync(process.execPath, [
-      cli,
-      "docs",
-      "generate",
-      source,
-      "--output-dir",
-      output
-    ], { encoding: "utf8" });
-
+    writeFileSync(path.join(directory, "WidgetUITest.Codeunit.al"), AL_UI_TEST);
+    const result = spawnSync(process.execPath, [cli, "docs", directory, "-o", output], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^Wrote /mu);
-    assert.ok(existsSync(path.join(
-      output,
-      "widgets-list-new-widget-persists-general-fields.md"
-    )));
+    assert.match(result.stderr, /1 user guide\(s\)/u);
+    assert.ok(existsSync(path.join(output, "guides", "widgets-list-new-widget-persists-general-fields.md")));
+    assert.equal(spawnSync(process.execPath, [cli, "docs", directory, "-o", output, "--check"], { encoding: "utf8" }).status, 0);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -455,83 +442,43 @@ test("sets and unsets metadata without changing executable AL", async () => {
   }
 });
 
-test("docs CLI exposes pipe-safe JSON reads and dry-run mutations", () => {
+test("bca docs --list and bca docs tag read and change tags, and --dry-run writes nothing", async () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-docs-"));
   const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   try {
     writeFileSync(path.join(directory, "WidgetUITest.Codeunit.al"), AL_UI_TEST);
-    const listed = spawnSync(process.execPath, [cli, "docs", "list", directory, "--format", "json"], {
-      encoding: "utf8"
-    });
-    assert.equal(listed.status, 0, listed.stderr);
-    const scenarios = JSON.parse(listed.stdout);
+    const scenarios = (await loadCorpus(directory)).scenarios.map(scenarioSummary);
     assert.equal(scenarios.length, 1);
+    const listed = spawnSync(process.execPath, [cli, "docs", directory, "--list"], { encoding: "utf8" });
+    assert.equal(listed.status, 0, listed.stderr);
+    assert.ok(listed.stdout.includes(scenarios[0].id), listed.stdout);
 
-    const glossary = spawnSync(process.execPath, [cli, "docs", "glossary", "--format", "json"], {
-      encoding: "utf8"
-    });
+    const glossary = spawnSync(process.execPath, [cli, "docs", "tag", "--tags"], { encoding: "utf8" });
     assert.equal(glossary.status, 0, glossary.stderr);
-    const glossaryItems = JSON.parse(glossary.stdout);
+    assert.match(glossary.stdout, /^\[REQUIRES\]\t/mu);
+    const glossaryItems = documentationGlossary();
     assert.ok(glossaryItems.some(({ tag }) => tag === "REQUIRES"));
     assert.ok(glossaryItems.every(({ description }) => description.length > 0));
 
-    const automation = spawnSync(process.execPath, [
-      cli,
-      "docs",
-      "automation",
-      directory,
-      "--provider",
-      "azure-devops",
-      "--format",
-      "json"
-    ], { encoding: "utf8" });
-    assert.equal(automation.status, 0, automation.stderr);
-    const plan = JSON.parse(automation.stdout);
-    assert.equal(plan.provider, "azure-devops");
-    assert.match(plan.pipeline.content, /NodeTool@0/u);
-    assert.equal(plan.checks.scenarios, 1);
-
     const dryRun = spawnSync(process.execPath, [
-      cli, "docs", "set", directory,
+      cli, "docs", "tag", directory,
       "--id", scenarios[0].id,
-      "--tag", "DOC-ID",
-      "--value", "widget-create",
-      "--dry-run",
-      "--format", "json"
+      "--set", "DOC-ID=widget-create",
+      "--dry-run"
     ], { encoding: "utf8" });
     assert.equal(dryRun.status, 0, dryRun.stderr);
-    assert.equal(JSON.parse(dryRun.stdout).written, false);
+    assert.match(dryRun.stdout, /widget-create/u);
     assert.doesNotMatch(readFileSync(path.join(directory, "WidgetUITest.Codeunit.al"), "utf8"), /widget-create/u);
 
-    const invalid = spawnSync(process.execPath, [cli, "docs", "set", directory], {
-      encoding: "utf8"
-    });
-    assert.equal(invalid.status, 2);
+    for (const args of [["--set", "DOC-ID=x"], ["--id", scenarios[0].id, "--set", "DOC-ID"], ["--id", scenarios[0].id]]) {
+      assert.equal(spawnSync(process.execPath, [cli, "docs", "tag", directory, ...args], { encoding: "utf8" }).status, 2, args.join(" "));
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test("builds a CI automation plan from the real documentation corpus", async () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-docs-"));
-  try {
-    writeFileSync(path.join(directory, "WidgetUITest.Codeunit.al"), AL_UI_TEST);
-    const plan = await createAutomationPlan(await loadCorpus(directory), {
-      provider: "github",
-      inputPath: directory
-    });
-    assert.equal(plan.provider, "github");
-    assert.equal(plan.ready, false, "scenarios without explicit DOC-IDs are not CI-ready");
-    assert.ok(plan.commands[0].includes(`'${directory}'`));
-    assert.match(plan.pipeline.content, /bca docs validate '\.' --strict/u);
-    assert.ok(!plan.pipeline.content.includes(directory));
-    assert.match(plan.pipeline.content, /git diff --exit-code/u);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test("docs validate fails with exit code 1 on broken links", () => {
+test("bca docs fails with exit code 1 on broken links, and writes nothing", () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-docs-"));
   const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   try {
@@ -539,9 +486,13 @@ test("docs validate fails with exit code 1 on broken links", () => {
       path.join(directory, "WidgetUITest.Codeunit.al"),
       AL_UI_TEST.replace("// [FEATURE] [widgets]", "// [FEATURE] [widgets]\n        // [REQUIRES] missing-guide")
     );
-    const result = spawnSync(process.execPath, [cli, "docs", "validate", directory], { encoding: "utf8" });
-    assert.equal(result.status, 1, result.stdout);
-    assert.match(result.stderr, /missing-guide/u);
+    const output = path.join(directory, "output");
+    for (const args of [[], ["--check"]]) {
+      const result = spawnSync(process.execPath, [cli, "docs", directory, "-o", output, ...args], { encoding: "utf8" });
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stderr, /missing-guide/u);
+      assert.ok(!existsSync(output));
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -662,9 +613,6 @@ test("reads Microsoft's test convention: work items, feature lists, handlers, tr
     assert.match(markdown, /In the \*\*Bank Account No\.\*\* field, choose the lookup button/u);
     assert.match(markdown, /Choose the \*\*Post\*\* action\. The \*\*Posted Bank Deposit\*\* page opens\./u);
     assert.doesNotMatch(markdown, /\*\*\*\*/u, "no empty example values");
-
-    const testcase = renderDocumentation(corpus.scenarios[0], { mode: "testcase" });
-    assert.match(testcase, /\| If the \*\*General Journal Batches\*\* page opens, choose \*\*OK\*\*\. \|/u, "a dialog keeps its context in one row");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -766,9 +714,6 @@ test("Markdown keeps the author's text literal", async () => {
     assert.match(guide, /^# Post a \\<b\\>deposit\\<\/b\\> \\\*now\\\*$/mu);
     assert.match(guide, /^- Status is \\<Posted\\> \\\| \\_done\\_$/mu);
     assert.match(guide, /Choose the \*\*Post\*\* action\./u, "UI names stay bold");
-
-    const testcase = renderDocumentation(corpus.scenarios[0], { mode: "testcase" });
-    assert.match(testcase, /\| Status is \\<Posted\\> \\\| \\_done\\_ \| ☐ \| \|/u, "one escaped pipe inside a table cell");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

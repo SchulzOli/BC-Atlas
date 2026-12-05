@@ -73,32 +73,28 @@ test("check.documentation reports pages without a guide and UI tests without doc
   }
 });
 
-test("the pages of bca layers and the user guides link to each other", async () => {
-  const { syncLayers } = await import("../src/commands/layers.js");
-  const { exportDocumentation } = await import("../src/docs/export.js");
-  const { loadCorpus } = await import("../src/docs/model.js");
+test("the pages of bca docs and the user guides link to each other", async () => {
+  const { syncDocs } = await import("../src/commands/docs.js");
   const { readFileSync } = await import("node:fs");
   const directory = mkdtempSync(path.join(os.tmpdir(), "bca-guides-links-"));
   try {
     cpSync(warehouse, directory, { recursive: true });
-    const layers = path.join(directory, "docs", "layers");
-    const generated = path.join(directory, "docs", "generated");
-    const pagePath = path.join(layers, "objects", "page-50110-warehouse-requests.md");
-
-    await syncLayers(directory, { pictures: "none" });
-    assert.match(readFileSync(pagePath, "utf8"), /^- Create a new Warehouse Request: 4 steps here, by Purchasing Agent, WAREHOUSE PROCESS \(`WarehouseUITests\.al:17`\)$/mu,
-      "before the guides are written, a page names them");
-    const manifest = JSON.parse(readFileSync(path.join(layers, "layers.json"), "utf8"));
+    const pages = path.join(directory, "docs", "atlas");
+    // One run writes both: the pages of the system and, in guides/, the user guides.
+    const result = await syncDocs(directory, { pictures: "none", formats: "markdown,html" });
+    assert.deepEqual([result.guides.scenarios, result.guides.undocumented], [2, 1]);
+    const manifest = JSON.parse(readFileSync(path.join(pages, "layers.json"), "utf8"));
     assert.ok(manifest.objects.some(({ type, page }) => type === "page" && page === "objects/page-50110-warehouse-requests.md"), "layers.json says where each object is");
+    assert.ok(manifest.files.includes("guides/index.md") && manifest.files.includes("guides/index.html"), "the guides are part of the folder that is kept in sync");
 
-    await exportDocumentation(await loadCorpus(directory), { outputDirectory: generated, layersDirectory: layers, formats: "markdown,html", appRoot: directory });
-    const guide = readFileSync(path.join(generated, "warehouse-request-process.md"), "utf8");
-    assert.match(guide, /## In the system[\s\S]*- \[page 50110 Warehouse Requests\]\(\.\.\/layers\/objects\/page-50110-warehouse-requests\.md\)/u);
-    assert.match(readFileSync(path.join(generated, "index.html"), "utf8"), /href="\.\.\/layers\/objects\/page-50110-warehouse-requests\.md"/u);
-
-    await syncLayers(directory, { pictures: "none" });
-    assert.match(readFileSync(pagePath, "utf8"), /^- \[Create a new Warehouse Request\]\(\.\.\/\.\.\/generated\/warehouse-request-create\.md\): 4 steps here/mu,
-      "once they are written, a page links to them");
+    const guide = readFileSync(path.join(pages, "guides", "warehouse-request-process.md"), "utf8");
+    assert.match(guide, /## In the system[\s\S]*- \[page 50110 Warehouse Requests\]\(\.\.\/objects\/page-50110-warehouse-requests\.md\)/u);
+    assert.match(readFileSync(path.join(pages, "guides", "index.html"), "utf8"), /href="\.\.\/objects\/page-50110-warehouse-requests\.md"/u);
+    assert.match(readFileSync(path.join(pages, "objects", "page-50110-warehouse-requests.md"), "utf8"), /^- \[Create a new Warehouse Request\]\(\.\.\/guides\/warehouse-request-create\.md\): 4 steps here/mu,
+      "a page links to the guides it is in");
+    // Without Markdown guides there is nothing to link to: the page names them.
+    await syncDocs(directory, { pictures: "none", formats: "html" });
+    assert.match(readFileSync(path.join(pages, "objects", "page-50110-warehouse-requests.md"), "utf8"), /^- Create a new Warehouse Request: 4 steps here, by Purchasing Agent, WAREHOUSE PROCESS \(`WarehouseUITests\.al:17`\)$/mu);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -143,7 +139,7 @@ test("tests of different codeunits with the same name are both documented", asyn
   }
 });
 
-test("docs suggest drafts the tags of a UI test without documentation, and --write makes it a guide", async () => {
+test("docs tag drafts the tags of a UI test without documentation, and --write makes it a guide", async () => {
   const { suggestTags } = await import("../src/docs/suggest.js");
   const { loadCorpus } = await import("../src/docs/model.js");
   const { readFileSync } = await import("node:fs");

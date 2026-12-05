@@ -156,7 +156,8 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   t.after(() => extension.deactivate());
   await extension.activate(context);
 
-  // Every command of the manifest is registered.
+  // Seven commands, named like the areas and the tasks; every one is registered.
+  assert.deepEqual(manifest.contributes.commands.map(({ command }) => command), ["bcAtlas.start", "bcAtlas.map", "bcAtlas.check", "bcAtlas.docs", "bcAtlas.tag", "bcAtlas.export", "bcAtlas.setup"]);
   for (const { command } of manifest.contributes.commands) assert.ok(registered.commands.has(command), `${command} is not registered`);
 
   // The first analysis fills the status bar, Problems, CodeLens, and the side bar.
@@ -180,7 +181,7 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   assert.match(definition.args[0], /src[\\/]mcp\.js$/u);
 
   // The panel shows the one view with a strict policy and answers its requests.
-  await registered.commands.get("bcAtlas.open")("#lens=modules");
+  await registered.commands.get("bcAtlas.start")("#lens=modules");
   const panel = registered.webviews[0];
   assert.match(panel.webview.html, /Content-Security-Policy" content="default-src 'none'/u);
   assert.match(panel.webview.html, /"mode":"vscode"/u);
@@ -194,15 +195,13 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   // What the view tells about its state needs no answer.
   await panel.receive({ type: "state", lens: "modules" });
 
-  // Commands about the object at the cursor navigate the panel.
+  // The map opens on the object at the cursor.
   vscode.window.activeTextEditor = {
     document: { uri: { fsPath: path.join(project, "integration", "ItemSync.al") } },
     selection: { active: { line: 8 } }
   };
-  await registered.commands.get("bcAtlas.showObjectIn3D")();
-  assert.match(panel.posted.at(-1).hash, /^#form=3d&focus=.+&sel=/u);
-  await registered.commands.get("bcAtlas.objectDiagram")();
-  assert.match(panel.posted.at(-1).hash, /^#form=diagram&inside=.+codeunit.+50201&sel=/u);
+  await registered.commands.get("bcAtlas.map")();
+  assert.match(panel.posted.at(-1).hash, /^#lens=system&sel=.+codeunit.+50201$/u);
 
   // The graph follows the editor: the object of the file that comes to the front is selected.
   registered.editorListeners[0]();

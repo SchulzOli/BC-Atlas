@@ -1,13 +1,15 @@
-# Layered documentation, in sync with the source
+# The pages of the system, in sync with the source
 
-`bca layers` writes the documentation of a system in layers: from the whole
+`bca docs` writes the documentation of a system in layers: from the whole
 down to each procedure, one page per part, each with a picture and a sentence
 that says what it is. It is generated from the AL source alone, the same
 graph the [BC Atlas view](./vscode.md#the-bc-atlas-view) shows, and it is
 kept in sync: a run changes only the pages whose source changed.
 
 It documents the source as it is now, for a repository with one app or with
-many.
+many. The same run writes the
+[user guides from the AL UI tests](./al-ui-test-documentation.md) to
+`guides/` in the same folder; this page is about the pages of the system.
 
 It answers two questions, on two pages:
 
@@ -17,12 +19,14 @@ It answers two questions, on two pages:
 | How is it connected? | `architecture.md` |
 
 ```sh
-bca layers                      # docs/layers: the source as it is now
-bca layers --check              # in sync? fails when a run would change something
+bca docs                        # docs/atlas: the source as it is now
+bca docs --check                # in sync? fails when a run would change something
 ```
 
 The pages of the example with three apps are in
-[examples/layers](../examples/layers/README.md).
+[examples/docs/multi-app](../examples/docs/multi-app/README.md); the ones of
+the warehouse example, with its user guides, in
+[examples/docs/warehouse-app](../examples/docs/warehouse-app/README.md).
 
 ## How it is connected
 
@@ -54,7 +58,7 @@ Across the layers:
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
 | `findings.md` | Everything the checks found, the most severe first, each linked to the objects it is about |
-| `atlas.json` | The graph itself: every node, relation, lens, finding, and story |
+| `guides/` | The [user guides](./al-ui-test-documentation.md) from the AL UI tests |
 | `layers.json` | What the folder holds, the numbers of the system, and the page of every object |
 
 Every page links one layer up and one layer down: an object names its app
@@ -62,16 +66,13 @@ and namespace; an app and a namespace list their objects; a procedure links
 to the objects it touches. Pictures are SVG diagrams, drawn by BC Atlas itself.
 
 **User guides.** The page of a page lists the user guides from the AL UI
-tests that show it, with the steps that happen there and who performs them.
-Once `bca docs generate` has written the guides (to `docs.outputDir`,
-default `docs/generated`), each is a link; and
-`bca docs generate --layers <folder>` (default `docs/layers`) links every
-guide back to the pages of the system it uses, through `layers.json`. Write the layers first, then the
-guides, then the layers again, and both sides link.
+tests that show it, with the steps that happen there and who performs them,
+each as a link into `guides/`. Every guide has an **In the system** section
+with links back to the pages of the system it uses.
 
 ## What is written, and how: the documentation profile
 
-Without settings, `bca layers` writes every page, every section, in English,
+Without settings, `bca docs` writes every page, every section, in English,
 under the names of the tables above. The profile changes that: the keys
 below, under `docs` in `.bca.json`. Settings that are not valid write
 nothing; the error says what is wrong and what can be chosen.
@@ -79,7 +80,7 @@ nothing; the error says what is wrong and what can be chosen.
 ```json
 {
   "docs": {
-    "outputDir": "docs/layers",
+    "outputDir": "docs/atlas",
     "pages": { "stories": false, "lenses": ["data", "events"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
     "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Lenses"] },
@@ -103,7 +104,7 @@ nothing; the error says what is wrong and what can be chosen.
 | `language` | `de`: the fixed headings and labels in German |
 | `names` | The file name of each kind of page |
 | `templates` | A folder with your own layout per kind of page |
-| `profiles` | Named sets of these keys: `bca layers --profile management` |
+| `profiles` | Named sets of these keys: `bca docs --profile management` |
 
 ### Pages
 
@@ -138,7 +139,7 @@ without a link. The first page says that the pages are about a part, and of
 what.
 
 The scope is about objects. The relations and the health in the first
-sentence, `findings.md`, the lenses, the stories, and `atlas.json` are the
+sentence, `findings.md`, the lenses, and the stories are the
 ones of the whole system; leave them out with `pages` when they do not fit.
 
 ### Sections
@@ -267,15 +268,15 @@ A profile is a named set of the same keys, for another reader of the same
 system.
 
 ```sh
-bca layers --profile management
-bca layers --profile management --check
+bca docs --profile management
+bca docs --profile management --check
 ```
 
 - A key of the profile replaces the key of `docs` as a whole: a profile
   with `pages` does not inherit single entries of `docs.pages`. A key it
   does not set is the one of `docs`.
 - Every profile has a folder of its own: its `outputDir`, or
-  `<outputDir>-<name>` (here `docs/layers-management`) without one. Two
+  `<outputDir>-<name>` (here `docs/atlas-management`) without one. Two
   profiles with one folder are an error, because a run removes the pages it
   wrote before and no longer writes.
 - `layers.json` records the profile of its folder. A run with another
@@ -291,19 +292,19 @@ when they were written. So:
 - A run writes only the files whose content changed, and removes the ones it
   wrote before and no longer writes (an object that is gone loses its page).
   Files of yours in the folder stay.
-- `bca layers --check` writes nothing and fails (exit code 1) when a run
+- `bca docs --check` writes nothing and fails (exit code 1) when a run
   would change something. Use it in a pipeline to keep the pages from
   falling behind the source.
 
 ```json
 {
-  "docs": { "outputDir": "docs/layers", "pictures": "auto" }
+  "docs": { "outputDir": "docs/atlas", "pictures": "auto" }
 }
 ```
 
 | Setting | Default | Does |
 | --- | --- | --- |
-| `docs.outputDir` | `docs/layers` | The folder of the pages |
+| `docs.outputDir` | `docs/atlas` | The folder of the documentation |
 | `docs.pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all) |
 
 What is written, and how, is [the documentation profile](#what-is-written-and-how-the-documentation-profile).
@@ -312,7 +313,6 @@ What is written, and how, is [the documentation profile](#what-is-written-and-ho
 
 | You want | Use |
 | --- | --- |
-| The system explained layer by layer, in sync with the source | `bca layers` |
+| The system explained layer by layer, and the user guides, in sync with the source | `bca docs` |
 | One part of the graph as text, data, or a picture | [`bca view`](./cli-reference.md#view) |
 | The view itself as one file to share | `bca export` |
-| User guides from UI tests | [`bca docs`](./al-ui-test-documentation.md) |

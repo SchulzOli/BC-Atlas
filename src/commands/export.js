@@ -7,6 +7,7 @@ import { Workspace } from "../app/workspace.js";
 import { displayPath } from "../output.js";
 import { positiveInteger } from "../project.js";
 import { UsageError } from "../cli/errors.js";
+import { loadConfig } from "../config.js";
 
 /**
  * Where the file opens: a lens, a story (a journey of the user guides is
@@ -27,9 +28,11 @@ export function startOf(atlas, what) {
 }
 
 /** Writes the view as one offline HTML file; returns the files written. */
-async function runExport(input, values = {}, { log = () => {} } = {}) {
-  if (values.output === "-") throw new UsageError("bca export writes a file; -o - is not supported. For JSON on stdout, use bca view --format json");
-  const output = path.resolve(values.output ?? "bc-atlas.html");
+export async function writeExport(input, values = {}, { log = () => {} } = {}) {
+  if (values.output === "-") throw new UsageError("bca export writes a file; -o - is not supported. For text on stdout, use bca view");
+  // Where the file goes: --output, or the folder export.outputDir of .bca.json names, or here.
+  const folder = values.output ? undefined : (await loadConfig(path.resolve(values.projectRoot ?? input), values.config)).values.export?.outputDir;
+  const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, "bc-atlas.html") : "bc-atlas.html"));
   const workspace = new Workspace(input, values, { live: false });
   const start = values.open ? startOf(await workspace.atlas(), values.open) : undefined;
   const { html, snapshot } = await renderSnapshotHtml(workspace, { log, title: values.title, start });
@@ -86,7 +89,7 @@ async function watchExport(input, values, build) {
 export async function exportCommand(input, values) {
   const log = (message) => console.log(message);
   const build = async () => {
-    const files = await runExport(input, values, { log });
+    const files = await writeExport(input, values, { log });
     for (const file of files) log(`Wrote ${displayPath(file)}`);
   };
   await build();

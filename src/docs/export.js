@@ -4,17 +4,14 @@ import path from "node:path";
 import { loadCaptionIndex } from "./captions.js";
 import { SUPPORTED_PHRASE_LANGUAGES } from "./phrases.js";
 import { layoutProcess, scenarioProcess, useCaseProcess } from "./process.js";
-import { renderBpmn } from "./render/bpmn.js";
-import { renderAzureDevOpsCsv } from "./render/csv.js";
-import { renderDitaMap, renderDitaTask } from "./render/dita.js";
 import { renderHtml } from "./render/html.js";
-import { renderGuide, renderIndex, renderJourney, renderRunbook, renderTestCase, renderUseCase } from "./render/markdown.js";
+import { renderGuide, renderIndex, renderJourney, renderRunbook, renderUseCase } from "./render/markdown.js";
 import { renderProcessSvg } from "./render/process-svg.js";
 import { buildCatalog, linkMapScene } from "./task.js";
 import { sceneToSvg } from "../diagram/index.js";
 
-export const EXPORT_FORMATS = Object.freeze(["markdown", "html", "dita", "ado-csv", "bpmn"]);
-export const DOCUMENT_MODES = Object.freeze(["guide", "testcase"]);
+/** The formats of the user guides. */
+export const EXPORT_FORMATS = Object.freeze(["markdown", "html"]);
 
 export function parseFormats(value) {
   const formats = (Array.isArray(value) ? value : [value ?? "markdown"])
@@ -32,31 +29,27 @@ async function renderLinkMapSvg(catalog) {
 }
 
 /**
- * The pages of `bca layers` of each guide: the page objects its steps use,
- * from layers.json of that folder, as links from the output directory.
+ * The pages of the system each guide uses: the page objects of its steps, as
+ * links from the folder of the guides. `objectPages` is the page of every
+ * object ({ type, id, name, page }), `pagesFrom` the way from the guides to them.
  */
-async function linkLayers(catalog, { layersDirectory, outputDirectory }) {
-  if (!layersDirectory || !outputDirectory) return;
-  const manifest = await fs.readFile(path.resolve(layersDirectory, "layers.json"), "utf8").then(JSON.parse).catch(() => undefined);
-  if (!Array.isArray(manifest?.objects)) return;
+function linkPages(catalog, { objectPages, pagesFrom = "../" }) {
+  if (!Array.isArray(objectPages)) return;
   const key = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/gu, "");
-  const pages = new Map(manifest.objects.filter(({ type }) => type === "page").map((object) => [key(object.name), object]));
-  const from = path.resolve(outputDirectory);
+  const pages = new Map(objectPages.filter(({ type }) => type === "page").map((object) => [key(object.name), object]));
   for (const task of catalog.tasks) {
     const used = [...new Set(task.pages)].map((name) => pages.get(key(name))).filter(Boolean);
     task.system = used.map((object) => ({
       title: `${object.type} ${object.id ? `${object.id} ` : ""}${object.name}`,
-      href: path.relative(from, path.resolve(layersDirectory, object.page)).replaceAll("\\", "/")
+      href: `${pagesFrom}${object.page}`
     }));
   }
 }
 
 async function prepareCatalog(corpus, options) {
   if (corpus.diagnostics.some(({ severity }) => severity === "error")) {
-    throw new Error("documentation corpus has errors; run docs validate for details");
+    throw new Error("the documentation tags of the UI tests have errors; run bca docs --check for details");
   }
-  const mode = options.mode ?? "guide";
-  if (!DOCUMENT_MODES.includes(mode)) throw new Error(`--as must be one of: ${DOCUMENT_MODES.join(", ")}`);
   const language = options.language ?? "en-US";
   const warnings = [];
   const base = language.toLowerCase().split(/[-_]/u)[0];
@@ -77,7 +70,7 @@ async function prepareCatalog(corpus, options) {
     captions,
     title: options.title ?? (captions?.appName ? `${captions.appName}` : undefined)
   });
-  await linkLayers(catalog, options);
+  linkPages(catalog, options);
   // Every scenario gets a BPMN-style flow of its clicks; every use case and
   // every end-to-end journey a process with one lane per permission set.
   const named = catalog.useCases.filter(({ feature }) => feature);
@@ -85,15 +78,15 @@ async function prepareCatalog(corpus, options) {
     ...named.map((useCase) => [useCase.id, useCaseProcess(useCase, catalog)]),
     ...catalog.journeys.map((journey) => [journey.id, useCaseProcess({ ...journey, main: journey.tasks, alternatives: [] }, catalog)])
   ]);
-  return { catalog, warnings, mode, named, processes };
+  return { catalog, warnings, named, processes };
 }
 
-function renderHtmlPage({ catalog, mode, processes }, linkMapSvg) {
+function renderHtmlPage({ catalog, processes }, linkMapSvg) {
   const flows = new Map(catalog.tasks.map((task) => [task.id, renderProcessSvg(layoutProcess(scenarioProcess(task)))]));
   const processSvgs = new Map([...processes].map(([id, process]) => [id, renderProcessSvg(layoutProcess(process), {
     linkFor: (node) => (node.task ? `#${node.task.id}` : undefined)
   })]));
-  return renderHtml(catalog, { mode, linkMapSvg, flows, processes: processSvgs });
+  return renderHtml(catalog, { linkMapSvg, flows, processes: processSvgs });
 }
 
 /** The documentation as one self-contained HTML page, without writing files. */
@@ -103,60 +96,51 @@ export async function documentationHtml(corpus, options = {}) {
 }
 
 /**
- * @param options { outputDirectory, formats, mode, language, appRoot, title, version }
- * @returns { files, catalog, warnings }
+ * The user guides as files, without writing them.
+ * @param options { formats, language, appRoot, title, objectPages, pagesFrom }
+ * @returns { files: Map<name, content>, catalog, warnings }
  */
-export async function exportDocumentation(corpus, options = {}) {
+export async function renderGuides(corpus, options = {}) {
   const formats = parseFormats(options.formats);
   const prepared = await prepareCatalog(corpus, options);
-  const { catalog, warnings, mode, named, processes } = prepared;
+  const { catalog, warnings, named, processes } = prepared;
+  const files = new Map();
+  const linkMapSvg = await renderLinkMapSvg(catalog);
+  if (formats.includes("markdown")) {
+    for (const task of catalog.tasks) {
+      files.set(`diagrams/${task.id}.svg`, renderProcessSvg(layoutProcess(scenarioProcess(task))));
+      files.set(`${task.id}.md`, renderGuide(task, { flowImage: `diagrams/${task.id}.svg` }));
+    }
+    for (const useCase of named) {
+      files.set(`diagrams/${useCase.id}.svg`, renderProcessSvg(layoutProcess(processes.get(useCase.id))));
+      files.set(`${useCase.id}.md`, renderUseCase(useCase, catalog, { processImage: `diagrams/${useCase.id}.svg` }));
+    }
+    for (const item of catalog.journeys) {
+      files.set(`diagrams/${item.id}.svg`, renderProcessSvg(layoutProcess(processes.get(item.id))));
+      files.set(`${item.id}.md`, renderJourney(item, catalog, { processImage: `diagrams/${item.id}.svg` }));
+    }
+    if (catalog.runbook.length) files.set("runbook.md", renderRunbook(catalog));
+    if (linkMapSvg) files.set("link-map.svg", linkMapSvg);
+    files.set("index.md", renderIndex(catalog, { linkMapImage: linkMapSvg ? "link-map.svg" : undefined }));
+  }
+  if (formats.includes("html")) files.set("index.html", renderHtmlPage(prepared, linkMapSvg));
+  return { files, catalog, warnings };
+}
 
-  const directory = path.resolve(options.outputDirectory ?? process.env.BC_DOCS_OUTPUT ?? "docs/generated");
-  await fs.mkdir(directory, { recursive: true });
+/**
+ * Writes the user guides into a folder.
+ * @param options those of renderGuides, and outputDirectory
+ * @returns { files, catalog, warnings }: the paths written
+ */
+export async function exportDocumentation(corpus, options = {}) {
+  const rendered = await renderGuides(corpus, options);
+  const directory = path.resolve(options.outputDirectory ?? "docs/atlas/guides");
   const files = [];
-  const write = async (name, content) => {
+  for (const [name, content] of rendered.files) {
     const file = path.join(directory, name);
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, content);
     files.push(file);
-  };
-
-  const visual = formats.includes("markdown") || formats.includes("html");
-  const linkMapSvg = visual ? await renderLinkMapSvg(catalog) : undefined;
-
-  if (formats.includes("markdown")) {
-    for (const task of catalog.tasks) {
-      await write(`diagrams/${task.id}.svg`, renderProcessSvg(layoutProcess(scenarioProcess(task))));
-      const flowImage = `diagrams/${task.id}.svg`;
-      await write(`${task.id}.md`, mode === "testcase" ? renderTestCase(task, { flowImage }) : renderGuide(task, { flowImage }));
-    }
-    for (const useCase of named) {
-      await write(`diagrams/${useCase.id}.svg`, renderProcessSvg(layoutProcess(processes.get(useCase.id))));
-      await write(`${useCase.id}.md`, renderUseCase(useCase, catalog, {
-        processImage: `diagrams/${useCase.id}.svg`,
-        bpmnFile: formats.includes("bpmn") ? `${useCase.id}.bpmn` : undefined
-      }));
-    }
-    for (const item of catalog.journeys) {
-      await write(`diagrams/${item.id}.svg`, renderProcessSvg(layoutProcess(processes.get(item.id))));
-      await write(`${item.id}.md`, renderJourney(item, catalog, { processImage: `diagrams/${item.id}.svg` }));
-    }
-    if (catalog.runbook.length) await write("runbook.md", renderRunbook(catalog));
-    if (linkMapSvg) await write("link-map.svg", linkMapSvg);
-    await write("index.md", renderIndex(catalog, { linkMapImage: linkMapSvg ? "link-map.svg" : undefined }));
   }
-  if (formats.includes("html")) {
-    await write("index.html", renderHtmlPage(prepared, linkMapSvg));
-  }
-  if (formats.includes("dita")) {
-    for (const task of catalog.tasks) await write(`${task.id}.dita`, renderDitaTask(task));
-    await write("documentation.ditamap", renderDitaMap(catalog));
-  }
-  if (formats.includes("ado-csv")) {
-    await write("test-cases.csv", renderAzureDevOpsCsv(catalog));
-  }
-  if (formats.includes("bpmn")) {
-    for (const [id, process] of processes) await write(`${id}.bpmn`, renderBpmn(process, { version: options.version }));
-  }
-  return { files, catalog, warnings };
+  return { files, catalog: rendered.catalog, warnings: rendered.warnings };
 }

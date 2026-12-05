@@ -43,47 +43,26 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     const { tools } = await client.listTools();
     assert.deepEqual(
       tools.map(({ name }) => name).sort(),
-      [
-        "bc_atlas_app",
-        "bc_atlas_app_call",
-        "bc_atlas_capabilities",
-        "bc_atlas_check",
-        "bc_atlas_docs_edit",
-        "bc_atlas_docs_generate",
-        "bc_atlas_docs_glossary",
-        "bc_atlas_docs_list",
-        "bc_atlas_docs_show",
-        "bc_atlas_docs_suggest",
-        "bc_atlas_docs_validate",
-        "bc_atlas_inspect",
-        "bc_atlas_layers",
-        "bc_atlas_view"
-      ]
+      ["bc_atlas_check", "bc_atlas_docs", "bc_atlas_export", "bc_atlas_init", "bc_atlas_view", "bc_atlas_view_call"],
+      "six tools, named like the commands; bc_atlas_view_call is what the page of the view calls"
     );
 
-    const result = await client.callTool({ name: "bc_atlas_capabilities", arguments: {} });
-    assert.equal(result.isError, undefined);
-    assert.match(result.content[0].text, /"name": "bc-atlas"/u);
-
-    const inspection = await client.callTool({
-      name: "bc_atlas_inspect",
-      arguments: { path: path.join(root, "test", "fixtures") }
-    });
+    // The facts of objects: bc_atlas_view with objects.
+    const inspection = await client.callTool({ name: "bc_atlas_view", arguments: { path: path.join(root, "test", "fixtures"), objects: [] } });
     assert.equal(inspection.isError, undefined);
     const part = JSON.parse(inspection.content[0].text);
-    assert.equal(part.schema, "bc-atlas.inspect/1");
     assert.ok(part.summary.files > 0 && part.objects.length > 0);
-    const one = JSON.parse((await client.callTool({ name: "bc_atlas_inspect", arguments: { path: path.join(root, "test", "fixtures"), select: ["object:codeunit:Sales Poster"], detail: "full" } })).content[0].text);
+    const one = JSON.parse((await client.callTool({ name: "bc_atlas_view", arguments: { path: path.join(root, "test", "fixtures"), objects: ["object:codeunit:Sales Poster"], detail: "full" } })).content[0].text);
     assert.deepEqual(one.objects.map(({ name }) => name), ["Sales Poster"]);
     assert.ok(one.objects[0].procedures.length, "full detail has the members");
 
     // The view without a window: what there is to see, a lens, an opened object, a story, a picture.
     // The view as an MCP App: a tool that shows it, the page as a ui:// resource, and the requests of the page.
     {
-      const shows = tools.find(({ name }) => name === "bc_atlas_app");
+      const shows = tools.find(({ name }) => name === "bc_atlas_view");
       assert.deepEqual(shows._meta.ui, { resourceUri: "ui://bc-atlas/view.html" });
       assert.equal(shows._meta["ui/resourceUri"], "ui://bc-atlas/view.html", "hosts of the first version read this key");
-      assert.deepEqual(tools.find(({ name }) => name === "bc_atlas_app_call")._meta.ui.visibility, ["app"], "only the page calls it");
+      assert.deepEqual(tools.find(({ name }) => name === "bc_atlas_view_call")._meta.ui.visibility, ["app"], "only the page calls it");
       const { resources } = await client.listResources();
       assert.equal(resources.find(({ uri }) => uri === "ui://bc-atlas/view.html").mimeType, "text/html;profile=mcp-app");
       const page = (await client.readResource({ uri: "ui://bc-atlas/view.html" })).contents[0];
@@ -94,13 +73,12 @@ test("serves BC Atlas tools over MCP stdio", async () => {
       const copy = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-mcp-app-"));
       try {
         cpSync(path.join(root, "examples", "purchasing-app"), copy, { recursive: true });
-        const opened = await client.callTool({ name: "bc_atlas_app", arguments: { path: copy, lens: "data", select: "table:50200" } });
-        assert.equal(opened.structuredContent.title, "BC Atlas Purchasing Example");
+        const opened = await client.callTool({ name: "bc_atlas_view", arguments: { path: copy, lens: "data", select: "table:50200" } });
         assert.equal(opened.structuredContent.address, "#lens=data&sel=table%3A50200");
-        assert.match(opened.content[0].text, /is shown to the user/u);
+        assert.ok(JSON.parse(opened.content[0].text).relations.length, "the model reads the same part the user sees");
         // What the page asks: the same service the VS Code extension answers with.
         const ask = async (method, params) => {
-          const answer = await client.callTool({ name: "bc_atlas_app_call", arguments: { path: opened.structuredContent.path, method, ...(params ? { params } : {}) } });
+          const answer = await client.callTool({ name: "bc_atlas_view_call", arguments: { path: opened.structuredContent.path, method, ...(params ? { params } : {}) } });
           return answer.isError ? { error: answer.content[0].text } : JSON.parse(answer.content[0].text);
         };
         const atlas = await ask("atlas");
@@ -128,12 +106,23 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     // The documentation of a repository in sync with the source.
     const layerPages = path.join(os.tmpdir(), `bc-atlas-mcp-layers-${process.pid}`);
     try {
-      const layers = async (args) => JSON.parse((await client.callTool({ name: "bc_atlas_layers", arguments: { path: path.join(root, "examples", "multi-app"), output: layerPages, pictures: "none", ...args } })).content[0].text);
-      const first = await layers({});
-      assert.deepEqual([first.start, first.counts.apps, first.counts.namespaces, first.changes], [`${layerPages}/README.md`, 3, 4, undefined]);
+      const docs = async (args) => JSON.parse((await client.callTool({ name: "bc_atlas_docs", arguments: { path: path.join(root, "examples", "multi-app"), output: layerPages, pictures: "none", ...args } })).content[0].text);
+      const first = await docs({});
+      assert.deepEqual([first.start, first.counts.apps, first.counts.namespaces, first.check], [`${layerPages}/README.md`, 3, 4, false]);
       assert.match(readFileSync(path.join(layerPages, "architecture.md"), "utf8"), /^# How it is connected\n/u);
-      const inSync = await layers({ check: true });
+      const inSync = await docs({ action: "check" });
       assert.deepEqual([inSync.check, inSync.inSync, inSync.written], [true, true, 0]);
+      // The documented UI tests, the tags, and the first settings file.
+      const listed = JSON.parse((await client.callTool({ name: "bc_atlas_docs", arguments: { path: path.join(root, "examples", "warehouse-app"), action: "list" } })).content[0].text);
+      assert.ok(listed.scenarios.length >= 2 && listed.undocumented.length === 1);
+      const tags = JSON.parse((await client.callTool({ name: "bc_atlas_docs", arguments: { path: ".", action: "tag", tags: true } })).content[0].text);
+      assert.ok(JSON.stringify(tags).includes("SCENARIO"));
+      const init = JSON.parse((await client.callTool({ name: "bc_atlas_init", arguments: { path: path.join(root, "examples", "multi-app") } })).content[0].text);
+      assert.deepEqual([init.action, init.settings.title], ["created", "multi-app"]);
+      const shared = path.join(layerPages, "atlas.html");
+      const exported = JSON.parse((await client.callTool({ name: "bc_atlas_export", arguments: { path: path.join(root, "examples", "multi-app"), output: shared } })).content[0].text);
+      assert.equal(exported.output, shared);
+      assert.match(readFileSync(shared, "utf8"), /^<!doctype html>/iu);
     } finally {
       rmSync(layerPages, { recursive: true, force: true });
     }
@@ -165,17 +154,9 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     assert.equal(architectureHealth.isError, undefined);
     const report = JSON.parse(architectureHealth.content[0].text);
     assert.ok(report.findings.some(({ rule, message }) => rule === "forbidden-dependency" && message === "no table access"));
-    const cliReport = spawnSync(process.execPath, [
-      path.join(root, "src", "cli.js"),
-      "check",
-      path.join(root, "examples", "multi-app"),
-      "--config",
-      config,
-      "--format",
-      "json"
-    ], { encoding: "utf8" });
+    const cliReport = spawnSync(process.execPath, [path.join(root, "test", "helpers", "health.js"), path.join(root, "examples", "multi-app"), "--config", config], { encoding: "utf8" });
     assert.equal(cliReport.status, 0, cliReport.stderr);
-    assert.deepEqual(JSON.parse(cliReport.stdout), report, "CLI and MCP expose the same canonical health JSON");
+    assert.deepEqual(JSON.parse(cliReport.stdout), report, "CLI and MCP check with the same report");
 
     writeFileSync(contextConfig, JSON.stringify({
       check: {

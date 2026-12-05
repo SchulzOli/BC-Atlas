@@ -43,8 +43,7 @@ test("every AL type and every relation BC Atlas knows has an element or a relati
   assert.ok(types.length >= 19, "the object types are read from the grammar table");
   // "system" is a system object of the platform, found on BCApps (scripts/bcapps.js).
   for (const type of [...types, "system", ...Object.keys(TYPE_STYLES).filter((type) => type !== "module")]) assert.ok(elementOf({ kind: "object", type }).element, type);
-  const schema = JSON.parse(readFileSync(path.join(root, "schemas", "output.schema.json"), "utf8"));
-  for (const kind of schema.$defs.node.properties.kind.enum.filter((kind) => !["object", "member"].includes(kind))) assert.ok(elementOf({ kind }).element, kind);
+  for (const kind of ["app", "module", "area", "guide", "rule"]) assert.ok(elementOf({ kind }).element, kind);
   // The relations of the source, and those the atlas adds.
   const atlas = readFileSync(path.join(root, "src", "app", "atlas.js"), "utf8");
   const added = [...atlas.match(/const ATLAS_RELATIONS = \{([\s\S]*?)\n\};/u)[1].matchAll(/^\s+(?:"([^"]+)"|(\w+)):/gmu)].map(([, quoted, plain]) => quoted ?? plain);

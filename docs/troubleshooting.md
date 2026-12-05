@@ -14,17 +14,17 @@ all commands. A path alone is not a command: use `bca check <path>` or
 ## The BC Atlas extension shows nothing
 
 The extension starts when the workspace contains an `app.json`. Run
-**BC Atlas: Show Output** for the analysis log and **BC Atlas: Select
-Project…** to choose the app, or a folder above several apps. The engine needs
+**BC Atlas: Set Up…** to choose the app, or a folder above several apps; the
+**BC Atlas** channel of the Output panel holds the analysis log. The engine needs
 Node.js 22: VS Code 1.101 or later brings it; for older versions set
 `bcAtlas.nodePath` to a Node.js 22 executable.
 
 ## "serve" is no longer available
 
 The documentation server (`bca serve`, `bca docs serve`) was removed in 0.6.0.
-Use the BC Atlas extension in VS Code for a browsable overview, `bca layers` for a
+Use the BC Atlas extension in VS Code for a browsable overview, `bca docs` for a
 static one in any Markdown viewer and your repository host, and
-`bca docs ...` for documentation metadata.
+`bca docs tag` for documentation metadata.
 
 ## BC Atlas finds no AL files
 
@@ -53,7 +53,7 @@ the AL source does not identify a target.
 
 ## `check` fails
 
-Read the findings list. Use `--format json` for every finding, raise
+Read the findings list. Use `--format markdown -o health.md` to keep it, raise
 `--max-fan-in` or `--max-fan-out` for intentional hubs, set `check.cycles` to
 `info` while you work down existing cycles, or use `--fail-on never` to report
 without failing.

@@ -42,6 +42,37 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   the line, in every command.
 - The BCApps check also fails when a node or relation of BCApps has no
   ArchiMate name.
+- **Breaking: four tasks, the same names everywhere.** Understand is `view`,
+  Check is `check`, Document is `docs`, Share is `export`.
+  - **CLI, six commands:** `view`, `check`, `docs`, `export`, `mcp`, `init`.
+    `bca docs` writes the one documentation of a project and takes over
+    `bca layers`: the pages of the system and, in `guides/`, the user guides
+    from the AL UI tests, linked to each other. Its default folder is
+    `docs/atlas`. `bca docs --check` replaces `docs validate` and
+    `layers --check`, `bca docs --list` replaces `docs list` and `docs show`,
+    and `bca docs tag` replaces `docs suggest`, `docs set`, `docs unset`
+    (`--set TAG=value`, `--unset TAG`), and `docs glossary` (`--tags`).
+  - **MCP, six tools:** `bc_atlas_view` (also the MCP App, and with `objects`
+    what `bc_atlas_inspect` returned), `bc_atlas_view_call` (the page of the
+    app), `bc_atlas_check`, `bc_atlas_docs` (`action`: write, check, list,
+    tag), `bc_atlas_export`, `bc_atlas_init`. Gone: `bc_atlas_app`,
+    `bc_atlas_app_call`, `bc_atlas_inspect`, `bc_atlas_capabilities`,
+    `bc_atlas_layers`, and the seven `bc_atlas_docs_*`.
+  - **VS Code, seven commands:** Open Start, Open Map, Run Check, Write
+    Documentation, Suggest Tags for UI Tests, Export…, Set Up….
+- A pipeline is three lines: `bca check`, `bca docs --check`, `bca export`
+  ([example](./examples/pipeline.yml)).
+
+### Removed
+
+- **The JSON output with a schema of our own:** `--format json` of `view`,
+  `check`, `docs`, `layers`, and `init`, `bca help --format json`,
+  `schemas/output.schema.json`, the JSON export of the view, and `atlas.json`
+  and `view.html` in the documentation folder. `bca check` writes text,
+  Markdown, and SARIF; `bca export` writes the view as one HTML file.
+- **Guide formats other than Markdown and HTML:** DITA, the Azure DevOps
+  test-case CSV, BPMN, and test-case documents (`--as testcase`).
+- **`bca docs automation`.**
 
 ## 0.29.0 - 2026-11-23
 

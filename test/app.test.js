@@ -257,7 +257,7 @@ test("the app is one view: a toolbar and the graph", () => {
   assert.match(html, /const DEFAULTS = Object\.freeze\(\{ lens: "overview", form: "", q: "", sel: ""/u, "the view opens on the overview, in the form its lens reads best in");
   assert.match(html, /vscode\.postMessage\(\{ type: "state", lens: state\.lens, story: state\.story \}\)/u);
   // Everything that shows can be saved.
-  for (const format of ["png", "svg", "json", "nodes", "relations", "lens", "docs", "link"]) assert.ok(html.includes(`["${format}", "`), `export: ${format}`);
+  for (const format of ["png", "svg", "nodes", "relations", "lens", "docs", "link"]) assert.ok(html.includes(`["${format}", "`), `export: ${format}`);
 });
 
 test("bca export writes the app as one offline file with the whole atlas", () => {

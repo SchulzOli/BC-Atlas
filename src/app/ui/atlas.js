@@ -343,7 +343,7 @@
 
   function copyLink() {
     const link = LIVE ? stateHash() : `${location.href.split("#")[0]}${stateHash()}`;
-    const done = () => toast(LIVE ? "Copied. Open it with \"BC Atlas: Open\"." : "Link to this view copied.");
+    const done = () => toast(LIVE ? "Copied. Open it with \"BC Atlas: Open Start\"." : "Link to this view copied.");
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => toast(link));
     else toast(link);
   }
@@ -412,7 +412,6 @@
   const EXPORTS = [
     ["png", "Picture", "PNG, as you see it", async () => download(`${base()}.png`, new Uint8Array(await (await graph.image()).arrayBuffer()), "image/png")],
     ["svg", "Drawing", "SVG, as you see it", () => download(`${base()}.svg`, graph.svg(), "image/svg+xml")],
-    ["json", "Graph", "JSON: nodes with their facts, and relations", () => download(`${base()}.json`, JSON.stringify(S.sceneData(atlas, found, scene, flags), null, 2), "application/json")],
     ["nodes", "Nodes", "CSV, one row per node", () => download(`${base()}-nodes.csv`, S.nodesCsv(found, scene, flags), "text/csv")],
     ["relations", "Relations", "CSV, one row per relation", () => download(`${base()}-relations.csv`, S.relationsCsv(scene, flags), "text/csv")],
     ["lens", "This lens", "Markdown: what shows, with its findings", () => download(`${base()}.md`, S.lensMarkdown(atlas, found, scene, flags), "text/markdown")],

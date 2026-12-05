@@ -1,0 +1,19 @@
+# BC Atlas in a pipeline (GitHub Actions): three lines after the checkout.
+# Every setting comes from .bca.json; `bca init` writes the first one.
+name: BC Atlas
+on: [push, pull_request]
+jobs:
+  atlas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save bc-atlas
+      # Fails on findings of the configured severity (check.failOn).
+      - run: npx bca check
+      # Fails when the committed documentation differs from the source.
+      - run: npx bca docs --check
+      # Writes the map as one file that opens without a server.
+      - run: npx bca export

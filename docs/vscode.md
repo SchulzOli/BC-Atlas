@@ -11,7 +11,7 @@ from a `.vsix` file with **Extensions: Install from VSIX…**.
 
 ## The BC Atlas view
 
-Open it with **BC Atlas: Open**, the BC Atlas icon in the activity bar, the
+Open it with **BC Atlas: Open Start** or **BC Atlas: Open Map**, the BC Atlas icon in the activity bar, the
 status bar item, or the BC Atlas button above an AL file.
 
 The view is one thing: **a toolbar and the graph.** There are no pages, no
@@ -146,7 +146,6 @@ Everything that shows can be saved, as it shows:
 | Export | Writes |
 | --- | --- |
 | Picture, Drawing | PNG and SVG of the graph as you see it |
-| Graph | JSON: the nodes of the lens with their facts and findings, and the relations |
 | Nodes, Relations | CSV, one row each |
 | This lens | Markdown: what shows, what it is read from, and its findings |
 | Documentation | Markdown: every story of the system |
@@ -181,31 +180,35 @@ fonts, including high contrast and custom themes. An exported file
 - **CodeLens** above each object declaration: how often it is used and how
   much it uses (`used by 3 · uses 5`). Click it to select the object in the
   view.
-- **Context menu in AL files**: **Show This Object** (selected in the
-  graph), **Show This Object in 3D** (it and its neighbors), **Show This
-  Object from the Inside** (its procedures, as a diagram).
+- **Context menu and title bar of AL files**: **Open Map** shows the map with
+  the object at the cursor selected.
 - **Status bar**: health at a glance; click it to open the view.
 - **Side bar** (BC Atlas icon): opens the view, and holds the buttons to
-  analyze again, run the health check, export, and more. It has no list of
+  run the check, write the documentation, export, and set up. It has no list of
   pages, because there are none.
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| BC Atlas: Open, Open a Lens… | Shows the view, or the view with one lens. |
-| BC Atlas: Run Health Check | Analyzes again and fills the Problems panel. |
-| BC Atlas: Export… | Writes the view as one offline HTML file to share (`bca export`). |
-| BC Atlas: Generate Documentation from UI Tests… | Markdown, HTML, DITA, Azure DevOps CSV, or BPMN (`bca docs generate`). |
-| BC Atlas: Select Project… | The app, or a folder above several apps, to analyze. |
-| BC Atlas: Analyze Again, Show Output | |
+Seven commands, named like the areas of the view and the four tasks.
+
+| Command | ID | Does |
+| --- | --- | --- |
+| BC Atlas: Open Start | `bcAtlas.start` | Shows the view. |
+| BC Atlas: Open Map | `bcAtlas.map` | Shows the map, on the AL object at the cursor when there is one. |
+| BC Atlas: Run Check | `bcAtlas.check` | Analyzes again and fills the Problems panel (`bca check`). |
+| BC Atlas: Write Documentation | `bcAtlas.docs` | Writes the pages of the system and the user guides (`bca docs`). |
+| BC Atlas: Suggest Tags for UI Tests | `bcAtlas.tag` | Drafts the tags of the UI tests without documentation, and writes them into the AL files when you say so (`bca docs tag`). |
+| BC Atlas: Export… | `bcAtlas.export` | Writes the view as one offline HTML file to share (`bca export`). |
+| BC Atlas: Set Up… | `bcAtlas.setup` | Picks the app, or a folder above several apps, when there are several, and opens `.bca.json`; `bca init` writes it when it is not there. |
 
 ## AI agents
 
 The extension registers the BC Atlas MCP server with VS Code, so agents in
 the editor (for example GitHub Copilot in agent mode) can use the BC Atlas
-tools: check the health, read any lens or story of the view, write the report
-and the layered documentation, and work with the UI-test documentation. See
+tools: read any lens or story of the view, check the health, write the
+documentation, and export the view. See
 [Agent integration](./agent-integration.md).
 
 ### The same view in the chat
@@ -252,7 +255,6 @@ bca view ./app --lens health --check                   # the findings on the obj
 bca view ./app --inside codeunit:50100                 # an object from the inside
 bca view ./app --story fix                             # a story, step by step
 bca view ./app --stories -o docs/system.md             # every story as one document
-bca view ./app --format json > atlas.json              # the whole graph
 ```
 
 Every control of the toolbar has an option, and every export a format; see

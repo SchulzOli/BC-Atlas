@@ -7,14 +7,16 @@ const MODULES = {
   check: ["../commands/check.js", "checkCommand"],
   export: ["../commands/export.js", "exportCommand"],
   view: ["../commands/view.js", "viewCommand"],
-  layers: ["../commands/layers.js", "layersCommand"],
+  docs: ["../commands/docs.js", "docsCommand"],
+  "docs.tag": ["../docs/cli.js", "tagCommand"],
   init: ["../commands/init.js", "initCommand"]
 };
 
 // Literal specifiers, so bundlers (the VS Code extension) see every module.
 const IMPORTS = {
   "../commands/check.js": () => import("../commands/check.js"),
-  "../commands/layers.js": () => import("../commands/layers.js"),
+  "../commands/docs.js": () => import("../commands/docs.js"),
+  "../docs/cli.js": () => import("../docs/cli.js"),
   "../commands/export.js": () => import("../commands/export.js"),
   "../commands/view.js": () => import("../commands/view.js"),
   "../commands/init.js": () => import("../commands/init.js")
@@ -30,10 +32,7 @@ export async function loadHandler(definition, version) {
     const { startMcpServer } = await import("../mcp.js");
     return () => startMcpServer(version);
   }
-  if (id.startsWith("docs.")) {
-    const { DOCS_COMMANDS } = await import("../docs/cli.js");
-    if (DOCS_COMMANDS[id]) return DOCS_COMMANDS[id];
-  } else if (MODULES[id]) {
+  if (MODULES[id]) {
     const [specifier, name] = MODULES[id];
     const handler = (await IMPORTS[specifier]())[name];
     if (typeof handler === "function") return handler;

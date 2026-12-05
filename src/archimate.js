@@ -153,6 +153,9 @@ export const RELATION_RELATIONSHIPS = Object.freeze({
   info: ["Association", undefined, false, "A rule has a note on an object."]
 });
 
+/** Variable types of AL tests, and the object type each one names. */
+const VARIABLE_TYPES = { testpage: "page", testrequestpage: "requestpage" };
+
 /** "ApplicationComponent" as people read it: "Application Component". */
 export const elementTitle = (element) => element.replaceAll(/(?<=[a-z])(?=[A-Z])/gu, " ");
 
@@ -161,7 +164,8 @@ export const elementTitle = (element) => element.replaceAll(/(?<=[a-z])(?=[A-Z])
  * @throws when BC Atlas has no element for it: nothing is in the graph without one.
  */
 export function elementOf({ kind, type }) {
-  const entry = kind === "object" || kind === "member" ? AL_TYPE_ELEMENTS[type] : KIND_ELEMENTS[kind];
+  // A test names a page it cannot resolve by the type of its variable: a TestPage is a page.
+  const entry = kind === "object" || kind === "member" ? AL_TYPE_ELEMENTS[VARIABLE_TYPES[type] ?? type] : KIND_ELEMENTS[kind];
   if (!entry) throw new Error(`No ArchiMate element for ${kind === "object" || kind === "member" ? `the AL type "${type}"` : `the node kind "${kind}"`}; add it to src/archimate.js.`);
   const [layer, aspect] = ELEMENTS[entry[0]];
   return { element: entry[0], layer, aspect };

@@ -22,7 +22,7 @@ async function titleOf(root) {
 
 /**
  * Writes .bca.json, or says what it would write.
- * @param values { config, dryRun, format }
+ * @param values { config, dryRun }
  * @returns { path, action: "created" | "migrated" | "unchanged", settings }
  */
 export async function initConfig(input = ".", values = {}) {
@@ -53,7 +53,6 @@ export async function initConfig(input = ".", values = {}) {
 
 export async function initCommand(input, values = {}) {
   const result = await initConfig(input, values);
-  if (values.format === "json") return void process.stdout.write(`${JSON.stringify({ ...result, path: displayPath(result.path), dryRun: Boolean(values.dryRun) }, null, 2)}\n`);
   const file = displayPath(result.path);
   const said = {
     created: `${values.dryRun ? "Would write" : "Wrote"} ${file}. Every setting of the project goes here; docs/configuration.md lists them.`,

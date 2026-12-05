@@ -89,7 +89,7 @@ Press **Play** to demonstrate, **Markdown** to keep the story as a document.
 
 ## Everything you see, you can keep
 
-**Export** saves the picture (PNG, SVG), the graph (JSON), the nodes and
+**Export** saves the picture (PNG, SVG), the nodes and
 relations (CSV), the lens and every story (Markdown), and a link to the view
 as it is. **BC Atlas: Export…** writes the whole view as one offline HTML
 file for people without VS Code: a few hundred kilobytes for thousands of
@@ -105,7 +105,7 @@ story of the view, fix a finding, and check again.
 
 1. Install BC Atlas and open a folder with an `app.json` (or a folder above
    several apps).
-2. Click the BC Atlas icon in the activity bar, or run **BC Atlas: Open**.
+2. Click the BC Atlas icon in the activity bar, or run **BC Atlas: Open Start**.
 3. Choose **Story › What … is** for a first walk through the system.
 4. Turn on **Check** to see the findings on the graph. The Problems panel
    shows the same findings, and `bca check` gates on them in CI.
@@ -116,12 +116,13 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 
 | Command | Does |
 | --- | --- |
-| Open, Open a Lens… | Shows the view, or the view with one lens. |
-| Run Health Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
+| Open Start | Shows the view. |
+| Open Map | Shows the map, on the AL object at the cursor when there is one. |
+| Run Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
+| Write Documentation | Writes the pages of the system and the user guides from the AL UI tests (`bca docs`). |
+| Suggest Tags for UI Tests | Drafts the documentation tags of UI tests that have none (`bca docs tag`). |
 | Export… | Writes the view as one offline HTML file to share. |
-| Generate Documentation from UI Tests… | Markdown, HTML, DITA, Azure DevOps CSV, or BPMN from AL UI tests. |
-| Select Project… | Chooses the app, or a folder above several apps, to analyze. |
-| Analyze Again, Show Output | |
+| Set Up… | Chooses the app, or a folder above several apps, and opens `.bca.json`, the one file with every setting. |
 
 ## Settings
 
@@ -138,7 +139,7 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 
 The same engine is the `bc-atlas` npm package: `bca check` gates pull
 requests, `bca export` writes reports and the view as one file, and
-`bca layers --check` keeps the generated documentation in sync. See the [documentation](https://schulzoli.github.io/BC-Atlas/).
+`bca docs --check` keeps the generated documentation in sync. See the [documentation](https://schulzoli.github.io/BC-Atlas/).
 
 ## Privacy
 

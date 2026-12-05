@@ -1,7 +1,7 @@
 // The user guides of a project, joined with its source: which page each
 // documented AL UI test (src/docs) opens and which of its actions it uses,
 // which UI tests have no documentation yet, and which pages no guide covers.
-// The view (src/app/atlas.js), `bca check`, `bca layers`, and the MCP tools
+// The view (src/app/atlas.js), `bca check`, `bca docs`, and the MCP tools
 // read the guides from here.
 import path from "node:path";
 import { findGitRoot } from "./git.js";

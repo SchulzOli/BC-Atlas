@@ -66,7 +66,7 @@ locations, and `limitations`. Unknown-value enum implementations are not used
 as ordinary fallbacks.
 
 `context-responsibility` runs only for objects explicitly selected by
-`check.contexts`. Its JSON report includes `contextResponsibilities.summaries`
+`check.contexts`. The health report includes `contextResponsibilities.summaries`
 with direct effects, bounded indirect candidates, resolved calls, selected
 planning/partner-resolution roles, explicitly selected lazy-read methods, and
 traversal limitations. `maxCallDepth` defaults to `3`. Temporary writes,
@@ -90,21 +90,21 @@ permitted unless `"lazy-reads"` is explicitly forbidden. With no
 ## Output formats
 
 ```sh
-bca check --format json                  # machine-readable HealthReport
+bca check                                # text, for the terminal and the job log
 bca check --format markdown -o health.md # for PR comments or job summaries
 bca check --format sarif -o bca.sarif    # GitHub code scanning, Azure DevOps
 ```
 
-The JSON report contains `passed`, `failOn`, `thresholds`, `summary`
-(apps, files, objects, relationships, unresolved references, cycles, and
-object and relationship counts), `counts`, `hubs`, and `findings`.
+The MCP tool `bc_atlas_check` returns the health report itself: `passed`,
+`failOn`, `thresholds`, `summary` (apps, files, objects, relationships,
+unresolved references, cycles, and object and relationship counts), `counts`,
+`hubs`, and `findings`, with the complete evidence arrays and any
+`limitations`.
 
-Findings are ordered deterministically by severity, rule, then message. CLI
-JSON and the MCP `bc_atlas_check` tool return the same canonical health report;
-JSON retains the complete evidence arrays and any `limitations`. Text and
-Markdown display the primary location plus up to four supporting locations
-per finding. When more evidence exists, they state how many items were omitted
-and direct readers to JSON; limitations remain visible. SARIF uses the primary
+Findings are ordered deterministically by severity, rule, then message. Text
+and Markdown display the primary location plus up to four supporting locations
+per finding. When more evidence exists, they state how many items were
+omitted; limitations remain visible. SARIF uses the primary
 location for the finding and emits file-backed supporting evidence as
 `relatedLocations`, with `limitations` in result properties.
 

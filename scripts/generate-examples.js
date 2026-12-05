@@ -45,12 +45,8 @@ for (const [name] of pictures) {
   await fs.writeFile(path.join(images, `${name}-lens.png`), await svgToPng(svg, { scale: 1.5 }));
 }
 
-await run([
-  "docs", "generate", input,
-  "--app", input,
-  "--export", "markdown,html,dita,ado-csv,bpmn",
-  "--output-dir", path.join("examples", "docs")
-]);
-
-// The layered documentation of the example with three apps: the system down to each procedure.
-await run(["layers", path.join("examples", "multi-app"), "-o", path.join("examples", "layers")]);
+// The documentation of two examples, as `bca docs` writes it: the pages of the
+// system and, where the app has AL UI tests, the user guides in guides/.
+for (const example of ["warehouse-app", "multi-app"]) {
+  await run(["docs", path.join("examples", example), "-o", path.join("examples", "docs", example), "--formats", "markdown,html"]);
+}

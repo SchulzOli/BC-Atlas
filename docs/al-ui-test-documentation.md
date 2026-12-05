@@ -1,11 +1,13 @@
-# Generate documentation from AL UI tests
+# User guides from AL UI tests
 
-BC Atlas converts AL `[Test]` procedures directly into Markdown. AL UI-test
+`bca docs` converts AL `[Test]` procedures directly into user guides, as
+Markdown or HTML, next to [the pages of the system](./layers.md). AL UI-test
 files are the only persisted source for scenarios and documentation metadata.
-The CLI and the MCP server use the same JavaScript application functions.
+The CLI, the MCP server, and the VS Code extension use the same JavaScript
+application functions.
 
 ```text
-AL TestPage test -> BC Atlas -> Markdown
+AL TestPage test -> bca docs -> guides/ (Markdown, HTML)
 ```
 
 No browser automation, generated JavaScript test, AI agent, or YAML scenario is
@@ -46,27 +48,25 @@ begin
 end;
 ```
 
-The tags stay exactly as they are in your tests. BC Atlas arranges them in the
-structure of an [OASIS DITA 1.3 task topic](https://docs.oasis-open.org/dita/dita/v1.3/dita-v1.3-part0-overview.html),
-the open standard for step-by-step procedures:
+The tags stay exactly as they are in your tests. BC Atlas arranges them as a
+task: what it is for, what is needed before, the steps, and the result.
 
-| AL source | Generated output | DITA task element |
-| --- | --- | --- |
-| `[DOC-ID]` | Stable identity and output filename | `task/@id` |
-| `[SCENARIO]` | Title and summary | `title`, `shortdesc` |
-| `[FEATURE]` | Use case that groups scenarios | `keywords`, map `topichead` |
-| `[JOURNEY]` | End-to-end journey across several scenarios | map `topichead` |
-| `[ROLE]` | “Performed by” and the index by role | `keywords` |
-| `[PERMISSIONS]`, `[GIVEN]`, `[REQUIRES]` | “Before you start” | `prereq` |
-| `[WHEN]` | Numbered user phase | `step` |
-| `TestPage` calls | Page, field, action, and save instructions | `cmd` / `substep` |
-| Field and action `ToolTip` (with `--app`) | Explanation below the instruction | `info` |
-| `[THEN]` between two `[WHEN]` phases | Result of that phase | `stepresult` |
-| `[THEN]` after the last `[WHEN]` | “What should happen” | `result` |
-| `[NEXT]`, `[RELATED]`, `[ALTERNATIVE]` | Links to other guides | `related-links` |
-| `[TROUBLESHOOT]`, `[RECOVERY]` | “Support” section and the support runbook | `tasktroubleshooting` |
-| `[MONITOR]` | “Support” section and the support runbook | `postreq` |
-| `[TEARDOWN]` | Recognized test cleanup; omitted from the user guide | - |
+| AL source | Generated output |
+| --- | --- |
+| `[DOC-ID]` | Stable identity and output filename |
+| `[SCENARIO]` | Title and summary |
+| `[FEATURE]` | Use case that groups scenarios |
+| `[JOURNEY]` | End-to-end journey across several scenarios |
+| `[ROLE]` | “Performed by” and the index by role |
+| `[PERMISSIONS]`, `[GIVEN]`, `[REQUIRES]` | “Before you start” |
+| `[WHEN]` | Numbered user phase |
+| `TestPage` calls | Page, field, action, and save instructions |
+| Field and action `ToolTip` | Explanation below the instruction |
+| `[THEN]` between two `[WHEN]` phases | Result of that phase |
+| `[THEN]` after the last `[WHEN]` | “What should happen” |
+| `[NEXT]`, `[RELATED]`, `[ALTERNATIVE]` | Links to other guides |
+| `[TROUBLESHOOT]`, `[RECOVERY]`, `[MONITOR]` | “Support” section and the support runbook |
+| `[TEARDOWN]` | Recognized test cleanup; omitted from the user guide |
 
 When `[THEN]` has no text, the `[SCENARIO]` sentence is used as the expected
 result. Explicit `[THEN]` text is preferred.
@@ -96,12 +96,12 @@ begin
 | --- | --- |
 | `[FEATURE]` in the `OnRun` trigger | Features of every test in the codeunit, before the test's own. `[JOURNEY]` and `[ROLE]` work the same way. |
 | `[FEATURE] [Sales] [Invoice]` | One feature per bracket; `[UI]` and `[UT]` mark the kind of test and are left out. |
-| `[SCENARIO 218101] Text` | The work item number is kept as a reference (`references` in JSON); repeated `[SCENARIO]` lines form one sentence. |
+| `[SCENARIO 218101] Text` | The work item number is kept as a reference; repeated `[SCENARIO]` lines form one sentence. |
 | `[VERIFY]` | Same as `[THEN]`. |
 | A statement as the scenario ("Users can post ...") | Shown as it is; "Use this guide to ..." is used only for instructions ("Post a ..."). |
 
 A directory run documents only tests that have UI steps (or an explicit
-`[DOC-ID]`); `bca docs list` and `bca docs validate` report how many
+`[DOC-ID]`); `bca docs --list` and `bca docs --check` report how many
 `[SCENARIO]` tests without UI steps they left out. A test ends where its
 procedure ends: tags and TestPage calls in helper procedures after it never
 leak into it.
@@ -202,81 +202,43 @@ A guide with any of them gets a “Support” section after its result, and
 `runbook.md` collects them, scenario by scenario, with a link to each guide.
 
 Use one fact per comment. Use exact document IDs for relationships. Do not
-invent a target ID: `bca docs list <root>` shows available IDs, and
-`bca docs validate <root>` reports duplicate IDs, invalid IDs, broken or
+invent a target ID: `bca docs --list` shows available IDs, and
+`bca docs --check` reports duplicate IDs, invalid IDs, broken or
 self-referencing links, and `[REQUIRES]` cycles.
 
-## Generate Markdown
+## Write the guides
 
-```powershell
-$uiTest = "C:\Repos\App-Test\src\Partner\UITest\EDIPartnerCardUITest.Codeunit.al"
-
-bca docs generate $uiTest `
-  --procedure EDIPartnersList_NewPartner_PersistsGeneralFields
+```sh
+bca docs ./app                                # docs/atlas, the guides in docs/atlas/guides
+bca docs ./app --formats markdown,html        # also all guides as one HTML page
+bca docs ./app --list                         # the scenarios with their IDs, and the UI tests without documentation
+bca docs ./app --check                        # fails when the folder is behind the source, or a tag is not valid
 ```
 
-An AL file containing exactly one `[Test]` procedure does not require
-`--procedure`. A procedure can also be selected with:
+`bca docs` finds the UI tests in `sources.uiTests.path` of `.bca.json`, or in
+the folder with the most scenarios. It writes the guides to `guides/` in the
+folder of the documentation (`docs.outputDir`, default `docs/atlas`), next to
+[the pages of the system](./layers.md). A tag that is not valid is an error,
+and nothing is written.
 
-```text
-path/to/UITest.Codeunit.al#ProcedureName
-```
-
-The default output directory is `docs/generated`. Override it with:
-
-```powershell
-bca docs generate $uiTest `
-  --procedure EDIPartnersList_NewPartner_PersistsGeneralFields `
-  --output-dir artifacts/docs
-```
-
-Generated Markdown contains only the AL file name, procedure name, and SHA-256
-fingerprint; it does not expose a local repository path. It is deterministic:
-generating from unchanged AL produces the same file. Literal test values are
-presented as examples so readers know to choose values appropriate for their
-environment.
-
-For a directory, BC Atlas generates every documented scenario plus
-`index.md`:
-
-```powershell
-bca docs validate test/UITest
-bca docs generate test/UITest --output-dir docs/generated
-```
-
-## Presentation and export
-
-One run produces any combination of formats from the same AL source:
-
-```powershell
-bca docs generate test/UITest --app app --export markdown,html,dita,ado-csv,bpmn
-```
-
-| `--export` | Files | Use it for |
+| Format | Files in `guides/` | Use it for |
 | --- | --- | --- |
 | `markdown` (default) | `<id>.md`, `use-case-<feature>.md`, `journey-<name>.md`, `runbook.md`, `index.md`, `link-map.svg`, `diagrams/*.svg` | Repository docs, GitHub/Azure DevOps wikis, DocFX |
-| `html` | `index.html` (one self-contained file) | Sharing, printing to PDF, pipeline artifacts |
-| `dita` | `<id>.dita`, `documentation.ditamap` | DITA Open Toolkit, CCMS and help-authoring tools |
-| `ado-csv` | `test-cases.csv` | Azure DevOps Test Plans: grid view → Import test cases |
-| `bpmn` | `use-case-<feature>.bpmn`, `journey-<name>.bpmn` | Camunda Modeler, bpmn.io, Signavio, and other BPMN 2.0 tools |
+| `html` | `index.html` (one self-contained file) | Sharing, printing, pipeline artifacts |
 
-### User guide or test case
+Set the formats for every run with `docs.formats` in `.bca.json`.
 
-`--as guide` (default) writes task-oriented instructions. `--as testcase`
-writes the same scenario as a test case specification: ID, objective,
-preconditions, a numbered table with action, expected result, pass/fail, and
-actual result, and a sign-off block for UAT. Steps without an explicit
-`[THEN]` get a neutral expected result such as “The page opens”.
+A guide contains only the AL file name, procedure name, and SHA-256
+fingerprint; it does not expose a local repository path. It is deterministic:
+unchanged AL gives the same file. Literal test values are presented as
+examples so readers know to choose values appropriate for their environment.
 
-```powershell
-bca docs generate test/UITest --app app --as testcase --export markdown,html,ado-csv
-```
+The guides of the warehouse example are in
+[examples/docs/warehouse-app/guides](../examples/docs/warehouse-app/guides/index.md).
 
-### Real captions with `--app`
+### Real captions
 
-Without `--app`, BC Atlas derives labels from control names (`PartnerCode`
-becomes “Partner Code”). With `--app <app-root>`, it reads the app's AL source
-and uses what the user actually sees:
+BC Atlas reads the AL source of the app and uses what the user actually sees:
 
 - page captions, field captions (falling back to the source table field), and
   action captions, with access-key markers such as `&Post` removed;
@@ -285,22 +247,25 @@ and uses what the user actually sees:
 - page and action coverage in the index: which app pages and actions no
   documented scenario touches.
 
+A control the source does not declare gets a label from its name
+(`PartnerCode` becomes “Partner Code”).
+
 ### Languages
 
-`--language de-DE` translates the generated wording (headings, instructions,
-test-case columns) and takes captions and tooltips from the app's XLIFF file
+`--language de-DE` translates the generated wording (headings and
+instructions) and takes captions and tooltips from the app's XLIFF file
 for that language (for example `Translations/MyApp.de-DE.xlf`). Built-in
 wording exists for English and German; other languages use English wording with
 translated captions, and BC Atlas prints a warning. Texts you wrote in the tags
 (`[SCENARIO]`, `[GIVEN]`, `[THEN]`) appear as written.
 
-### Flow diagrams and BPMN
+### Flow diagrams
 
 Markdown and HTML include three diagrams, all derived from the same tags:
 
 | Diagram | Where | Shows |
 | --- | --- | --- |
-| Scenario flow | “At a glance” on every guide or test case | Each click as a step, from start to the `[THEN]` result. A `[THEN]` between two `[WHEN]` phases is a milestone; a repeated block has a loop marker. Long flows wrap into rows. |
+| Scenario flow | “At a glance” on every guide | Each click as a step, from start to the `[THEN]` result. A `[THEN]` between two `[WHEN]` phases is a milestone; a repeated block has a loop marker. Long flows wrap into rows. |
 | Use-case process | Top of every use-case page | One lane per permission set, one box per scenario in `[NEXT]`/`[REQUIRES]` order, and a decision where `[ALTERNATIVE]` paths branch. In HTML, a box links to its guide. |
 | End-to-end journey | Top of every journey page | The use-case process for the scenarios of one `[JOURNEY]`. |
 | Link map | `index.md` (`link-map.svg`) | All linked scenarios grouped by use case, with permission set and number of steps; `[RELATED]` and `[ALTERNATIVE]` as dashed lines. |
@@ -309,14 +274,7 @@ The scenario flow and the use-case process use BPMN 2.0 notation: a thin
 circle starts, a bold circle ends, a double circle marks a reached state, a
 diamond is a decision, and a box with `+` is a scenario that contains steps.
 
-`--export bpmn` writes the use-case process as a standard BPMN 2.0 file with
-diagram layout. Open it in Camunda Modeler, bpmn.io, Signavio, or any BPMN 2.0
-tool: the pool is the use case, the lanes are permission sets, and each
-scenario is a collapsed sub-process. Double-click a scenario to see its clicks
-as user tasks, with the full instruction in the documentation field. The file
-is generated: change the AL tags and regenerate rather than editing it.
-
-![Use-case process for the warehouse example](../examples/docs/diagrams/use-case-warehouse-requests.svg)
+![Use-case process for the warehouse example](../examples/docs/warehouse-app/guides/diagrams/use-case-warehouse-requests.svg)
 
 ### Index, use cases, and journeys
 
@@ -331,11 +289,11 @@ is generated: change the AL tags and regenerate rather than editing it.
 - scenarios by feature, by role, by page, and by permission set;
 - a link to the support runbook, when a scenario has one;
 - coverage: the UI tests without documentation (tests that drive a
-  `TestPage` but have no `[SCENARIO]`), and, with `--app`, the pages without a
-  guide and the actions no scenario uses.
+  `TestPage` but have no `[SCENARIO]`), the pages without a guide, and the
+  actions no scenario uses.
 
-`bca docs validate` lists the UI tests without documentation too, without
-failing. `bca docs suggest` drafts their tags (a `[SCENARIO]` and a
+`bca docs --list` lists the UI tests without documentation too.
+`bca docs tag` drafts their tags (a `[SCENARIO]` and a
 `[WHEN]` from what each test does); with `--write` they go into the source, so
 documenting starts from a draft rather than an empty page. To make them a finding of `bca check` (and of the Problems panel and
 **Check** in the view), set `check.documentation` in `.bca.json` to `info`,
@@ -343,53 +301,43 @@ documenting starts from a draft rather than an empty page. To make them a findin
 (`undocumented-ui-test`) and every page a user opens that no guide shows
 (`page-without-guide`).
 
-### In the view and the layers
+### In the view and the pages of the system
 
 The guides are part of the BC Atlas view: every scenario is a node of the
 Pages lens that `documents` the pages its steps use, and every `[JOURNEY]` is
-a story through its stages. The page of a page in `bca layers` lists its
-guides, and with `--layers <folder>` (default `docs/layers`) every guide gets
-an **In the system** section with links to the pages of the system it uses.
+a story through its stages. In the documentation, the page of a page lists its
+guides, and every guide has an **In the system** section with links to the
+pages of the system it uses.
 
-## Inspect and edit metadata
+## Draft and edit tags
 
-All metadata operations work in a terminal and support machine-readable output:
-
-```powershell
-bca docs list test/UITest --format json
-bca docs show test/UITest --id edi-partner-create --format json
-bca docs glossary --format json
-bca docs automation test/UITest --provider github --format json
-bca docs set test/UITest --id edi-partner-create --tag RELATED --value edi-partner-edit
-bca docs unset test/UITest --id edi-partner-create --tag RELATED --value edi-partner-edit
+```sh
+bca docs tag test/UITest                                  # drafts for the UI tests without documentation
+bca docs tag test/UITest --procedure NoSeriesPage_DrillDown --write
+bca docs tag test/UITest --id edi-partner-create --set RELATED=edi-partner-edit --dry-run
+bca docs tag test/UITest --id edi-partner-create --set "GIVEN=A posting group exists." --qualifier MASTER-DATA
+bca docs tag test/UITest --id edi-partner-create --unset RELATED=edi-partner-edit
+bca docs tag --tags                                       # the tags BC Atlas reads
 ```
 
-Add `--dry-run` to preview a mutation without writing AL. Mutations only alter
-documentation comments inside the selected test procedure. The writer reparses
-and validates the result before atomically replacing the source file.
+Add `--dry-run` to preview a change without writing AL, and
+`--expected-hash` to reject it when the file changed after reading. A change
+only alters documentation comments inside the selected test procedure. The
+writer reparses and validates the result before atomically replacing the
+source file.
 
 ## Verification and CI
 
-Run the AL UI test with the normal Business Central test framework. Then
-generate its documentation and check that the repository remains clean:
+Run the AL UI tests with the normal Business Central test framework. Commit
+the documentation, and let the pipeline check that it is current
+([`examples/pipeline.yml`](../examples/pipeline.yml)):
 
 ```yaml
-- name: Generate AL UI-test documentation
-  run: >
-    node src/cli.js docs generate
-    ../App-Test/src/Partner/UITest/EDIPartnerCardUITest.Codeunit.al
-    --procedure EDIPartnersList_NewPartner_PersistsGeneralFields
-
-- name: Verify generated documentation is current
-  run: git diff --exit-code -- docs/generated
+- run: npx bca docs --check
 ```
 
-The test repository should be checked out at the revision corresponding to the
-application being documented.
-
-`bca docs automation <root>` produces the same three-step workflow for GitHub
-Actions or Azure Pipelines. It checks the live corpus before presenting the
-pipeline and does not maintain a separate automation configuration.
+It fails when a run would change a file, or when a tag is not valid; with
+`--strict`, also on warnings in the tags.
 
 ## Screenshots
 

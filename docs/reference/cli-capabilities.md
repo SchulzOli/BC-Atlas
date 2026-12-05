@@ -7,7 +7,15 @@ Run `npm run docs` after a capability changes.
 
 ## Commands by feature area
 
-### Analyze
+### Understand
+
+See how the system works: the map of apps, namespaces, and objects, and any part of it from the terminal.
+
+| Command | Invocation | Purpose |
+| --- | --- | --- |
+| `view` | `bca view [app-root]` | The BC Atlas view without a window: any lens, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. What the toolbar of the app does, from the terminal. |
+
+### Check
 
 Gate CI on the health of the code: cycles, forbidden dependencies, hot spots, and diagnostics.
 
@@ -15,28 +23,26 @@ Gate CI on the health of the code: cycles, forbidden dependencies, hot spots, an
 | --- | --- | --- |
 | `check` | `bca check [app-root]` | Assess the health of the code and fail CI on cycles, forbidden dependencies, or diagnostics. |
 
-### Export
+### Document
 
-Write what the app shows as files, look at any part of it from the terminal, and write user guides from AL UI tests.
+Write the documentation from the code and the UI tests, and keep it in sync with the source.
+
+| Command | Invocation | Purpose |
+| --- | --- | --- |
+| `docs` | `bca docs [app-root]` | Write the one documentation of a project, from its code and its UI tests, in sync with the source: the system explained from the whole down to each procedure, one page per app, namespace, and object, each with a picture, and a user guide per documented AL UI test. |
+| `docs.tag` | `bca docs tag [test-root]` | Write the documentation tags of AL UI tests: draft a [SCENARIO] and a [WHEN] for tests without documentation, or set and remove one tag of a documented test. |
+
+### Share
+
+Write the view as one file to hand on.
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |
 | `export` | `bca export [app-root]` | Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every lens, finding, and story. |
-| `view` | `bca view [app-root]` | The BC Atlas view without a window: any lens, story, or object of the one graph as text, JSON, CSV, Markdown, SVG, or PNG. What the toolbar of the app does, from the terminal. |
-| `layers` | `bca layers [app-root]` | The layered documentation, in sync with the source: the system explained from the whole down to each procedure, one page per app, namespace, and object, each with a picture. |
-| `docs.list` | `bca docs list <test-root>` | List documented UI-test scenarios. |
-| `docs.show` | `bca docs show <test-root>` | Show one scenario, its prerequisites, and its diagnostics. |
-| `docs.validate` | `bca docs validate <test-root>` | Validate IDs, tags, links, and prerequisite cycles. |
-| `docs.generate` | `bca docs generate <test-root>` | Generate user guides or test cases with flow diagrams as Markdown, HTML, DITA, Azure DevOps CSV, or BPMN. |
-| `docs.suggest` | `bca docs suggest <test-root>` | Draft the tags of UI tests without documentation: a [SCENARIO] and a [WHEN] from what each test does. |
-| `docs.set` | `bca docs set <test-root>` | Add or replace documentation metadata in AL source. |
-| `docs.unset` | `bca docs unset <test-root>` | Remove documentation metadata from AL source. |
-| `docs.automation` | `bca docs automation <test-root>` | Print a CI pipeline that keeps generated guides in sync. |
-| `docs.glossary` | `bca docs glossary` | List supported documentation tags and prerequisite types. |
 
-### Integrate
+### Set up
 
-Connect BC Atlas to AI agents.
+Create the settings of a project, and connect BC Atlas to AI agents.
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |

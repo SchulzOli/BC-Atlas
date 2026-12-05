@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bca-diagram" viewBox="0 0 547 161" width="547" height="161" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
-<rect class="background" width="547" height="161" fill="#ffffff"/>
-
-
-<g class="groups"><g class="group" data-group="use-case-warehouse-requests"><rect x="24" y="24" width="499" height="113" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/><text x="38" y="45" font-size="12" font-weight="700" fill="#334155">Warehouse requests</text></g></g>
-<g class="edges"><g class="edge" data-from="use-case-warehouse-requests.warehouse-request-create" data-to="use-case-warehouse-requests.warehouse-request-process" data-kind="flow"><path d="M271 89.5L283 89.5" fill="none" stroke="#0b62d6" stroke-width="2"/><polygon points="291,89.5 282,93 282,86" fill="#0b62d6" stroke="#0b62d6" stroke-width="1"/></g></g>
-<g class="nodes"><g class="node" data-node="use-case-warehouse-requests.warehouse-request-create"><rect x="38" y="64.5" width="233" height="50" rx="6" fill="#eef4fd" stroke="#0b62d6" stroke-width="2"/><text x="50" y="86.2" font-size="13" font-weight="700" fill="#1f2937">Create a new Warehouse Request</text><text x="50" y="101.2" font-size="11" fill="#4b5563">WAREHOUSE PROCESS · 4 steps</text></g><g class="node" data-node="use-case-warehouse-requests.warehouse-request-process"><rect x="291" y="56" width="218" height="67" rx="6" fill="#eef4fd" stroke="#0b62d6" stroke-width="2"/><text x="303" y="77.7" font-size="13" font-weight="700" fill="#1f2937">Process an existing warehouse</text><text x="303" y="94.6" font-size="13" font-weight="700" fill="#1f2937">request from the request list</text><text x="303" y="109.6" font-size="11" fill="#4b5563">WAREHOUSE PROCESS · 4 steps</text></g></g>
-
-</svg>

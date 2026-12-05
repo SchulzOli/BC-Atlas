@@ -19,7 +19,7 @@ export function publishedHtmlPath(file) {
 }
 
 let copied = 0;
-for (const folder of ["examples/docs"]) {
+for (const folder of ["examples/docs/warehouse-app/guides"]) {
   for (const name of readdirSync(path.join(root, folder)).filter((entry) => entry.endsWith(".html"))) {
     const target = path.join(dist, publishedHtmlPath(`${folder}/${name}`));
     mkdirSync(path.dirname(target), { recursive: true });

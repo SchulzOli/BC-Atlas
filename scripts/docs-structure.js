@@ -8,8 +8,8 @@ export const SECTIONS = [
     ["Configuration", "configuration.md"]
   ]],
   ["Show and document", [
-    ["Layered documentation, in sync with the source", "layers.md"],
-    ["Documentation from AL UI tests", "al-ui-test-documentation.md"]
+    ["The pages of the system, in sync with the source", "layers.md"],
+    ["User guides from AL UI tests", "al-ui-test-documentation.md"]
   ]],
   ["Check", [
     ["Health checks", "health-checks.md"]
@@ -25,8 +25,8 @@ export const SECTIONS = [
     ["Troubleshooting", "troubleshooting.md"]
   ]],
   ["Generated examples", [
-    ["Layered documentation (three-app example)", "../examples/layers/README.md"],
-    ["User guides from AL UI tests (warehouse example)", "../examples/docs/index.md"]
+    ["Documentation of the warehouse example", "../examples/docs/warehouse-app/README.md"],
+    ["Documentation of the three-app example", "../examples/docs/multi-app/README.md"]
   ]]
 ];
 

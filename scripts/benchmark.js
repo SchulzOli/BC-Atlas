@@ -17,7 +17,7 @@
 // machine; --compare fails (exit code 1) when the second is clearly slower or
 // larger. Numbers vary by machine; compare runs on the same one.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,7 @@ if (values.compare) process.exit(compare(...positionals));
 const modules = Number(values.modules);
 const perModule = Number(values["per-module"]);
 const repeat = Number(values.repeat);
-const commands = values.command ?? ["check", "layers", "export", "save"];
+const commands = values.command ?? ["check", "docs", "export", "save"];
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tree = path.resolve(values.tree ?? path.join(here, ".."));
 const cli = path.join(tree, "src", "cli.js");
@@ -217,8 +217,10 @@ function measure(args, env) {
 function bca(root, cache, command) {
   const [name, ...rest] = command.split(" ");
   const output = path.join(root, "out", name);
-  const args = name === "export" ? [...rest, "--output", `${output}.html`] : name === "layers" ? [...rest, "--output", output] : rest;
-  return measure([cli, name, root, ...args], { BCA_CACHE_DIR: cache });
+  const args = name === "export" ? [...rest, "--output", `${output}.html`] : name === "docs" ? [...rest, "--output", output] : rest;
+  // A tree from before the four tasks writes its documentation with `layers`.
+  const run = name === "docs" && !existsSync(path.join(tree, "src", "commands", "docs.js")) ? "layers" : name;
+  return measure([cli, run, root, ...args], { BCA_CACHE_DIR: cache });
 }
 
 /** The editor loop: the median time from a save to the updated view. */

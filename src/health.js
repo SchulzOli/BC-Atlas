@@ -96,7 +96,7 @@ function documentationFindings(guides, model, severity) {
     }),
     ...guides.undocumented.map(({ file, line, procedure }) => finding(severity, "undocumented-ui-test",
       `The UI test ${procedure} has no documentation`, {
-        fix: `Add // [SCENARIO] with what the user achieves, and [WHEN] and [THEN] for the steps (bca docs glossary).`,
+        fix: `Add // [SCENARIO] with what the user achieves, and [WHEN] and [THEN] for the steps (bca docs tag drafts them).`,
         file,
         line
       }))
@@ -277,7 +277,7 @@ function evidenceSummary(item, { markdown = false } = {}) {
   return [
     ...(primary && evidenceLocation(primary) ? [`Primary location: ${label(evidenceLocation(primary))}`] : []),
     ...(shown.length ? [`Supporting locations: ${shown.map(evidenceDescription).filter(Boolean).map(label).join(", ")}`] : []),
-    ...(omitted ? [`${omitted} additional evidence item(s) omitted; use JSON for all evidence`] : []),
+    ...(omitted ? [`${omitted} additional evidence item(s) omitted`] : []),
     ...(item.limitations?.length
       ? [`Limitations: ${markdown ? escapeCell(item.limitations.join("; ")) : item.limitations.join("; ")}`]
       : [])
@@ -319,7 +319,7 @@ export function formatHealthText(report, { limit = 50 } = {}) {
     for (const detail of evidenceSummary(item)) lines.push(`      ${detail}`);
   }
   if (report.findings.length > limit) {
-    lines.push(`  ... ${report.findings.length - limit} more; use --format json for the full list`);
+    lines.push(`  ... ${report.findings.length - limit} more; --format markdown lists them all`);
   }
   lines.push("", healthResultLine(report));
   return `${lines.join("\n")}\n`;

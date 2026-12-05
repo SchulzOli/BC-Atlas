@@ -19,22 +19,27 @@ The command writes three pictures of the warehouse example to
 - `data.svg` shows the tables and the code that reads and writes them;
 - `pages.svg` shows the pages and what they show.
 
-It generates the [user documentation](./docs/index.md) from the AL UI
-tests in `WarehouseUITests.al`, using real captions and tooltips from the app,
-as Markdown, a single [HTML file](./docs/index.html), DITA 1.3 tasks, and an
-Azure DevOps test-case CSV. The app's `Translations` folder contains a German
-XLIFF file; try `--language de-DE` to see translated output.
+It writes the [documentation of the warehouse example](./docs/warehouse-app/README.md)
+as `bca docs` does: the pages of the system, and in `guides/` the
+[user guides](./docs/warehouse-app/guides/index.md) from the AL UI tests in
+`WarehouseUITests.al`, using real captions and tooltips from the app, as
+Markdown and as a single [HTML file](./docs/warehouse-app/guides/index.html).
+The app's `Translations` folder contains a German XLIFF file; try
+`--language de-DE` to see translated output.
 
 `purchasing-app` is a purchase request process over several roles: request,
 release, approve, order, with its AL UI tests in `processes`.
 
 `multi-app` is a workspace with three apps that depend on each other, one of
 them without declaring it. `npm run examples` writes its
-[layered documentation](./layers/README.md):
+[documentation](./docs/multi-app/README.md):
 
 ```sh
-node src/cli.js layers examples/multi-app -o examples/layers
+node src/cli.js docs examples/multi-app -o examples/docs/multi-app
 ```
+
+[`pipeline.yml`](./pipeline.yml) is BC Atlas in a pipeline, in three lines:
+`bca check`, `bca docs --check`, and `bca export`.
 
 Export the view of an example, draw a lens, or check it:
 
@@ -42,7 +47,6 @@ Export the view of an example, draw a lens, or check it:
 node src/cli.js export examples/warehouse-app -o warehouse.html
 node src/cli.js view examples/warehouse-app --lens contracts --form diagram -o contracts.svg
 node src/cli.js view examples/warehouse-app --lens events -o events.svg
-node src/cli.js view examples/warehouse-app --format json -o atlas.json
 node src/cli.js check examples/warehouse-app
 ```
 

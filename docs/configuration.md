@@ -180,7 +180,7 @@ a policy violation. Configured violations are warnings and follow the normal
 
 Indirect findings are bounded candidates, not proof of runtime behavior.
 Unresolved calls, cycles, and depth limits are disclosed in
-`contextResponsibilities.summaries[].limitations`; the JSON finding evidence
+`contextResponsibilities.summaries[].limitations`; the finding evidence
 also identifies direct versus indirect effects. With no `check.contexts`
 setting, health output retains its existing shape. CLI and MCP checks use the
 same canonical analysis.
@@ -244,13 +244,14 @@ are its next steps.
 
 ## Shape the generated documentation
 
-[`bca layers`](./layers.md) writes every page and section in English unless
+[`bca docs`](./layers.md) writes every page and section in English unless
 `docs` says otherwise:
 
 ```json
 {
   "docs": {
-    "outputDir": "docs/layers",
+    "outputDir": "docs/atlas",
+    "formats": ["markdown", "html"],
     "pictures": "auto",
     "pages": { "stories": false, "lenses": ["data", "events"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
@@ -268,7 +269,8 @@ are its next steps.
 
 | Key | Default | Does |
 | --- | --- | --- |
-| `outputDir` | `docs/layers` | The folder of the pages |
+| `outputDir` | `docs/atlas` | The folder of the documentation; the user guides are in `guides/` below it |
+| `formats` | `["markdown"]` | The formats of the user guides: `markdown`, `html` |
 | `pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` |
 | `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `apps`, `namespaces`, `objects`, `lenses`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
 | `scope` | the whole system | Only objects that match `apps`, `namespaces`, `types`, and no entry of `exclude` are documented |
@@ -277,7 +279,7 @@ are its next steps.
 | `language` | `en` | `de`: the fixed headings, table headers, labels, and the footer in German |
 | `names` | | The file of a kind of page, with `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}`; links and pictures follow |
 | `templates` | | Folder with `<kind>.md` templates: <code v-pre>{{title}}</code>, <code v-pre>{{summary}}</code>, <code v-pre>{{picture}}</code>, <code v-pre>{{section "Uses"}}</code>, <code v-pre>{{body "Uses"}}</code>, <code v-pre>{{sections}}</code>, <code v-pre>{{footer}}</code>, and facts such as <code v-pre>{{name}}</code> |
-| `profiles` | | Named sets of the keys above for `bca layers --profile <name>`; each writes to its `outputDir`, or to `<outputDir>-<name>` |
+| `profiles` | | Named sets of the keys above for `bca docs --profile <name>`; each writes to its `outputDir`, or to `<outputDir>-<name>` |
 
 A setting that is not valid writes nothing: the error names the key and
 lists what can be chosen. See

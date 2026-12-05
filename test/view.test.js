@@ -389,8 +389,10 @@ test("bca view prints to the terminal and writes files by their extension", () =
     assert.equal(run("--stories", "-o", docs).status, 0);
     assert.match(readFileSync(docs, "utf8"), /^# BC Atlas Purchasing Example\n/u);
 
+    // The model has one file format, the ArchiMate exchange file: no JSON of our own.
     const json = run("--story", "system", "--format", "json");
-    assert.equal(JSON.parse(json.stdout).id, "system");
+    assert.equal(json.status, 2);
+    assert.match(json.stderr, /--format must be one of: text, md, csv, svg, png, link/u);
     const wrong = run("--lens", "nope");
     assert.equal(wrong.status, 2);
     assert.match(wrong.stderr, /unknown lens "nope"; this project has: overview, system, apps, .+, security, visibility\n/u);

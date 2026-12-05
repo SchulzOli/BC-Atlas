@@ -1,0 +1,143 @@
+{
+  "schema": "bc-atlas.layers/2",
+  "title": "BC Atlas Warehouse Example",
+  "counts": {
+    "apps": 1,
+    "namespaces": 3,
+    "objects": 9,
+    "relations": 29,
+    "findings": {
+      "error": 0,
+      "warning": 0,
+      "info": 2
+    }
+  },
+  "files": [
+    "README.md",
+    "apps/bc-atlas-warehouse-example.md",
+    "apps/bc-atlas-warehouse-example.svg",
+    "architecture-namespaces.svg",
+    "architecture.md",
+    "findings.md",
+    "guides/diagrams/journey-inbound-warehouse-request.svg",
+    "guides/diagrams/use-case-warehouse-requests.svg",
+    "guides/diagrams/warehouse-request-create.svg",
+    "guides/diagrams/warehouse-request-process.svg",
+    "guides/index.html",
+    "guides/index.md",
+    "guides/journey-inbound-warehouse-request.md",
+    "guides/link-map.svg",
+    "guides/runbook.md",
+    "guides/use-case-warehouse-requests.md",
+    "guides/warehouse-request-create.md",
+    "guides/warehouse-request-process.md",
+    "layers.json",
+    "lenses/apps.md",
+    "lenses/apps.svg",
+    "lenses/calls.md",
+    "lenses/calls.svg",
+    "lenses/contracts.md",
+    "lenses/contracts.svg",
+    "lenses/data.md",
+    "lenses/data.svg",
+    "lenses/events.md",
+    "lenses/events.svg",
+    "lenses/health.md",
+    "lenses/health.svg",
+    "lenses/modules.md",
+    "lenses/modules.svg",
+    "lenses/overview.md",
+    "lenses/overview.svg",
+    "lenses/pages.md",
+    "lenses/pages.svg",
+    "lenses/security.md",
+    "lenses/security.svg",
+    "lenses/system.md",
+    "lenses/system.svg",
+    "lenses/visibility.md",
+    "lenses/visibility.svg",
+    "namespaces/bca-example-automation.md",
+    "namespaces/bca-example-automation.svg",
+    "namespaces/bca-example-inventory.md",
+    "namespaces/bca-example-inventory.svg",
+    "namespaces/bca-example-ui.md",
+    "namespaces/bca-example-ui.svg",
+    "objects/codeunit-50101-warehouse-processor.md",
+    "objects/codeunit-50101-warehouse-processor.svg",
+    "objects/codeunit-50120-warehouse-notifications.md",
+    "objects/codeunit-50120-warehouse-notifications.svg",
+    "objects/codeunit-50122-warehouseuitests.md",
+    "objects/codeunit-50122-warehouseuitests.svg",
+    "objects/enum-50102-warehouse-handler.md",
+    "objects/enum-50102-warehouse-handler.svg",
+    "objects/interface-handles-warehouse-activity.md",
+    "objects/interface-handles-warehouse-activity.svg",
+    "objects/page-50110-warehouse-requests.md",
+    "objects/page-50110-warehouse-requests.svg",
+    "objects/pageextension-50111-warehouse-request-ext.md",
+    "objects/pageextension-50111-warehouse-request-ext.svg",
+    "objects/permissionset-50121-warehouse-process.md",
+    "objects/permissionset-50121-warehouse-process.svg",
+    "objects/table-50100-warehouse-request.md",
+    "objects/table-50100-warehouse-request.svg",
+    "stories/fix.md",
+    "stories/journey-inbound-warehouse-request.md",
+    "stories/system.md",
+    "system.svg"
+  ],
+  "objects": [
+    {
+      "type": "codeunit",
+      "id": "50101",
+      "name": "Warehouse Processor",
+      "page": "objects/codeunit-50101-warehouse-processor.md"
+    },
+    {
+      "type": "codeunit",
+      "id": "50120",
+      "name": "Warehouse Notifications",
+      "page": "objects/codeunit-50120-warehouse-notifications.md"
+    },
+    {
+      "type": "codeunit",
+      "id": "50122",
+      "name": "WarehouseUITests",
+      "page": "objects/codeunit-50122-warehouseuitests.md"
+    },
+    {
+      "type": "enum",
+      "id": "50102",
+      "name": "Warehouse Handler",
+      "page": "objects/enum-50102-warehouse-handler.md"
+    },
+    {
+      "type": "interface",
+      "name": "Handles Warehouse Activity",
+      "page": "objects/interface-handles-warehouse-activity.md"
+    },
+    {
+      "type": "page",
+      "id": "50110",
+      "name": "Warehouse Requests",
+      "page": "objects/page-50110-warehouse-requests.md"
+    },
+    {
+      "type": "pageextension",
+      "id": "50111",
+      "name": "Warehouse Request Ext.",
+      "page": "objects/pageextension-50111-warehouse-request-ext.md"
+    },
+    {
+      "type": "permissionset",
+      "id": "50121",
+      "name": "WAREHOUSE PROCESS",
+      "page": "objects/permissionset-50121-warehouse-process.md"
+    },
+    {
+      "type": "table",
+      "id": "50100",
+      "name": "Warehouse Request",
+      "page": "objects/table-50100-warehouse-request.md"
+    }
+  ]
+}

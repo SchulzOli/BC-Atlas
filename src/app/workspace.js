@@ -1,6 +1,6 @@
 // One analyzed AL project, shared by the VS Code extension (worker.js) and its
 // static export. The one view reads from here (atlas.js), so the app,
-// `bca check`, `bca layers`, and `bca export` always show the same.
+// `bca check`, `bca docs`, and `bca export` always show the same.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";

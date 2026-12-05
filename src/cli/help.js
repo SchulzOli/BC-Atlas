@@ -29,11 +29,12 @@ function topLevelName(definition) {
 
 // One-line summaries for the overview; the full purpose is in each command's help.
 const SHORT = {
+  view: "The map without a window: any lens, story, or object as text, CSV, Markdown, SVG, or PNG",
   check: "Gate CI on health: cycles, forbidden dependencies, hot spots, diagnostics",
+  docs: "Write the documentation from the code and the UI tests, in sync with the source (--check, --list, docs tag)",
   export: "Write the view as one offline HTML file to share",
-  mcp: "Start the Model Context Protocol server for AI agents",
-  view: "The view without a window: any lens, story, or object as text, JSON, CSV, Markdown, SVG, or PNG",
-  layers: "The documentation, in sync with the source: how it works, how it is connected, down to each procedure"
+  init: "Write the first .bca.json of a project, or rewrite an older one",
+  mcp: "Start the Model Context Protocol server for AI agents"
 };
 
 export function overviewHelp(capabilities) {
@@ -46,9 +47,10 @@ export function overviewHelp(capabilities) {
     "",
     "Start here, in the folder of your repository (one app or many)",
     ...[
-      ["bca layers", "write the documentation: how it works, how the apps and namespaces are connected, down to each procedure"],
-      ["bca layers --check", "fail when that documentation is not in sync with the source (a step for a pipeline)"],
       ["bca view", "what there is to see, in the terminal: the lenses and stories of the view"],
+      ["bca check", "the health of the code: fails on a finding (a step for a pipeline)"],
+      ["bca docs", "write the documentation: how it works, down to each procedure, and the user guides from the UI tests"],
+      ["bca docs --check", "fail when that documentation is not in sync with the source (a step for a pipeline)"],
       ["bca export", "the view as one file to open in a browser: it opens on how it works"]
     ].map(([command, does]) => `  ${command.padEnd(31)}${does}`),
     ""
@@ -60,9 +62,7 @@ export function overviewHelp(capabilities) {
       const name = topLevelName(definition);
       if (seen.has(name)) continue;
       seen.add(name);
-      rows.push(name === "docs"
-        ? ["docs", "Turn AL UI tests into user guides and test cases (list, validate, generate, ...)"]
-        : [name, SHORT[name] ?? definition.purpose.replace(/\.$/u, "")]);
+      rows.push([name, SHORT[name] ?? definition.purpose.replace(/\.$/u, "")]);
     }
     lines.push(area.title, ...aligned(rows), "");
   }
@@ -76,27 +76,10 @@ export function overviewHelp(capabilities) {
     "Next steps",
     "  bca check ./app            health gate for an AL project",
     "  bca help <command>         show options and examples for one command",
-    "  bca help --format json     print the machine-readable command contract",
     "",
     `Documentation: ${DOCS_URL}`
   );
   return `${lines.join("\n")}\n`;
-}
-
-export function docsOverviewHelp(capabilities) {
-  const commands = visibleCommands(capabilities).filter(({ id }) => id.startsWith("docs."));
-  return [
-    "bca docs - user guides generated from AL UI tests",
-    "",
-    "Usage",
-    "  bca docs <command> <test-root> [options]",
-    "",
-    "Commands",
-    ...columns(commands.map((definition) => [definition.id.slice(5), definition.purpose.replace(/\.$/u, "")]), 2, 4),
-    "",
-    "Run \"bca docs <command> --help\" for options and examples.",
-    ""
-  ].join("\n");
 }
 
 const MAX_INLINE_ENUM = 24;
