@@ -71,7 +71,9 @@ Removed on purpose, and not coming back without a new reason:
 
 - A target architecture: proposals, components, layers, baselines.
 - Running the AL compiler or its code analyzers.
-- A history of the documentation by commit or release, and trend reports.
+- A stored history of the documentation by commit or release, and trend
+  reports built on one. Comparing two git states on demand stores nothing
+  and is not ruled out.
 - Diagram views beside the lenses, and D2 or PDF output.
 - The Markdown report and the knowledge graph (RDF, OWL): `bca layers`
   documents a repository.
