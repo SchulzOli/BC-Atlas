@@ -10,6 +10,16 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Added
 
+- **A large project stays readable.** A map never draws more nodes than
+  `map.maxNodes` (default 2,000): above it each namespace stands for its
+  objects, then each app, and where no group can the most connected nodes
+  stay. The map says so and names the next step. Pictures of `bca view`
+  keep to it; text, Markdown, and CSV list everything.
+- **A message with a next step for every empty or broken state:** no AL
+  objects in the folder (or none the filters leave), files with a syntax
+  error (the check names them, Start and `bca view` say that they show what
+  could be read), no UI tests, no Git repository or no such state to
+  compare with, and too many nodes.
 - **The model as an ArchiMate exchange file.** `bca export --format
   archimate` (and `format` of the MCP tool) writes every app, namespace,
   object, and user guide as an element and every relation as a relationship

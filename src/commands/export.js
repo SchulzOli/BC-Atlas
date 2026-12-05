@@ -11,6 +11,7 @@ import { UsageError } from "../cli/errors.js";
 import { loadConfig } from "../config.js";
 import { VIEWS } from "../app/atlas.js";
 import { renderExchange } from "../archimate-exchange.js";
+import { unreadNotice } from "./view.js";
 
 /**
  * Where the file opens: a part of the map (a level, a viewpoint, or a status),
@@ -68,6 +69,7 @@ export async function writeExport(input, values = {}, { log = () => {} } = {}) {
   await fs.writeFile(output, html);
   const { title, summary } = snapshot.atlas;
   log(`${title}: ${summary.objects} object(s), health ${summary.health.passed ? "passed" : "failed"}.`);
+  if (snapshot.atlas.unread?.length) log(unreadNotice(snapshot.atlas.unread));
   return [output];
 }
 

@@ -178,6 +178,31 @@ try {
 }
 metrics.ms = Math.round(performance.now() - started);
 
+// ------------------------------------------------------------------ large
+// No view draws more nodes than map.maxNodes: on every level, in every viewpoint, by every status.
+started = performance.now();
+const large = { ms: 0, max: 0, views: 0, most: 0, over: [], stood: 0 };
+try {
+  const S = globalThis.BCA_SCENE;
+  const atlas = await shared.atlas();
+  const found = S.index(atlas);
+  large.max = atlas.map?.maxNodes ?? S.MAX_NODES;
+  for (const level of atlas.levels.filter(({ id }) => id !== "procedures")) {
+    for (const viewpoint of atlas.viewpoints) {
+      for (const status of ["", ...atlas.statuses.map(({ id }) => id)]) {
+        const scene = S.scene(atlas, found, { ...S.DEFAULTS, level: level.id, viewpoint: viewpoint.id, status }, undefined, { max: true });
+        large.views++;
+        large.most = Math.max(large.most, scene.entries.length);
+        if (scene.most) large.stood++;
+        if (scene.entries.length > large.max) large.over.push(`${level.id} ${viewpoint.id} ${status}: ${scene.entries.length}`);
+      }
+    }
+  }
+} catch (error) {
+  large.over.push(error.message);
+}
+large.ms = Math.round(performance.now() - started);
+
 // ---------------------------------------------------------------- changes
 // What a pull request does: a page that a user guide shows changes in the working copy.
 // Against HEAD the page is changed and its guides are affected. The file is put back.
@@ -233,6 +258,7 @@ const failures = [
   ...(start.opensOn !== "start" ? [`the exported file opens on ${start.opensOn}, not on Start`] : []),
   ...(start.nowhere.length || !start.numbers ? [`${start.nowhere.length} number(s) of Start lead nowhere: ${start.nowhere.slice(0, 5).join("; ")}`] : []),
   ...(metrics.incomplete.length || metrics.compared.length < 2 ? [`${metrics.incomplete.length} namespace(s) without every number: ${metrics.incomplete.slice(0, 5).join("; ")}`] : []),
+  ...(large.over.length || !large.views ? [`${large.over.length} view(s) draw more than ${large.max} nodes: ${large.over.slice(0, 5).join("; ")}`] : []),
   ...(changes.failed ? [`the comparison with Git failed: ${changes.failed}`] : []),
   ...(!changes.skipped && !changes.failed && (changes.changed !== "changed" || affectedGuides < changes.expected.length) ? [`a change of ${changes.page} is ${changes.changed ?? "not seen"} and affects ${affectedGuides} of its ${changes.expected.length} guide(s)`] : []),
   ...(typeof generated === "string" ? [`the guides could not be generated: ${generated}`] : [])
@@ -253,6 +279,7 @@ const lines = [
   `| Kinds of relation that are an ArchiMate relationship | ${Object.keys(archimate.relationships).length} of ${archimate.relations} | all |`,
   `| Numbers of Start that lead to nodes or findings | ${start.numbers - start.nowhere.length} of ${start.numbers} | all |`,
   `| Namespaces with every number to compare by | ${metrics.modules - metrics.incomplete.length} of ${metrics.modules} | all |`,
+  `| Views that draw at most map.maxNodes (${large.max}) nodes; the largest draws ${large.most}, and in ${large.stood} a group stands for its nodes | ${large.views - large.over.length} of ${large.views} | all |`,
   `| Guides affected by a change of the page they show (${changes.skipped || changes.page}) | ${changes.skipped ? "not compared" : `${affectedGuides} of ${changes.expected.length}`} | all |`,
   `| Guides generated | ${typeof generated === "string" ? "failed" : `${generated} files`} | |`,
   "",
@@ -269,5 +296,5 @@ const lines = [
   failures.length ? `**Failed:** ${failures.join("; ")}.` : "Every floor holds."
 ];
 console.log(lines.join("\n"));
-if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, metrics, changes, failures }, null, 2)}\n`);
+if (values.json) writeFileSync(values.json, `${JSON.stringify({ commit: process.env.BCAPPS_COMMIT, resolution, guides, archimate, start, metrics, large, changes, failures }, null, 2)}\n`);
 if (failures.length) process.exit(1);

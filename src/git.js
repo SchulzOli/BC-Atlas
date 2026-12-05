@@ -25,7 +25,7 @@ function run(root, args, { binary = false } = {}) {
     const errors = [];
     child.stdout.on("data", (chunk) => out.push(chunk));
     child.stderr.on("data", (chunk) => errors.push(chunk));
-    child.on("error", (error) => reject(new Error(error.code === "ENOENT" ? "git is not installed, or not on the PATH" : error.message)));
+    child.on("error", (error) => reject(new Error(error.code === "ENOENT" ? "Git is not installed, or not on the PATH: comparing with another state needs it. Install Git, or leave --against and sources.git out" : error.message)));
     child.on("close", (code) => {
       if (code) reject(new Error(Buffer.concat(errors).toString("utf8").trim() || `git ${args[0]} failed`));
       else resolve(binary ? Buffer.concat(out) : Buffer.concat(out).toString("utf8"));
@@ -40,7 +40,7 @@ function run(root, args, { binary = false } = {}) {
  */
 export async function gitChanges(folder, ref) {
   const root = await findGitRoot(folder);
-  if (!root) throw new Error(`${folder} is in no Git repository: there is nothing to compare with. Run git init, or leave --against and sources.git out`);
+  if (!root) throw new Error(`${folder} is in no Git repository, so there is nothing to compare with. Run git init and commit, or leave --against and sources.git.against out`);
   let commit;
   try {
     commit = (await run(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).trim();

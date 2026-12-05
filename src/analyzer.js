@@ -301,7 +301,7 @@ export async function analyze(input, { parseCache, symbols: preloadedSymbols, fi
       diagnostics.push({
         severity: "error",
         code: "parse-error",
-        message: "tree-sitter reported one or more syntax errors",
+        message: "The file has a syntax error, so BC Atlas read only a part of it. Fix the syntax in the AL editor (the AL compiler names the line) and run again",
         file: reportedFile
       });
     }

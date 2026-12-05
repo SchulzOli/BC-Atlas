@@ -169,6 +169,7 @@ button { cursor: pointer; }
 .page { min-height: 0; overflow: auto; padding: 28px max(24px, calc((100% - 1120px) / 2)) 48px; background: var(--canvas); }
 .page > header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .page > header p { margin: 6px 0 0; color: var(--muted); max-width: 72ch; }
+.notice { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid #D55E00; border-radius: 8px; background: var(--bg); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 22px; align-items: start; }
 .tile { padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-solid); box-shadow: var(--shadow); min-width: 0; }
 .tile.wide { grid-column: 1 / -1; }

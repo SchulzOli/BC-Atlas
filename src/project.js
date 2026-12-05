@@ -82,6 +82,18 @@ async function projectContext(input, values = {}) {
 }
 
 /**
+ * What to say when there is nothing to show: no AL object in the folder, or none that the filters leave.
+ * @param filtered the options, when the folder has objects and the filters leave none
+ */
+export function noProject(folder, filtered) {
+  if (filtered) {
+    const set = [["namespace", "--namespace"], ["type", "--type"], ["include", "--include"], ["exclude", "--exclude"], ["paths", "--paths"]].filter(([key]) => [filtered[key]].flat().filter(Boolean).length).map(([, name]) => name);
+    return `No AL object of ${folder} is left by the filters${set.length ? ` (${set.join(", ")}, or sources.al in .bca.json)` : " of sources.al in .bca.json"}. Leave a filter out, or widen it`;
+  }
+  return `No AL objects in ${folder}: BC Atlas reads the .al files of an AL app. Name the folder with app.json (bca view <folder>), or open it in VS Code`;
+}
+
+/**
  * Reads a project.
  * @param context { cache, parseCache }: a shared `cache` Map reuses one parse
  *   of the same project and selection across calls
@@ -99,7 +111,7 @@ export async function loadProject(input, values = {}, { cache, parseCache } = {}
   // The shared model is only read (test/project-cache.test.js freezes it).
   const model = addInsights(filterModel({ ...project, projectRoot, selectedPath }, options), options.forbiddenDependencies ?? []);
   if (!model.objects.length) {
-    throw new Error(`no AL objects found in ${selectedPath}; check the path and the --include, --exclude, --namespace, --type, and --paths filters`);
+    throw new Error(noProject(selectedPath, project.objects?.length ? options : undefined));
   }
   const seriousDiagnostics = model.diagnostics.filter(({ severity }) => severity === "error" || severity === "warning");
   if (options.strict && seriousDiagnostics.length) {

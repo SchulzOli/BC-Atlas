@@ -100,7 +100,8 @@
     const within = inner?.kind === "object" ? await inside(state.inside) : undefined;
     // A large export leaves out what is inside each object: then the view shows what is next to it.
     if (inner?.kind === "object" && !within) Object.assign(state, { inside: "", focus: inner.id });
-    return S.scene(atlas, found, state, within);
+    // Never more nodes than map.maxNodes: above it a group stands for its nodes.
+    return S.scene(atlas, found, state, within, { max: true });
   }
 
   // ----------------------------------------------------------------- graph

@@ -28,10 +28,14 @@ export async function writeView(input, values = {}) {
   return { ...result, output };
 }
 
+/** What to say when files have a syntax error: the result is what could be read. */
+export const unreadNotice = (files) => `${files.length} file(s) with a syntax error (${files.slice(0, 5).join(", ")}${files.length > 5 ? `, and ${files.length - 5} more` : ""}): the result shows what could be read of ${files.length === 1 ? "it" : "them"}. Fix the syntax in the AL editor; bca check names every file.`;
+
 export async function viewCommand(input, values) {
   // The model has one file format, the ArchiMate exchange file; a JSON of our own is not written.
   if ((values.format ?? EXTENSIONS[path.extname(values.output ?? "").toLowerCase()]) === "json") throw new UsageError("bca view writes text, md, csv, svg, png, or link, not json");
   const { content, output, scene, atlas, counts } = await writeView(input, values);
+  if (atlas?.unread?.length) console.error(unreadNotice(atlas.unread));
   if (!output) {
     process.stdout.write(content);
     return;

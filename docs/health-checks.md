@@ -31,7 +31,7 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 
 | Rule | Default severity | Trigger |
 | --- | --- | --- |
-| `parse-error` | error | tree-sitter could not parse a file. |
+| `parse-error` | error | A file has a syntax error and was read only in part: what is in it may be missing on the map. Fix the syntax in the AL editor. |
 | `forbidden-dependency` | from the policy | A dependency matches a `forbiddenDependencies` rule. |
 | other diagnostics | warning or error | Analysis diagnostics such as unreadable symbol packages. |
 | `undeclared-app-dependency` | warning | An app uses another without naming it in the `dependencies` of its `app.json`; the AL compiler does not build it. One finding per pair of apps, on the first line that uses the other app. Configure with `check.undeclaredDependencies`. |

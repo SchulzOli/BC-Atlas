@@ -821,7 +821,33 @@
    * @returns { key, view, title, summary, within, entries: [{ node, at }], place, nodes: [{ label, group, color }],
    *   classOf, classes: [{ key, label, color, count }], edges: [[from, to, kind, weight]], kinds, groups }
    */
-  function scene(atlas, found, given, within) {
+  // What a map draws at most when .bca.json names no map.maxNodes.
+  const MAX_NODES = 2000;
+  const STANDS = { modules: ["namespace", "namespaces"], apps: ["app", "apps"] };
+  /**
+   * The scene, and with `max` never more nodes than the map draws (map.maxNodes of .bca.json, with `max: true`).
+   * Above it a group stands for its nodes: the namespaces for the objects, then the apps. Where no group can
+   * (a focus, the inside of a namespace), the most connected nodes stay. `most` of the result says so:
+   * { nodes: what there was, max, by: "modules" | "apps" | undefined }, and the summary names the next step.
+   */
+  function scene(atlas, found, given, within, { max } = {}) {
+    const full = sceneOf(atlas, found, given, within);
+    const limit = max === true ? Number(atlas.map?.maxNodes) || MAX_NODES : Number(max) || 0;
+    if (!limit || full.entries.length <= limit) return full;
+    const count = fmtCount(full.entries.length);
+    const told = (shown, by, text) => ({ ...shown, key: `${shown.key}\nmost:${limit}:${by ?? ""}`, summary: `${text} ${shown.summary}`, most: { nodes: full.entries.length, max: limit, by } });
+    const state = effective(atlas, found, given);
+    if (!full.within && !full.flow && !state.focus) {
+      for (const level of { objects: ["modules", "apps"], modules: ["apps"] }[state.level] ?? []) {
+        if (!atlas.levels.some(({ id }) => id === level)) continue;
+        const stood = sceneOf(atlas, found, { ...given, level, inside: "" });
+        if (!stood.entries.length || stood.entries.length > limit) continue;
+        return told(stood, level, `${count} nodes are more than the map draws (map.maxNodes: ${fmtCount(limit)}), so each ${STANDS[level][0]} stands for its objects. Open ${level === "apps" ? "an app" : "a namespace"}, or set a filter, to see single objects.`);
+      }
+    }
+    return told(sceneOf(atlas, found, given, within, { most: limit }), undefined, `The ${fmtCount(limit)} most connected of ${count} nodes (map.maxNodes). Set a filter or a focus to see the others.`);
+  }
+  function sceneOf(atlas, found, given, within, { most } = {}) {
     const state = effective(atlas, found, given);
     const resolved = viewOf(atlas, state, levelOf(atlas, found, state));
     // The filter: what it lets through of the atlas. Dimmed, everything stays and what is out steps back.
@@ -1091,6 +1117,15 @@
         keep = new Set([start, end]);
         if (there.has(end)) for (const [at, steps] of there) if (back.has(at) && steps + back.get(at) === there.get(end)) keep.add(at);
       } else keep = new Set(walk(start, out, into, Math.max(1, Number(state.depth) || 1)).keys());
+    }
+    // More than the map draws and no group to stand for them: the most connected stay.
+    if (most && (keep ? keep.size : entries.length) > most) {
+      const degree = new Uint32Array(entries.length);
+      for (const [from, to] of links) {
+        degree[from]++;
+        degree[to]++;
+      }
+      keep = new Set([...(keep ?? entries.keys())].sort((a, b) => degree[b] - degree[a] || a - b).slice(0, most));
     }
     const renumber = new Map();
     const shownEntries = [];
@@ -1503,7 +1538,7 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

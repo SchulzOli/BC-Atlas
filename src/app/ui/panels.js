@@ -246,6 +246,7 @@
     const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
     return `
       <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p></header>
+      ${atlas.unread?.length ? `<p class="notice" data-notice="unread"><b>${plural(atlas.unread.length, "file")} with a syntax error:</b> ${esc(atlas.unread.slice(0, 5).join(", "))}${atlas.unread.length > 5 ? `, and ${fmt(atlas.unread.length - 5)} more` : ""}. The map shows what could be read of ${atlas.unread.length === 1 ? "it" : "them"}; fix the syntax in the AL editor and the rest appears.</p>` : ""}
       <div class="tiles">${tiles.map((tile) => `
         <section class="tile ${tile.size === "wide" ? "wide" : ""}${tone(tile)}" data-tile="${esc(tile.tile)}">
           <h2>${esc(tile.title)}</h2>${body[tile.tile](tile)}

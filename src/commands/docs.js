@@ -129,6 +129,9 @@ export async function syncDocs(input, values = {}) {
   };
 }
 
+/** What to say when a project has no AL UI test to write a guide from. */
+export const noUiTests = (root) => `No AL UI tests in ${root}: a user guide is written from a test codeunit that drives pages (a TestPage). Add one, or name its folder as sources.uiTests.path in .bca.json`;
+
 /** The documented UI tests of a project, and the ones without documentation. */
 async function listScenarios(input, values) {
   const root = path.resolve(values.projectRoot ?? input ?? ".");
@@ -136,10 +139,10 @@ async function listScenarios(input, values) {
   const workspace = new Workspace(root, analysis, { live: false });
   const { options } = await workspace.model();
   const found = await workspace.guideCorpus(options);
-  if (!found) return void console.log("No UI tests found.");
+  if (!found) return void console.log(noUiTests(root));
   const { corpus } = found;
   const file = (scenario) => portable(path.relative(corpus.root, scenario.path)) || path.basename(scenario.path);
-  if (!corpus.scenarios.length) console.log(`No documented UI tests in ${found.path}.`);
+  if (!corpus.scenarios.length) console.log(`No documented UI tests in ${found.path}: a user guide is written from a UI test with a [SCENARIO] tag. Run \`bca docs tag\` to draft the tags.`);
   for (const scenario of corpus.scenarios) {
     const item = scenarioSummary(scenario);
     console.log(`${item.id}\t${item.title}\t${file(scenario)}#${item.procedure}`);

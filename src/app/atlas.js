@@ -423,6 +423,7 @@ export async function createAtlas(workspace) {
   addGuides(graph, guides);
   const report = await health(workspace, graph, findings);
   const overview = await workspace.overview();
+  const unread = [...new Set(report.findings.filter(({ rule }) => rule === "parse-error").map(({ file }) => file).filter(Boolean))].sort();
   // Git: what is new, changed, removed, and affected against another state, and how often each object changes.
   const changes = markChanges(graph, await workspace.changes(), (await workspace.model()).options.projectRoot);
 
@@ -478,6 +479,10 @@ export async function createAtlas(workspace) {
     // The terms and metrics .bca.json marks as the ones that count here.
     important: Object.entries(context.config?.settings?.important ?? {}).filter(([, yes]) => yes).map(([name]) => name),
     ...(changes ? { changes } : {}),
+    // What the map draws at most (map.maxNodes): above it a group stands for its nodes.
+    ...(context.config?.settings?.map?.maxNodes ? { map: { maxNodes: context.config.settings.map.maxNodes } } : {}),
+    // The files with a syntax error: what is in them may be missing on the map.
+    ...(unread.length ? { unread } : {}),
     // The tiles of Start, when .bca.json names them: their order and size.
     dashboard: context.config?.settings?.dashboard,
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),

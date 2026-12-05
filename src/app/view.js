@@ -291,7 +291,8 @@ export async function renderView(workspace, options = {}) {
 
   const inner = state.inside ? atlas.nodes[found.position.get(state.inside)] : undefined;
   const within = inner?.kind === "object" ? await workspace.inside(state.inside) : undefined;
-  const scene = S.scene(atlas, found, state, within);
+  // A picture draws at most map.maxNodes; text, Markdown, and CSV list everything.
+  const scene = S.scene(atlas, found, state, within, { max: pictures });
   const flags = S.shown(scene, state, atlas);
   // In a list, what a search or a step lights up is what is listed.
   const lit = S.highlight(atlas, scene, state);
