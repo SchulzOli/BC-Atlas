@@ -1,5 +1,5 @@
 // The view without a window: what the toolbar of the app does, from a
-// terminal or an agent. A state (lens, form, what is opened, found, hidden,
+// terminal or an agent. A state (level, viewpoint, status, form, what is opened, found, hidden,
 // the step of a story) gives the same scene the page draws (ui/scene.js) and
 // the same picture (ui/graph.js), written as text, JSON, CSV, Markdown, SVG,
 // or PNG. `bca view` and the MCP tool bc_atlas_view call it.
@@ -19,8 +19,8 @@ export const VIEW_FORMS = S.FORMS;
 
 // The colors of the page (ui/atlas.css), light and dark.
 const LOOKS = {
-  light: { background: "#ffffff", surface: "#ffffff", text: "#141414", muted: "#6b6b6b" },
-  dark: { background: "#16171a", surface: "#16171a", text: "#ededed", muted: "#9a9a9a" }
+  light: { background: "#edf1f9", surface: "#ffffff", text: "#0b1b3a", muted: "#5a6b8c" },
+  dark: { background: "#0a1226", surface: "#152040", text: "#eaf0ff", muted: "#9aa9cc" }
 };
 const FONT = "Liberation Sans, Arial, Helvetica, sans-serif";
 
@@ -56,7 +56,7 @@ const oneOf = (value, allowed, name) => {
 
 /**
  * The state of the view a set of options asks for, as the page keeps it in its address.
- * @param options { lens, form, inside, focus, depth, select, find, check, story, step, color, size, group, hide, off }
+ * @param options { level, viewpoint, status, form, inside, focus, depth, select, find, check, story, step, size, group, hide, off }
  */
 export function viewState(atlas, options = {}) {
   const state = { ...S.DEFAULTS };
@@ -65,13 +65,20 @@ export function viewState(atlas, options = {}) {
   if (story) {
     const step = Number(options.step ?? 1);
     if (!Number.isInteger(step) || step < 1 || step > story.steps.length) throw new UsageError(`--step must be a number from 1 to ${story.steps.length} for the story "${story.id}"`);
-    Object.assign(state, { story: story.id, step: String(step - 1), lens: story.steps[step - 1].lens });
+    Object.assign(state, { story: story.id, step: String(step - 1), ...S.viewState(story.steps[step - 1].view) });
   } else {
     if (options.step !== undefined) throw new UsageError("--step needs --story");
-    if (options.lens && !atlas.lenses.some(({ id }) => id === options.lens)) {
-      throw new UsageError(`unknown lens "${options.lens}"; this project has: ${atlas.lenses.map(({ id }) => id).join(", ")}`);
+    // The three switches: a level, a viewpoint, a status. This project may not have every one of them.
+    for (const [name, offered] of [["level", atlas.levels], ["viewpoint", atlas.viewpoints], ["status", atlas.statuses]]) {
+      if (options[name] === undefined || options[name] === "") continue;
+      if (!offered.some(({ id }) => id === options[name])) throw new UsageError(`unknown ${name} "${options[name]}"; this project has: ${offered.map(({ id }) => id).join(", ")}`);
+      state[name] = options[name];
     }
-    state.lens = options.lens ?? atlas.lenses[0].id;
+    // The procedures are those of one object: the level is where --inside leads.
+    if (state.level === "procedures") {
+      if (!options.inside) throw new UsageError("--level procedures needs --inside, the object to look into");
+      state.level = "objects";
+    }
     if (options.inside) {
       const node = findNode(atlas, options.inside, "--inside");
       if (!["object", "app", "module"].includes(node.kind) || node.external) {
@@ -86,9 +93,8 @@ export function viewState(atlas, options = {}) {
     }
   }
   if (options.select) state.sel = findNode(atlas, options.select, "--select").id;
-  // Without --form a lens is drawn in the form it reads best in.
+  // Without --form a level is drawn in the form it reads best in.
   state.form = oneOf(options.form, S.FORMS, "--form") || "";
-  state.color = oneOf(options.color, S.COLORS, "--color");
   state.size = oneOf(options.size, S.SIZES, "--size");
   state.group = oneOf(options.group, S.GROUPS, "--group");
   state.q = options.find ?? "";
@@ -98,36 +104,50 @@ export function viewState(atlas, options = {}) {
   return state;
 }
 
-/** What there is to see, as data: the lenses and stories of the project with their sizes, and what they are read from. */
+/** The size of what each level and each viewpoint shows: [{ id, title, summary, reads, nodes, relations }]. */
+function sizes(atlas, found, offered, name) {
+  return offered.filter(({ id }) => id !== "procedures").map((item) => {
+    const scene = S.scene(atlas, found, { ...S.DEFAULTS, level: name === "level" ? item.id : "objects", viewpoint: name === "viewpoint" ? item.id : S.DEFAULTS.viewpoint });
+    return { id: item.id, title: item.title, summary: item.summary, reads: item.reads, nodes: scene.entries.length, relations: scene.edges.length };
+  });
+}
+
+/** What there is to see, as data: the levels, viewpoints, statuses, and stories of the project, and what they are read from. */
 export function viewOverview(atlas) {
   const found = S.index(atlas);
   return {
     schema: "bc-atlas.overview/1",
     project: atlas.title,
     summary: atlas.summary,
-    lenses: atlas.lenses.map((lens) => {
-      const scene = S.scene(atlas, found, { ...S.DEFAULTS, lens: lens.id });
-      return { id: lens.id, title: lens.title, summary: lens.summary, reads: lens.reads, nodes: scene.entries.length, relations: scene.edges.length };
-    }),
+    levels: [...sizes(atlas, found, atlas.levels, "level"), ...atlas.levels.filter(({ id }) => id === "procedures").map(({ id, title, summary, reads }) => ({ id, title, summary, reads }))],
+    viewpoints: sizes(atlas, found, atlas.viewpoints, "viewpoint"),
+    statuses: atlas.statuses.map(({ id, title, summary }) => ({ id, title, summary })),
     stories: atlas.stories.map(({ id, title, summary, kind, steps }) => ({ id, title, summary, kind, steps: steps.length })),
     findings: atlas.findings.length,
     sources: Object.fromEntries(atlas.sources)
   };
 }
 
-/** The overview: what there is to see, as the toolbar offers it. */
+/** The overview: what there is to see, as the switches of the map offer it. */
 function overviewText(atlas, found) {
   const { summary } = atlas;
   const width = (items) => Math.max(...items.map((item) => item.length), 0);
-  const scenes = atlas.lenses.map((lens) => S.scene(atlas, found, { ...S.DEFAULTS, lens: lens.id }));
-  const lensWidth = width(atlas.lenses.map(({ id }) => id));
   const storyWidth = width(atlas.stories.map(({ id }) => id));
+  const idWidth = width([...atlas.levels, ...atlas.viewpoints, ...atlas.statuses].map(({ id }) => id));
+  const sized = (rows) => rows.map(({ id, nodes, relations, summary: text }) => `  ${id.padEnd(idWidth)}  ${`${plural(nodes, "node")}, ${plural(relations, "relation")}`.padEnd(28)}  ${text}`);
   return [
     `${atlas.title}: ${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}.`,
     `Health ${summary.health.passed ? "passed" : "failed"}: ${plural(summary.health.error, "error")}, ${plural(summary.health.warning, "warning")}, ${summary.health.info} info.`,
     "",
-    "Lenses (bca view --lens <id>)",
-    ...atlas.lenses.map((lens, at) => `  ${lens.id.padEnd(lensWidth)}  ${`${plural(scenes[at].entries.length, "node")}, ${plural(scenes[at].edges.length, "relation")}`.padEnd(28)}  ${lens.summary}`),
+    "Levels (bca view --level <id>): how close",
+    ...sized(sizes(atlas, found, atlas.levels, "level")),
+    ...atlas.levels.filter(({ id }) => id === "procedures").map(({ id, summary: text }) => `  ${id.padEnd(idWidth)}  ${"with --inside <object>".padEnd(28)}  ${text}`),
+    "",
+    "Viewpoints (bca view --viewpoint <id>): which elements and relationships, here on the level of the objects",
+    ...sized(sizes(atlas, found, atlas.viewpoints, "viewpoint")),
+    "",
+    "Statuses (bca view --status <id>): what the colors say",
+    ...atlas.statuses.map(({ id, summary: text }) => `  ${id.padEnd(idWidth)}  ${text}`),
     "",
     "Stories (bca view --story <id>)",
     ...atlas.stories.map((story) => `  ${story.id.padEnd(storyWidth)}  ${plural(story.steps.length, "step").padEnd(9)}  ${story.title}: ${story.summary}`),
@@ -166,7 +186,7 @@ function sceneText(atlas, found, scene, flags, state) {
       const facts = [
         node.objectId,
         node.external ? "other app" : undefined,
-        node.level && scene.lens.color === "level" ? `${node.level}${node.canBe ? `, can be ${node.canBe}` : ""}` : undefined,
+        node.level && scene.view.status?.id === "visibility" ? `${node.level}${node.canBe ? `, can be ${node.canBe}` : ""}` : undefined,
         node.status,
         findings.length ? `${plural(findings.length, "finding")}, worst ${found.worst(at)}` : undefined
       ].filter(Boolean);
@@ -174,7 +194,7 @@ function sceneText(atlas, found, scene, flags, state) {
       for (const [kind, targets] of out.get(place) ?? []) {
         lines.push(`    -> ${scene.kinds[kind].kind} ${targets.slice(0, 8).join(", ")}${targets.length > 8 ? `, and ${targets.length - 8} more` : ""}`);
       }
-      if (state.check) for (const finding of findings) lines.push(`    ! ${finding.severity} ${finding.rule}: ${finding.message}${finding.fix ? ` Fix: ${finding.fix}` : ""}`);
+      if (S.checks(state)) for (const finding of findings) lines.push(`    ! ${finding.severity} ${finding.rule}: ${finding.message}${finding.fix ? ` Fix: ${finding.fix}` : ""}`);
     }
   }
   if (!rows.length) lines.push("Nothing to show here.");
@@ -209,7 +229,7 @@ export async function renderView(workspace, options = {}) {
   const atlas = await workspace.atlas();
   const found = S.index(atlas);
   const state = viewState(atlas, options);
-  const asked = ["lens", "inside", "focus", "story", "find", "select", "hide", "off"].some((name) => options[name] !== undefined && options[name] !== "" && options[name] !== false);
+  const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "find", "select", "hide", "off"].some((name) => options[name] !== undefined && options[name] !== "" && options[name] !== false);
 
   // Every story as one document.
   if (options.stories) {
@@ -246,7 +266,7 @@ export async function renderView(workspace, options = {}) {
 
   if (format === "text") return result(sceneText(atlas, found, scene, S.shown(scene, state, atlas), state));
   if (format === "json") return result(`${JSON.stringify(S.sceneData(atlas, found, scene, flags), null, 2)}\n`);
-  if (format === "md") return result(`${S.lensMarkdown(atlas, found, scene, flags)}\n`);
+  if (format === "md") return result(`${S.viewMarkdown(atlas, found, scene, flags)}\n`);
   if (format === "csv") {
     const rows = options.rows ?? "nodes";
     if (!["nodes", "relations"].includes(rows)) throw new UsageError("--rows must be nodes or relations");
@@ -268,7 +288,7 @@ export async function renderView(workspace, options = {}) {
     visible: flags.nodes,
     shown: flags.kinds,
     highlight: lit,
-    rings: state.check ? S.rings(scene, found) : undefined,
+    rings: S.checks(state) ? S.rings(scene, found) : undefined,
     sizes: S.sizeValues(scene, found, state.size, flags.degree),
     selected: state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1,
     look: { ...LOOKS[theme], font: FONT },

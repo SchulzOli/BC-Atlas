@@ -27,7 +27,7 @@ npm run check
 Try the CLI against the included sample project:
 
 ```sh
-node src/cli.js view examples/warehouse-app --lens overview -o dist/overview.svg
+node src/cli.js view examples/warehouse-app --level landscape -o dist/landscape.svg
 npm run examples
 ```
 

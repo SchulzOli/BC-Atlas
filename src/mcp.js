@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 
-import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_LENSES } from "./capabilities.js";
+import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
 import { runHealthCheck } from "./commands/check.js";
 import { writeView } from "./commands/view.js";
 import { viewOverview } from "./app/view.js";
@@ -81,7 +81,7 @@ function createMcpServer(version = pkg.version) {
   // VS Code extension shows. In a client that renders MCP Apps, the answer of bc_atlas_view is
   // that page; the page asks for everything else through bc_atlas_view_call.
   server.registerResource("BC Atlas view", APP_URI, {
-    description: "The BC Atlas view: the graph of the project with its lenses, findings, and stories.",
+    description: "The BC Atlas view: the map of the project with its levels, viewpoints, and statuses, its findings, and its stories.",
     mimeType: APP_MIME
   }, async () => {
     const { renderAppHtml } = await import("./app/page.js");
@@ -90,10 +90,12 @@ function createMcpServer(version = pkg.version) {
 
   server.registerTool("bc_atlas_view", {
     title: "BC Atlas view",
-    description: `Understand the system. Everything read from the AL source is one graph (apps, namespaces, objects, health rules, user guides, and what they do with each other); every node is an ArchiMate element and every relation an ArchiMate relationship. Without lens, story, inside, focus, or objects it returns what there is to see: the lenses and stories of the project. A lens (overview: how it works, in columns of ArchiMate elements from the application interfaces over the application components to the data objects; system, apps, modules, data, calls, events, contracts, pages, security, visibility, health) returns that part of the graph: nodes with their facts and findings, and relations. inside goes into one node: an object opens to its procedures and what each does, an app or a namespace to its objects; focus returns a node and what is near it; story returns a generated walk through the graph (system: what the system is; fix: what to fix; journey-<name>: an end-to-end journey of the user guides). objects returns the resolved model of the objects its selectors name, a part at a time (at most limit, default ${INSPECT_LIMIT}; next is the offset of the following page): detail summary gives each object in a line and the relations counted by kind, full every member and every relation with its evidence; a page lists its user guides. format text, md, or csv returns that text; with output it writes a file, also a picture (svg, png) in a form (2d, diagram, 3d). In a client that renders MCP Apps the user also sees the interactive view, opened on what was asked for. Reads the source; changes nothing but the output file.`,
+    description: `Understand the system. Everything read from the AL source is one graph (apps, namespaces, objects, health rules, user guides, and what they do with each other); every node is an ArchiMate element and every relation an ArchiMate relationship. Without level, viewpoint, status, story, inside, focus, or objects it returns what there is to see: the levels, viewpoints, statuses, and stories of the project. Three switches select a part of the graph: level (how close: landscape, how it works in columns of ArchiMate elements from the application interfaces over the application components to the data objects; apps; modules; objects; procedures of one object), viewpoint (which elements and relationships: layered, information, cooperation, structure, usage, organization), and status (what the colors say: health, guides, permissions, coupling, visibility). Any of them returns that part: nodes with their facts and findings, and relations. inside goes into one node: an object opens to its procedures and what each does, an app or a namespace to its objects; focus returns a node and what is near it; story returns a generated walk through the graph (system: what the system is; fix: what to fix; journey-<name>: an end-to-end journey of the user guides). objects returns the resolved model of the objects its selectors name, a part at a time (at most limit, default ${INSPECT_LIMIT}; next is the offset of the following page): detail summary gives each object in a line and the relations counted by kind, full every member and every relation with its evidence; a page lists its user guides. format text, md, or csv returns that text; with output it writes a file, also a picture (svg, png) in a form (2d, diagram, 3d). In a client that renders MCP Apps the user also sees the interactive view, opened on what was asked for. Reads the source; changes nothing but the output file.`,
     inputSchema: z.object({
       ...projectFields,
-      lens: z.string().optional().describe(`The part of the graph to return: ${VIEW_LENSES.join(", ")}; health needs a finding`),
+      level: z.enum(VIEW_LEVELS).optional().describe("How close: landscape (default; how it works, in columns), apps, modules, objects, or procedures (with inside: one object)"),
+      viewpoint: z.enum(VIEW_VIEWPOINTS).optional().describe("Which elements and relationships, by the ArchiMate viewpoint: layered (default, all), information (data objects and what uses them), cooperation (calls and events), structure (interfaces and what implements them), usage (pages, reports, user guides), organization (permission sets as business roles)"),
+      status: z.enum(VIEW_STATUSES).optional().describe("What the colors say: health (worst finding), guides (what a user guide documents and reaches), permissions, coupling (stable or unstable), visibility"),
       inside: z.string().optional().describe("Go into this node: an object (codeunit:50100, table:Sales Header, or a name), or an app or a namespace"),
       focus: z.string().optional().describe("Only this node and what is near it: a name, an ID, or a selector such as table:Customer"),
       depth: z.number().int().positive().optional().describe("Steps from the focus node (default 1)"),
@@ -109,8 +111,7 @@ function createMcpServer(version = pkg.version) {
       limit: z.number().int().min(1).max(500).optional().describe(`With objects: at most this many (default ${INSPECT_LIMIT})`),
       detail: z.enum(["summary", "full"]).optional().describe("With objects: summary (default), each object in a line, the relations counted by kind; full, members and relations with their evidence"),
       form: z.enum(VIEW_FORMS).optional().describe("Form of a picture (default 2d)"),
-      color: z.enum(["type", "namespace", "app", "level", "findings"]).optional(),
-      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]).optional(),
+            size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]).optional(),
       group: z.enum(["namespace", "app", "kind", "none"]).optional(),
       select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
       theme: z.enum(["light", "dark"]).optional(),
@@ -127,7 +128,7 @@ function createMcpServer(version = pkg.version) {
     try {
       const { path: input, objects, offset, limit, detail, strict, namespace, type, include, exclude, ...values } = args;
       // What the view inside the chat opens on: the project, and the address of what was asked for.
-      const address = new URLSearchParams(Object.entries({ lens: values.lens, story: values.story, inside: values.inside, sel: values.select }).filter(([, value]) => value)).toString();
+      const address = new URLSearchParams(Object.entries({ level: values.level === "procedures" ? "" : values.level, viewpoint: values.viewpoint, status: values.status, story: values.story, inside: values.inside, sel: values.select }).filter(([, value]) => value)).toString();
       const shown = { path: path.resolve(values.projectRoot ?? input), address: address ? `#${address}` : "" };
       const answer = (value) => ({ content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }], structuredContent: shown });
       if (objects) {
@@ -139,7 +140,7 @@ function createMcpServer(version = pkg.version) {
         const guides = linkGuides(model, await loadGuideCorpus(options), options);
         return answer(guides ? inspectModel(model, { ...asked, guides }) : result);
       }
-      const asked = ["lens", "inside", "focus", "story", "stories", "find", "select", "hide", "off"].some((name) => values[name] !== undefined && values[name] !== false);
+      const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "stories", "find", "select", "hide", "off"].some((name) => values[name] !== undefined && values[name] !== false);
       const format = values.format === "data" ? "json" : values.format ?? (values.output ? undefined : "json");
       if ((format === "svg" || format === "png") && !values.output) throw new Error(`a ${format} picture needs output, the file to write`);
       const { content, output, scene, atlas, counts, format: written } = await writeView(input, { ...values, format });
@@ -270,12 +271,12 @@ function createMcpServer(version = pkg.version) {
 
   // -------------------------------------------------------------- export
   server.registerTool("bc_atlas_export", {
-    description: "Share the view: write it as one offline HTML file that opens in any browser, with every lens, finding, and story, for people without BC Atlas. open names where the file opens: a lens, a story (such as journey-<name>), or a user guide by its document ID.",
+    description: "Share the view: write it as one offline HTML file that opens in any browser, with every level, viewpoint, and status of the map, every finding, and every story, for people without BC Atlas. open names where the file opens: a part of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID.",
     inputSchema: z.object({
       ...projectFields,
       output: z.string().min(1).optional().describe("The file to write (default: bc-atlas.html in the project)"),
       title: z.string().optional(),
-      open: z.string().optional().describe("Where the file opens: a lens, a story, or a user guide by its document ID")
+      open: z.string().optional().describe("Where the file opens: a part of the map, a story, or a user guide by its document ID")
     }),
     annotations: { readOnlyHint: false, idempotentHint: true }
   }, tool(async ({ path: input, output, ...values }) => {

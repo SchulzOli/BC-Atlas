@@ -2,11 +2,11 @@
 
 9 objects in 1 app, 29 relations. Health passed: 0 errors, 0 warnings, 2 info.
 
-![Overview](system.svg)
+![Landscape](system.svg)
 
 ## Start here
 
-1. **How it works**: the picture above, and [what is in it](lenses/overview.md).
+1. **How it works**: the picture above, and [what is in it](views/landscape.md).
 2. **[How it is connected](architecture.md)**: 1 app, 3 namespaces, and what depends on what.
 3. **Down the layers**: from the apps to each procedure, below.
 
@@ -36,24 +36,26 @@ The system from the whole down to each procedure. Every page links one layer up 
 | [BCA.Example.Inventory](namespaces/bca-example-inventory.md) | BC Atlas Warehouse Example | 4 |  | 2 (info) |
 | [BCA.Example.UI](namespaces/bca-example-ui.md) | BC Atlas Warehouse Example | 3 | depends on [BCA.Example.Inventory](namespaces/bca-example-inventory.md) |  |
 
-## Lenses
+## Views
 
-The other sides of the same system: each lens is a part of the one graph.
+The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.
 
-| Lens | Nodes | Relations | Shows |
+| View | Nodes | Relations | Shows |
 | --- | ---: | ---: | --- |
-| [Overview](lenses/overview.md) | 7 | 6 | How it works, from left to right: the application interfaces, the application components behind them, and the data objects. |
-| [System](lenses/system.md) | 9 | 21 | Every object and every relation between them. |
-| [Apps](lenses/apps.md) | 1 | 0 | The apps of the workspace, the apps they depend on, and what they use of each other. |
-| [Modules](lenses/modules.md) | 3 | 3 | Namespaces and what they use of each other. |
-| [Data](lenses/data.md) | 5 | 5 | Tables and the code that reads, writes, relates, and extends them. |
-| [Calls](lenses/calls.md) | 2 | 1 | Which objects call and run which. |
-| [Events](lenses/events.md) | 2 | 1 | Event publishers and their subscribers. |
-| [Contracts](lenses/contracts.md) | 3 | 3 | Interfaces and what implements them. |
-| [Pages](lenses/pages.md) | 6 | 6 | Pages and reports, and what they show, run, and contain. The user guides from the AL UI tests show which pages they document. |
-| [Permissions](lenses/security.md) | 6 | 6 | Permission sets and what they permit and include. |
-| [Visibility](lenses/visibility.md) | 9 | 21 | What is public, internal, or local, and what could be narrower. |
-| [Findings](lenses/health.md) | 3 | 2 | The rules of the health check and the objects they found. |
+| [Landscape](views/landscape.md) | 7 | 6 | How it works, from left to right: the application interfaces, the application components behind them, and the data objects. |
+| [Apps](views/apps.md) | 1 | 0 | The apps of the workspace, the apps they depend on, and what they use of each other. |
+| [Modules](views/modules.md) | 3 | 3 | Namespaces and what they use of each other. |
+| [Objects](views/objects.md) | 9 | 21 | Every object and every relation between them. |
+| [Information Structure](views/information.md) | 5 | 5 | Data objects and the code that reads, writes, relates, and extends them. |
+| [Application Cooperation](views/cooperation.md) | 3 | 2 | Which application components call and run which, and which publish events others subscribe to. |
+| [Application Structure](views/structure.md) | 3 | 3 | Application interfaces and what implements them. |
+| [Application Usage](views/usage.md) | 6 | 6 | Pages and reports, and what they show, run, and contain. The user guides from the AL UI tests show which pages they document. |
+| [Organization](views/organization.md) | 6 | 6 | Permission sets, as business roles, and what they permit and include. |
+| [Health](views/health.md) | 9 | 21 | Each node in the color of its worst finding. |
+| [Guide reach](views/guides.md) | 9 | 21 | What a user guide documents, what it reaches from there, and what no guide reaches. |
+| [Permissions](views/permissions.md) | 9 | 21 | What a permission set permits, and what none does. |
+| [Coupling](views/coupling.md) | 9 | 21 | How much depends on a node and how much it depends on: stable, balanced, or unstable. |
+| [Visibility](views/visibility.md) | 9 | 21 | What is public, internal, or local. |
 
 ## Stories
 

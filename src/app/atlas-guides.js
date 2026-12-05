@@ -3,8 +3,8 @@
 // journey ([JOURNEY]) is a story that walks through its stages.
 
 export const GUIDE_COLOR = "#7C3AED";
-// The lens that shows the guides, next to the pages they use.
-export const GUIDE_LENS = "pages";
+// The viewpoint that shows the guides, next to the pages they use.
+export const GUIDE_VIEWPOINT = "usage";
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const slug = (value) => String(value).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "journey";
@@ -39,16 +39,16 @@ export function addGuides(graph, linked) {
   }
 }
 
-/** The lens of the pages also shows the guides and what they document. */
-export function withGuides(lenses, graph) {
-  if (!graph.nodes.some(({ kind }) => kind === "guide")) return lenses;
-  return lenses.map((lens) => lens.id !== GUIDE_LENS ? lens : {
-    ...lens,
-    summary: `${lens.summary} The user guides from the AL UI tests show which pages they document.`,
-    reads: `${lens.reads}, and the documented AL UI tests`,
-    kinds: [...lens.kinds, "guide"],
-    relations: [...lens.relations, "documents"],
-    from: lens.from && [...lens.from, "guide"]
+/** The viewpoint of the pages also shows the guides and what they document. */
+export function withGuides(viewpoints, graph) {
+  if (!graph.nodes.some(({ kind }) => kind === "guide")) return viewpoints;
+  return viewpoints.map((viewpoint) => viewpoint.id !== GUIDE_VIEWPOINT ? viewpoint : {
+    ...viewpoint,
+    summary: `${viewpoint.summary} The user guides from the AL UI tests show which pages they document.`,
+    reads: `${viewpoint.reads}, and the documented AL UI tests`,
+    kinds: ["guide"],
+    relations: [...viewpoint.relations, "documents"],
+    from: viewpoint.from && [...viewpoint.from, "guide"]
   });
 }
 
@@ -90,7 +90,7 @@ export function journeyStories(graph, linked) {
       return {
         title: guide.title,
         text: `${guide.goal}${who.length ? ` Performed by ${who.join(", ")}.` : ""}`,
-        lens: GUIDE_LENS,
+        view: { level: "objects", viewpoint: GUIDE_VIEWPOINT },
         nodes: [graph.at(`guide::${guide.id}`), ...pages.map(({ key }) => graph.at(key))]
       };
     })

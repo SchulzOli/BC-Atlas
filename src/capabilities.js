@@ -5,8 +5,10 @@
 
 export const SEVERITIES = Object.freeze(["error", "warning", "info"]);
 export const FAIL_LEVELS = Object.freeze(["error", "warning", "info", "never"]);
-// What the view shows (the lenses of src/app/atlas.js), its forms, and what `bca view` writes.
-export const VIEW_LENSES = Object.freeze(["overview", "system", "apps", "modules", "data", "calls", "events", "contracts", "pages", "security", "visibility", "health"]);
+// What the map shows (the three switches of src/app/atlas.js), its forms, and what `bca view` writes.
+export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objects", "procedures"]);
+export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "organization"]);
+export const VIEW_STATUSES = Object.freeze(["health", "guides", "permissions", "coupling", "visibility"]);
 export const VIEW_FORMS = Object.freeze(["2d", "diagram", "3d"]);
 export const VIEW_FORMATS = Object.freeze(["text", "md", "csv", "svg", "png", "link"]);
 /** The four tasks, and the command of each. */
@@ -54,7 +56,7 @@ const pathsOption = string("Only analyze AL files in this folder or matching thi
 const exportOptions = {
   output: string("Output file (default: bc-atlas.html).", { group: OUTPUT, short: "o", value: "path" }),
   title: string("Title of the view.", { group: OUTPUT, value: "text" }),
-  open: string("Where the file opens: a lens, a story (such as journey-<name>), or a user guide by its document ID. A link to the file with its own address still wins.", { group: OUTPUT, value: "id" }),
+  open: string("Where the file opens: a level, a viewpoint, or a status of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID. A link to the file with its own address still wins.", { group: OUTPUT, value: "id" }),
   watch: flag("Write again whenever AL source, app.json, or .bca.json changes.", { group: OUTPUT }),
   debounce: string("Delay before writing again with --watch, in milliseconds.", { group: OUTPUT, value: "ms", default: "250" }),
   ...filterOptions,
@@ -128,11 +130,11 @@ export function createCapabilities(version) {
         id: "export",
         area: "export",
         argv: ["bca", "export", "[app-root]"],
-        purpose: "Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every lens, finding, and story.",
+        purpose: "Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story.",
         options: exportOptions,
         output: { type: "file", pathOption: "output", default: "bc-atlas.html" },
         rules: [
-          "A picture or a list of one lens, story, or object is what bca view writes."
+          "A picture or a list of one part of the map, of a story, or of an object is what bca view writes."
         ],
         examples: [
           "bca export ./app -o atlas.html",
@@ -144,9 +146,11 @@ export function createCapabilities(version) {
         id: "view",
         area: "view",
         argv: ["bca", "view", "[app-root]"],
-        purpose: "The BC Atlas view without a window: any lens, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. What the toolbar of the app does, from the terminal.",
+        purpose: "The map without a window: any part of the one graph, a story, or an object as text, CSV, Markdown, SVG, or PNG. What the switches of the app do, from the terminal.",
         options: {
-          lens: string(`What the graph shows: a part of the one graph (${VIEW_LENSES.join(", ")}). overview is how it works, in columns from who uses it to the data. Without a lens (and without --story), the command lists the lenses and stories of the project.`, { group: SELECTION, value: "id", default: "overview" }),
+          level: string("How close: the landscape (how it works, in columns from the application interfaces to the data objects), the apps, the modules (namespaces), the objects, or the procedures of one object (with --inside). Without a level, a viewpoint, a status, or a story, the command lists what the project has.", { group: SELECTION, enum: VIEW_LEVELS, default: "landscape" }),
+          viewpoint: string("Which elements and relationships, by the name of the ArchiMate viewpoint: layered (all of them), information (Information Structure: data objects and what uses them), cooperation (Application Cooperation: calls and events), structure (Application Structure: interfaces and what implements them), usage (Application Usage: pages, reports, and the user guides), organization (permission sets as business roles). It applies on every level.", { group: SELECTION, enum: VIEW_VIEWPOINTS, default: "layered" }),
+          status: string("What the colors say, on every level and in every viewpoint: health (the worst finding of a node, with a ring), guides (what a user guide documents and reaches), permissions (what a permission set permits), coupling (stable or unstable, sized by relations), visibility (public, internal, local). Without it, what each node is.", { group: SELECTION, enum: VIEW_STATUSES }),
           inside: string("Go into a node: an object opens to its procedures, triggers, and events and what each does with other objects; an app or a namespace to its objects. A name, an ID, or a selector such as codeunit:50100.", { group: SELECTION, value: "node" }),
           focus: string("Only this node and what is near it (see --depth). A name, an ID, or a selector such as table:Customer.", { group: SELECTION, value: "node" }),
           depth: string("How many steps from the --focus node.", { group: SELECTION, value: "n", default: "1" }),
@@ -154,13 +158,12 @@ export function createCapabilities(version) {
           hide: string("Kinds of node to leave out, as the legend names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           off: string("Kinds of relation to leave out (uses, reads, permits, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           check: flag("What Check does: a ring on every node with a finding in a picture; the findings with their fixes below each node in text.", { group: SELECTION }),
-          story: string("A story instead of a lens: its steps with their texts. With --step, the nodes of that step in its lens.", { group: "Stories", value: "id" }),
+          story: string("A story instead of a part of the map: its steps with their texts. With --step, the nodes of that step, where the step shows them.", { group: "Stories", value: "id" }),
           step: string("One step of the --story, from 1: what stands out in it.", { group: "Stories", value: "n" }),
           stories: flag("Every story of the system as one document (text or md).", { group: "Stories" }),
-          form: string("The form of a picture: a graph in a plane, boxes in layers in the direction of the relations, or a graph in space. Without it, the form the lens reads best in: a diagram for the overview and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
-          color: string("Color the nodes by this instead of what the lens does.", { group: RENDERING, enum: ["type", "namespace", "app", "level", "findings"] }),
+          form: string("The form of a picture: a graph in a plane, boxes in layers in the direction of the relations, or a graph in space. Without it, the form the level reads best in: a diagram for the landscape and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
           size: string("Size the nodes by this.", { group: RENDERING, enum: ["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"] }),
-          group: string("Hold the nodes together by this instead of what the lens does.", { group: RENDERING, enum: ["namespace", "app", "kind", "none"] }),
+          group: string("Hold the nodes together by this instead of what the level does.", { group: RENDERING, enum: ["namespace", "app", "kind", "none"] }),
           select: string("The selected node of a picture: it and its relations stand out.", { group: RENDERING, value: "node" }),
           theme: string("Colors of a picture.", { group: RENDERING, enum: ["light", "dark"], default: "light" }),
           width: string("Width of a picture in pixels.", { group: RENDERING, value: "px", default: "1440" }),
@@ -174,21 +177,21 @@ export function createCapabilities(version) {
         },
         output: { type: "text" },
         rules: [
-          "The same graph, lenses, stories, and exports as the app: one implementation draws the page and writes these files.",
-          "A lens with nothing in it does not exist for a project: health needs a finding.",
+          "The same graph, switches, stories, and exports as the app: one implementation draws the page and writes these files.",
+          "A level, viewpoint, or status with nothing in it does not exist for a project: modules need namespaces, guides need documented AL UI tests.",
           "The same options give the same picture every time; SVG and PNG are drawn by BC Atlas itself, without a browser."
         ],
         examples: [
           "bca view ./app",
-          "bca view ./app --lens data",
-          "bca view ./app --lens data --form diagram -o data.svg",
-          "bca view ./app --lens apps --form diagram --check -o apps.png",
+          "bca view ./app --viewpoint information",
+          "bca view ./app --level objects --viewpoint information --form diagram -o data.svg",
+          "bca view ./app --level apps --status coupling -o apps.png",
           "bca view ./app --inside codeunit:50100 --form diagram -o posting.svg",
           "bca view ./app --focus \"table:Sales Header\" --depth 2",
-          "bca view ./app --lens health --check",
+          "bca view ./app --level objects --status health",
           "bca view ./app --story fix",
           "bca view ./app --stories --format md -o docs/system.md",
-          "bca view ./app --lens system --format csv --rows relations -o relations.csv"
+          "bca view ./app --level objects --format csv --rows relations -o relations.csv"
         ]
       }),
       command({
@@ -201,7 +204,7 @@ export function createCapabilities(version) {
           check: flag("Write nothing; fail (exit code 1) when the documentation is not in sync with the source, or a documentation tag of a UI test is not valid.", { group: OUTPUT }),
           list: flag("Write nothing; list the documented UI tests with their IDs and what is wrong with them, and the UI tests without documentation.", { group: OUTPUT }),
           formats: string("The formats of the user guides, comma-separated: markdown (a page per guide), html (all guides as one page). Default: docs.formats in .bca.json, else markdown.", { group: OUTPUT, value: "formats" }),
-          pictures: string("Pictures of single objects: auto (up to 400 objects), all, or none (no pictures at all). The system, apps, namespaces, and lenses always get one unless none.", { group: OUTPUT, enum: ["auto", "all", "none"], default: "auto" }),
+          pictures: string("Pictures of single objects: auto (up to 400 objects), all, or none (no pictures at all). The system, apps, namespaces, and views always get one unless none.", { group: OUTPUT, enum: ["auto", "all", "none"], default: "auto" }),
           language: string("Language of the user guides, such as de-DE; captions come from the .xlf files of the app.", { group: OUTPUT, value: "tag", default: "en-US" }),
           profile: string("A documentation profile of docs.profiles in .bca.json: which pages and sections are written, for which part of the system, in which language, under which file names, and from which templates. Without it, the settings of docs itself.", { group: SELECTION, value: "name" }),
           strict: flag("Also fail on warnings in the documentation tags.", { group: GENERAL }),

@@ -3,7 +3,6 @@
 // (worker.js), and tests call it directly. Every method takes one plain
 // object and returns JSON.
 
-import { LENSES } from "./atlas.js";
 
 export function createService(workspace) {
   const methods = {
@@ -16,8 +15,6 @@ export function createService(workspace) {
       return object;
     },
     atlas: () => workspace.atlas(),
-    // What the graph can show, without analyzing anything.
-    lenses: () => LENSES.map(({ id, title, summary }) => ({ id, title, summary })),
     inside: async ({ id } = {}) => {
       const inside = await workspace.inside(String(id ?? ""));
       if (!inside) throw new Error("object not found");

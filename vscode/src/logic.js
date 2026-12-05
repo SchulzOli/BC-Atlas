@@ -93,9 +93,9 @@ function exportArgs(project, output) {
 }
 
 /**
- * The address of a view of the BC Atlas panel: what the graph shows (lens),
- * in which form, and what is selected, as the panel keeps it itself.
- * @param state { lens, form, sel, inside, focus, story, check, ... }
+ * The address of a view of the BC Atlas panel: what the map shows (level,
+ * viewpoint, status), in which form, and what is selected, as the panel keeps it itself.
+ * @param state { level, viewpoint, status, form, sel, inside, focus, story, check, ... }
  */
 function viewHash(state = {}) {
   const query = new URLSearchParams(Object.entries(state).filter(([, value]) => value !== undefined && value !== ""));

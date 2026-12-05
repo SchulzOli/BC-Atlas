@@ -20,24 +20,24 @@ import path from "node:path";
 import { UsageError } from "../cli/errors.js";
 
 /** The kinds of page `pages` and `names` speak of. */
-export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "lenses", "stories"]);
+export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
 /** The kinds with one page: `pages` takes only true or false for them. */
 const SINGLE = new Set(["readme", "architecture", "findings"]);
 /** The kind of page `sections` and the templates speak of, by the kind of `pages`. */
-const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", apps: "app", namespaces: "namespace", objects: "object", lenses: "lens", stories: "story" });
+const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", apps: "app", namespaces: "namespace", objects: "object", views: "view", stories: "story" });
 /**
  * The sections (H2) each kind of page can have, in the order they are written. A page has a
  * section only when there is something to say in it. The sections of a story are its steps,
  * so they have no fixed names.
  */
 export const LAYERS_SECTIONS = Object.freeze({
-  readme: Object.freeze(["Start here", "Layers", "Apps", "Namespaces", "Lenses", "Stories", "Findings", "Read from"]),
+  readme: Object.freeze(["Start here", "Layers", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
   architecture: Object.freeze(["Apps", "Namespaces"]),
   findings: Object.freeze(["Error", "Warning", "Info"]),
   app: Object.freeze(["Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
   object: Object.freeze(["Inside", "Uses", "Used by", "User guides", "Findings"]),
-  lens: Object.freeze(["Findings"]),
+  view: Object.freeze(["Findings"]),
   story: null
 });
 const LAYERS_SECTION_KINDS = Object.freeze(Object.keys(LAYERS_SECTIONS));
@@ -48,7 +48,7 @@ const LAYERS_NAME_PLACEHOLDERS = Object.freeze({
   apps: Object.freeze(["name"]),
   namespaces: Object.freeze(["name", "app"]),
   objects: Object.freeze(["name", "type", "id", "app", "namespace"]),
-  lenses: Object.freeze(["name", "id"]),
+  views: Object.freeze(["name", "id"]),
   stories: Object.freeze(["name", "id"])
 });
 /** What a template can hold: the parts of a page, and facts about what the page is of. */
@@ -256,9 +256,9 @@ export function profileInScope(profile, node) {
 // ------------------------------------------------------------------ German
 // The headings and labels buildLayers() writes itself. What it makes from the
 // source (the sentence about a part, the
-// message of a finding, the pages of the lenses and stories) stays as it is.
+// message of a finding, the pages of the views and stories) stays as it is.
 const DE_HEADINGS = {
-  "Start here": "Einstieg", Layers: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Lenses: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
+  "Start here": "Einstieg", Layers: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
@@ -267,7 +267,7 @@ const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
   Fact: "Merkmal", Value: "Wert", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Layer: "Ebene",
   Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
-  Lens: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
+  View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
 };
 /** The cells below these columns that are words of BC Atlas, not of the source. */
@@ -276,11 +276,11 @@ const DE_CELLS = {
   "Layer|What|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
     "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of layers 1 and 2": "über die Seiten der Ebenen 1 und 2", "inside the page of each object": "auf der Seite jedes Objekts" }
 };
-const DE_CRUMBS = { Lenses: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
+const DE_CRUMBS = { Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
 const DE_LINES = {
   "Layer 4: its procedures, triggers, and events, and what each of them does.": "Ebene 4: seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
   "The system from the whole down to each procedure. Every page links one layer up and one layer down.": "Das System vom Ganzen bis zur einzelnen Prozedur. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
-  "The other sides of the same system: each lens is a part of the one graph.": "Die anderen Seiten desselben Systems: jede Sicht ist ein Teil des einen Graphen.",
+  "The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.": "Dasselbe System auf jeder Ebene, in jedem Viewpoint und nach jedem Status: jede Sicht ist ein Teil des einen Graphen.",
   "Walks through the system, step by step.": "Rundgänge durch das System, Schritt für Schritt.",
   "The checks found nothing.": "Die Prüfungen haben nichts gefunden.",
   "An app is what is built and installed as one. A line is what one app uses of another: declared in app.json, undeclared (used, but not named there), or unresolved (not found anywhere).": "Eine App ist, was als Ganzes gebaut und installiert wird. Eine Linie ist, was eine App von einer anderen verwendet: deklariert in app.json, nicht deklariert (verwendet, aber dort nicht genannt) oder nicht aufgelöst (nirgends gefunden).",

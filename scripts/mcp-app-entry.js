@@ -41,7 +41,7 @@ window.BCA_MCP_HOST = {
   postMessage(message) {
     // What the view shows: the model is told, so that it can answer about it.
     if (message?.type === "state") {
-      const shown = [message.lens ? `the lens "${message.lens}"` : "", message.story ? `the story "${message.story}"` : ""].filter(Boolean).join(" and ");
+      const shown = [message.view ? `${message.view}` : "", message.story ? `the story "${message.story}"` : ""].filter(Boolean).join(" and ");
       if (shown) this.context(`The BC Atlas view shows ${shown}.`);
       return;
     }

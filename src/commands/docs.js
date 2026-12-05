@@ -2,7 +2,7 @@
 // tests, kept in sync with the source.
 //
 //   docs/atlas/
-//     README.md, architecture.md, findings.md, apps/, namespaces/, objects/, lenses/, stories/, ...
+//     README.md, architecture.md, findings.md, apps/, namespaces/, objects/, views/, stories/, ...
 //     guides/     the user guides from the documented AL UI tests (src/docs)
 //
 // The pages of the system (src/app/layers.js) and the guides link to each other.

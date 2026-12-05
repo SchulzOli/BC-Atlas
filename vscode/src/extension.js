@@ -348,11 +348,11 @@ async function activate(context) {
 
   const command = (id, handler) => context.subscriptions.push(vscode.commands.registerCommand(id, handler));
   // Seven commands, named like the areas and the four tasks: start, map, check, docs (and tag), export, setup.
-  command("bcAtlas.start", (hash) => AtlasPanel.show(context, typeof hash === "string" ? hash : "#"));
+  command("bcAtlas.start", (hash) => AtlasPanel.show(context, typeof hash === "string" ? hash : "#area=start"));
   // The map: on the object at the cursor, when there is one.
   command("bcAtlas.map", () => {
     const object = currentObject();
-    return AtlasPanel.show(context, logic.viewHash(object ? { lens: "system", sel: object.id } : { lens: "system" }));
+    return AtlasPanel.show(context, logic.viewHash(object ? { level: "objects", sel: object.id } : { level: "objects" }));
   });
   // What a CodeLens opens; not a command of the palette.
   command("bcAtlas.openObject", (id) => AtlasPanel.show(context, logic.viewHash({ sel: id })));

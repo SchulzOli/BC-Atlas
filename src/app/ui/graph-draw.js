@@ -9,10 +9,25 @@
   // ------------------------------------------------------------------ pens
   // A picture is drawn through a pen, so the canvas and the SVG export show the same.
   function canvasPen(context) {
+    let grid;
     const rgba = (hex, opacity) => `${hex.slice(0, 7)}${Math.round(Math.max(0, Math.min(1, opacity)) * 255).toString(16).padStart(2, "0")}`;
     return {
-      clear(width, height, color) {
+      // The page lays a quiet grid of dots under the map; a file that is saved has none.
+      clear(width, height, color, dot) {
         context.fillStyle = color;
+        context.fillRect(0, 0, width, height);
+        if (!dot) return;
+        if (grid?.dot !== dot) {
+          const tile = context.canvas.ownerDocument.createElement("canvas");
+          tile.width = tile.height = 22;
+          const pen = tile.getContext("2d");
+          pen.fillStyle = dot;
+          pen.beginPath();
+          pen.arc(11, 11, 1, 0, Math.PI * 2);
+          pen.fill();
+          grid = { dot, pattern: context.createPattern(tile, "repeat") };
+        }
+        context.fillStyle = grid.pattern;
         context.fillRect(0, 0, width, height);
       },
       lines(points, color, opacity, width, dash) {
@@ -252,7 +267,7 @@
   function picture(pen, v) {
     const { look } = v;
     const flat = v.form !== "3d";
-    pen.clear(v.width, v.height, look.background);
+    pen.clear(v.width, v.height, look.background, look.dot);
     const distance = distanceOf(v);
     const boxed = v.form === "diagram";
     const placed = v.nodes.map((_, index) => (v.visible[index] && (!boxed || v.boxes[index]) ? projectOn(v, v.place ? v.place(index) : boxed ? { x: v.boxes[index].x, y: v.boxes[index].y, z: 0 } : v.points[index], distance) : undefined));

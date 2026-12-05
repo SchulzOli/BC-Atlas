@@ -2,11 +2,11 @@
 
 12 objects in 3 apps, 26 relations. Health passed: 0 errors, 1 warning, 7 info.
 
-![Overview](system.svg)
+![Landscape](system.svg)
 
 ## Start here
 
-1. **How it works**: the picture above, and [what is in it](lenses/overview.md).
+1. **How it works**: the picture above, and [what is in it](views/landscape.md).
 2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.
 3. **Down the layers**: from the apps to each procedure, below.
 
@@ -39,24 +39,25 @@ The system from the whole down to each procedure. Every page links one layer up 
 | [Contoso.Integration](namespaces/contoso-integration.md) | Contoso Integration | 2 | depends on [Contoso.Sales.Quotes](namespaces/contoso-sales-quotes.md), depends on [Contoso.Core.Items](namespaces/contoso-core-items.md) | 3 (warning) |
 | [Contoso.Sales.Quotes](namespaces/contoso-sales-quotes.md) | Contoso Sales | 4 | depends on [Contoso.Core.Items](namespaces/contoso-core-items.md), depends on [Contoso.Core.Pricing](namespaces/contoso-core-pricing.md) | 1 (info) |
 
-## Lenses
+## Views
 
-The other sides of the same system: each lens is a part of the one graph.
+The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.
 
-| Lens | Nodes | Relations | Shows |
+| View | Nodes | Relations | Shows |
 | --- | ---: | ---: | --- |
-| [Overview](lenses/overview.md) | 12 | 10 | How it works, from left to right: the application interfaces, the application components behind them, and the data objects. |
-| [System](lenses/system.md) | 13 | 30 | Every object and every relation between them. |
-| [Apps](lenses/apps.md) | 4 | 4 | The apps of the workspace, the apps they depend on, and what they use of each other. |
-| [Modules](lenses/modules.md) | 4 | 5 | Namespaces and what they use of each other. |
-| [Data](lenses/data.md) | 8 | 9 | Tables and the code that reads, writes, relates, and extends them. |
-| [Calls](lenses/calls.md) | 5 | 4 | Which objects call and run which. |
-| [Events](lenses/events.md) | 2 | 1 | Event publishers and their subscribers. |
-| [Contracts](lenses/contracts.md) | 2 | 1 | Interfaces and what implements them. |
-| [Pages](lenses/pages.md) | 5 | 4 | Pages and reports, and what they show, run, and contain. |
-| [Permissions](lenses/security.md) | 4 | 3 | Permission sets and what they permit and include. |
-| [Visibility](lenses/visibility.md) | 13 | 30 | What is public, internal, or local, and what could be narrower. |
-| [Findings](lenses/health.md) | 9 | 7 | The rules of the health check and the objects they found. |
+| [Landscape](views/landscape.md) | 12 | 10 | How it works, from left to right: the application interfaces, the application components behind them, and the data objects. |
+| [Apps](views/apps.md) | 4 | 4 | The apps of the workspace, the apps they depend on, and what they use of each other. |
+| [Modules](views/modules.md) | 4 | 5 | Namespaces and what they use of each other. |
+| [Objects](views/objects.md) | 13 | 30 | Every object and every relation between them. |
+| [Information Structure](views/information.md) | 8 | 9 | Data objects and the code that reads, writes, relates, and extends them. |
+| [Application Cooperation](views/cooperation.md) | 5 | 5 | Which application components call and run which, and which publish events others subscribe to. |
+| [Application Structure](views/structure.md) | 2 | 1 | Application interfaces and what implements them. |
+| [Application Usage](views/usage.md) | 5 | 4 | Pages and reports, and what they show, run, and contain. |
+| [Organization](views/organization.md) | 4 | 3 | Permission sets, as business roles, and what they permit and include. |
+| [Health](views/health.md) | 13 | 30 | Each node in the color of its worst finding. |
+| [Permissions](views/permissions.md) | 13 | 30 | What a permission set permits, and what none does. |
+| [Coupling](views/coupling.md) | 13 | 30 | How much depends on a node and how much it depends on: stable, balanced, or unstable. |
+| [Visibility](views/visibility.md) | 13 | 30 | What is public, internal, or local. |
 
 ## Stories
 

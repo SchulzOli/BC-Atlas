@@ -1,5 +1,5 @@
 // The app as one offline HTML file: the atlas of the project (every node,
-// relation, lens, finding, and story) and, for projects that are not huge,
+// relation, finding, and story) and, for projects that are not huge,
 // the inside of every object.
 import { renderAppHtml } from "./page.js";
 
@@ -21,7 +21,7 @@ async function createSnapshot(workspace, { log = () => {}, title, generatedAt } 
   } else {
     log(`${objects.length.toLocaleString("en-US")} objects: the export leaves out what is inside each object (at most ${MAX_INSIDES.toLocaleString("en-US")}).`);
   }
-  log(`Read ${atlas.nodes.length.toLocaleString("en-US")} nodes, ${atlas.edges.length.toLocaleString("en-US")} relations, ${atlas.lenses.length} lenses, ${atlas.stories.length} stories`);
+  log(`Read ${atlas.nodes.length.toLocaleString("en-US")} nodes, ${atlas.edges.length.toLocaleString("en-US")} relations, ${atlas.stories.length} stories`);
   return { generatedAt: generatedAt ?? new Date().toISOString(), atlas, inside };
 }
 

@@ -13,7 +13,7 @@ See how the system works: the map of apps, namespaces, and objects, and any part
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |
-| `view` | `bca view [app-root]` | The BC Atlas view without a window: any lens, story, or object of the one graph as text, CSV, Markdown, SVG, or PNG. What the toolbar of the app does, from the terminal. |
+| `view` | `bca view [app-root]` | The map without a window: any part of the one graph, a story, or an object as text, CSV, Markdown, SVG, or PNG. What the switches of the app do, from the terminal. |
 
 ### Check
 
@@ -38,7 +38,7 @@ Write the view as one file to hand on.
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |
-| `export` | `bca export [app-root]` | Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every lens, finding, and story. |
+| `export` | `bca export [app-root]` | Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story. |
 
 ### Set up
 
@@ -49,22 +49,13 @@ Create the settings of a project, and connect BC Atlas to AI agents.
 | `init` | `bca init [app-root]` | Write the first .bca.json of a project, or rewrite an older one in the sections of today. Every setting of a project is in this one file. |
 | `mcp` | `bca mcp` | Start the Model Context Protocol server on stdio for AI agents. |
 
-## Lenses of the view
+## The switches of the map
 
-What `bca view --lens` and the view show; a lens with nothing in it does not exist for a project.
+What `bca view` and the map show; a level, viewpoint, or status with nothing in it does not exist for a project.
 
-- `overview`
-- `system`
-- `apps`
-- `modules`
-- `data`
-- `calls`
-- `events`
-- `contracts`
-- `pages`
-- `security`
-- `visibility`
-- `health`
+- **Level** (`--level`): `landscape`, `apps`, `modules`, `objects`, `procedures`
+- **Viewpoint** (`--viewpoint`): `layered`, `information`, `cooperation`, `structure`, `usage`, `organization`
+- **Status** (`--status`): `health`, `guides`, `permissions`, `coupling`, `visibility`
 
 ## Exit codes
 

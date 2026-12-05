@@ -29,7 +29,7 @@ function topLevelName(definition) {
 
 // One-line summaries for the overview; the full purpose is in each command's help.
 const SHORT = {
-  view: "The map without a window: any lens, story, or object as text, CSV, Markdown, SVG, or PNG",
+  view: "The map without a window: any part of it, a story, or an object as text, CSV, Markdown, SVG, or PNG",
   check: "Gate CI on health: cycles, forbidden dependencies, hot spots, diagnostics",
   docs: "Write the documentation from the code and the UI tests, in sync with the source (--check, --list, docs tag)",
   export: "Write the view as one offline HTML file to share",
@@ -47,7 +47,7 @@ export function overviewHelp(capabilities) {
     "",
     "Start here, in the folder of your repository (one app or many)",
     ...[
-      ["bca view", "what there is to see, in the terminal: the lenses and stories of the view"],
+      ["bca view", "what there is to see, in the terminal: the levels, viewpoints, statuses, and stories of the map"],
       ["bca check", "the health of the code: fails on a finding (a step for a pipeline)"],
       ["bca docs", "write the documentation: how it works, down to each procedure, and the user guides from the UI tests"],
       ["bca docs --check", "fail when that documentation is not in sync with the source (a step for a pipeline)"],

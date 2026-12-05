@@ -1,4 +1,4 @@
-// `bca view`: the view of the app without a window. Any lens, story, or
+// `bca view`: the map of the app without a window. Any part of it, story, or
 // object of the one graph as text, JSON, CSV, Markdown, SVG, or PNG.
 import fs from "node:fs/promises";
 import path from "node:path";

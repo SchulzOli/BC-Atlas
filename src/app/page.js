@@ -19,6 +19,10 @@ const embed = (value) => JSON.stringify(value)
   .replaceAll(" ", "\\u2028")
   .replaceAll(" ", "\\u2029");
 
+// The typeface of the page outside VS Code (vendor/fonts/HankenGrotesk-latin.woff2, SIL Open Font License):
+// embedded, so that a file opens the same without a network.
+const face = () => `@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(data:font/woff2;base64,${readFileSync(new URL("../../vendor/fonts/HankenGrotesk-latin.woff2", import.meta.url)).toString("base64")}) format("woff2"); }`;
+
 const packed = (text) => gzipSync(text, { level: 9 }).toString("base64");
 
 /**
@@ -49,7 +53,7 @@ export function renderAppHtml({ mode, snapshot, title = "BC Atlas", csp, start }
     .replace('<html lang="en">', () => (mode === "vscode" ? '<html lang="en" data-host="vscode">' : mode === "mcp" ? '<html lang="en" data-host="mcp">' : '<html lang="en">'))
     .replace("__TITLE__", () => escapeHtml(title))
     .replace("__GENERATOR__", () => `BC Atlas ${pkg.version}`)
-    .replace("/*__STYLE__*/", () => `${theme()}\n${read("atlas.css")}`)
+    .replace("/*__STYLE__*/", () => `${mode === "vscode" ? "" : `${face()}\n`}${theme()}\n${read("atlas.css")}`)
     .replace("__BOOT__", () => boot)
     // The graph and the scene register themselves before the view starts.
     // As an MCP App, the host is the MCP server: its adapter (scripts/mcp-app-entry.js) comes first.

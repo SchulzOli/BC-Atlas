@@ -1,6 +1,8 @@
-// BC Atlas: one view. The toolbar chooses what part of the atlas shows (a
-// lens), in which form (2D, diagram, 3D), and what stands out (a search, the
-// findings, a story); everything else is the graph. In VS Code the extension
+// BC Atlas: one page with three areas: Start, Map and Setup. On the map
+// three switches choose what shows: the level (how close), the viewpoint
+// (which elements and relationships) and the status (what the colors say);
+// then the form (2D, diagram, 3D) and what stands out (a search, the
+// findings, a story). In VS Code the extension
 // answers the view's requests (LIVE); an exported file reads the same atlas
 // from an embedded snapshot. The whole state of the view is in the address,
 // so any picture can be linked to and opened again.
@@ -43,7 +45,7 @@
     return insides.get(id);
   }
   // ----------------------------------------------------------------- state
-  // The whole view, as it is in the address: #lens=data&form=diagram&sel=...
+  // The whole view, as it is in the address: #level=objects&viewpoint=information&form=diagram&sel=...
   const { DEFAULTS } = S;
   function readState() {
     // An exported file opens where it was exported to start (bca export --open), unless its address names a view.
@@ -56,7 +58,7 @@
   let state = readState();
   const stateHash = (from = state) => S.stateHash(from);
   // Where the view is: a step to another place is one the Back key takes back; anything else changes the place it is at.
-  const placeOf = (from) => (from.story ? `story\n${from.story}` : [from.lens, from.inside, from.focus].join("\n"));
+  const placeOf = (from) => (from.story ? `story\n${from.story}` : [from.area, from.level, from.viewpoint, from.inside, from.focus].join("\n"));
   let place;
   function remember() {
     const hash = stateHash();
@@ -65,7 +67,13 @@
     place = placeOf(state);
     // An embedded page may not be allowed to change its address; the view works without.
     try { history[moved ? "pushState" : "replaceState"](null, "", hash); } catch { /* optional */ }
-    if (LIVE) vscode.postMessage({ type: "state", lens: state.lens, story: state.story });
+    if (LIVE) vscode.postMessage({ type: "state", area: state.area, view: said(), story: state.story });
+  }
+  /** What the page shows, in words: for the host, which tells the model of a chat. */
+  function said() {
+    if (state.area !== "map") return `the area ${state.area === "setup" ? "Setup" : "Start"}`;
+    const shows = S.viewOf(atlas, state, S.levelOf(atlas, found, state));
+    return [`the level ${shows.level.title}`, `the viewpoint ${shows.viewpoint.title}`, shows.status ? `the status ${shows.status.title}` : ""].filter(Boolean).join(", ");
   }
   /** Changes the view and draws it. */
   function set(change) {
@@ -110,17 +118,27 @@
 
   async function draw() {
     if (!atlas) return;
-    // A story decides the lens of each step.
+    if (!["start", "map", "setup"].includes(state.area)) state.area = "map";
+    // A story is told on the map, and decides what each step looks at.
     const story = storyOf(state.story);
     const step = story?.steps[Math.min(Number(state.step) || 0, story.steps.length - 1)];
     if (state.story && !story) state.story = "";
-    if (step && (state.lens !== step.lens || state.inside || state.focus)) Object.assign(state, { lens: step.lens, inside: "", focus: "" });
-    if (!atlas.lenses.some(({ id }) => id === state.lens)) state.lens = atlas.lenses[0].id;
+    if (step) Object.assign(state, { area: "map", ...S.viewState(step.view), inside: "", focus: "" });
+    if (!atlas.levels.some(({ id }) => id === state.level)) state.level = atlas.levels[0].id;
+    if (!atlas.viewpoints.some(({ id }) => id === state.viewpoint)) state.viewpoint = atlas.viewpoints[0].id;
+    if (!atlas.statuses.some(({ id }) => id === state.status)) state.status = "";
+    areas();
+    if (state.area !== "map") {
+      toolbar();
+      remember();
+      place = placeOf(state);
+      return;
+    }
 
     const next = await sceneFor();
     // The card of the selected node floats on the right: the picture fits next to it.
     const room = roomFor(next);
-    // The form the state names, else the one its lens reads best in.
+    // The form the state names, else the one its level reads best in.
     const form = S.formOf(atlas, state);
     const moved = !graph || next.key !== applied.key || applied.form !== form;
     if (!graph || next.key !== applied.key) {
@@ -171,7 +189,7 @@
     graph.room(room, { follow: moved });
     graph.size(S.sizeValues(scene, found, state.size, flags.degree));
     // Check: a ring in the color of the worst finding on a node.
-    graph.rings(state.check ? S.rings(scene, found) : undefined);
+    graph.rings(S.checks(state) ? S.rings(scene, found) : undefined);
 
     // What stands out: the step of a story, else what the search finds.
     const query = state.q.trim();
@@ -212,18 +230,79 @@
     const change = S.into(atlas, node, state);
     return change ? set(change) : undefined;
   }
-  /** One step up the trail: out of what was gone into, back to the lens. */
+  /** One step up the trail: out of what was gone into, back to the level. */
   function up() {
     const crumbs = S.trail(atlas, found, state);
     if (crumbs.length < 2) return false;
     set(crumbs[crumbs.length - 2].change);
     return true;
   }
-  /** The lens before or after this one. */
+  /** The level the map is on now: the one chosen, or the one that was gone into. */
+  const levelNow = () => S.levelOf(atlas, found, state);
+  /** The own object that is selected or opened: what the level of the procedures shows the inside of. */
+  function openable() {
+    const id = [state.inside, state.sel].find((candidate) => {
+      const node = candidate && position.has(candidate) ? atlas.nodes[position.get(candidate)] : undefined;
+      return node?.kind === "object" && !node.external && (LIVE || Boolean(SNAPSHOT.inside?.[node.id]));
+    });
+    return id ?? "";
+  }
+  /** Another level: closer or further away. The procedures are those of one object. */
+  function toLevel(id) {
+    if (id === "procedures") {
+      const object = openable();
+      if (!object) return toast("Select an object first: the procedures are those of one object.");
+      return set({ level: "objects", inside: object, focus: "", sel: object, story: "" });
+    }
+    return set({ level: id, inside: "", focus: "", story: "", hide: "", off: "", group: "" });
+  }
+  /** The level before or after this one. */
   function turn(by) {
-    const at = atlas.lenses.findIndex(({ id }) => id === state.lens);
-    const lens = atlas.lenses[(at + by + atlas.lenses.length) % atlas.lenses.length];
-    return set({ lens: lens.id, inside: "", focus: "", story: "" });
+    const ids = atlas.levels.map(({ id }) => id).filter((id) => id !== "procedures" || openable());
+    const next = ids[ids.indexOf(levelNow()) + by];
+    return next ? toLevel(next) : undefined;
+  }
+
+  // ----------------------------------------------------------------- areas
+  /** Start, Map or Setup: one shows, the others wait. */
+  function areas() {
+    $("#app").dataset.area = state.area;
+    for (const button of $$("#areas button")) button.setAttribute("aria-current", String(button.dataset.area === state.area));
+    $("#stage").hidden = state.area !== "map";
+    for (const id of ["start", "setup"]) {
+      const page = $(`#${id}`);
+      page.hidden = state.area !== id;
+      if (page.hidden) continue;
+      closeMenu();
+      const html = id === "start" ? P.start({ atlas, sizes: sizes() }) : P.setup({ atlas, live: LIVE });
+      if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
+      page.dataset.of = html.length + atlas.title;
+    }
+  }
+  /** What each level and each viewpoint shows: the entries of Start into the map. */
+  let sized;
+  function sizes() {
+    const measure = (item, view) => {
+      const shows = S.scene(atlas, found, { ...DEFAULTS, ...view });
+      return { ...item, nodes: shows.entries.length, relations: shows.edges.length };
+    };
+    sized ??= {
+      levels: atlas.levels.filter(({ id }) => id !== "procedures").map((level) => measure(level, { level: level.id })),
+      viewpoints: atlas.viewpoints.filter(({ id }) => id !== "layered").map((viewpoint) => measure(viewpoint, { level: "objects", viewpoint: viewpoint.id }))
+    };
+    return sized;
+  }
+  $("#areas").addEventListener("click", (event) => {
+    const area = event.target.closest("button")?.dataset.area;
+    if (area) set({ area });
+  });
+  for (const id of ["start", "setup"]) {
+    $(`#${id}`).addEventListener("click", (event) => {
+      const go = event.target.closest("[data-go]")?.dataset.go;
+      if (!go) return;
+      stop();
+      set({ ...DEFAULTS, form: state.form, ...JSON.parse(go) });
+    });
   }
 
   function source(node) {
@@ -239,8 +318,33 @@
   function toolbar() {
     $("#project-name").textContent = atlas.title;
     document.title = `${atlas.title} · BC Atlas`;
-    $("#lens-name").textContent = scene.lens.title;
-    // Where the view is, after the lens: every part of the way is one click back.
+    if (state.area === "map" && scene) mapBar();
+    const counts = { error: 0, warning: 0, info: 0 };
+    for (const finding of atlas.findings) counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
+    const total = counts.error + counts.warning || counts.info;
+    const badge = $("#check-count");
+    badge.hidden = !total;
+    badge.textContent = fmt(total);
+    badge.className = `count ${counts.error ? "error" : counts.warning ? "warning" : ""}`;
+    const check = $("#check-button");
+    check.setAttribute("aria-pressed", String(S.checks(state)));
+    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Show them on the map (C)`;
+    $("#story-button").setAttribute("aria-pressed", String(Boolean(state.story)));
+    const sync = $("#sync-button");
+    sync.className = `tool status menu ${LIVE ? "live" : ""}`;
+    $("#sync-text").textContent = LIVE ? "Live" : new Date(SNAPSHOT.generatedAt).toLocaleDateString();
+  }
+  /** The corners of the map: where it looks, and how it is drawn. */
+  function mapBar() {
+    // Where the map looks: the level, the viewpoint and the status.
+    const level = levelNow();
+    const object = openable();
+    $("#levels").innerHTML = atlas.levels.map(({ id, title, summary }) => `<button role="radio" data-level="${esc(id)}" aria-checked="${id === level}" ${id === "procedures" && !object ? 'aria-disabled="true"' : ""} title="${esc(id === "procedures" && !object ? "Select an object first: the procedures are those of one object." : summary)}">${esc(title)}</button>`).join("");
+    $("#viewpoint-name").textContent = scene.view.viewpoint.title;
+    $("#viewpoint-button").classList.toggle("set", scene.view.viewpoint.id !== "layered");
+    $("#status-name").textContent = scene.view.status?.title ?? "None";
+    $("#status-button").classList.toggle("set", Boolean(scene.view.status));
+    // What was gone into, after the level: every part of the way is one click back.
     const crumbs = S.trail(atlas, found, state);
     const trail = $("#trail");
     trail.hidden = crumbs.length < 2;
@@ -251,20 +355,6 @@
     for (const button of $$("#forms button")) button.setAttribute("aria-checked", String(button.dataset.form === S.formOf(atlas, state)));
     const search = $("#search");
     if (document.activeElement !== search) search.value = state.q;
-    const counts = { error: 0, warning: 0, info: 0 };
-    for (const finding of atlas.findings) counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
-    const total = counts.error + counts.warning || counts.info;
-    const badge = $("#check-count");
-    badge.hidden = !total;
-    badge.textContent = fmt(total);
-    badge.className = `count ${counts.error ? "error" : counts.warning ? "warning" : ""}`;
-    const check = $("#check-button");
-    check.setAttribute("aria-pressed", String(Boolean(state.check)));
-    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Show them on the graph (C)`;
-    $("#story-button").setAttribute("aria-pressed", String(Boolean(state.story)));
-    const sync = $("#sync-button");
-    sync.className = `tool status menu ${LIVE ? "live" : ""}`;
-    $("#sync-text").textContent = LIVE ? "Live" : new Date(SNAPSHOT.generatedAt).toLocaleDateString();
   }
 
   $("#trail").addEventListener("click", (event) => {
@@ -309,8 +399,8 @@
       off: list(state.off),
       kindNames: KIND_NAMES,
       canOpen,
-      // The same node from another side: the lenses it is in.
-      sides: at >= 0 ? S.lensesOf(atlas, found, node.id).filter(({ id }) => id !== state.lens || state.inside || state.focus) : [],
+      // The same node from another side: the viewpoints it is in.
+      sides: at >= 0 ? S.viewpointsOf(atlas, found, node.id).filter(({ id }) => id !== state.viewpoint || state.level !== "objects" || state.inside || state.focus) : [],
       focus: state.focus,
       live: LIVE
     });
@@ -326,9 +416,9 @@
     }
     const side = event.target.closest("[data-side]")?.dataset.side;
     if (side) {
-      // Another lens, the same node: it stays selected and in the middle.
+      // Another viewpoint, the same node: it stays selected and in the middle.
       const id = entry.node.id;
-      set({ lens: side, inside: "", focus: "", story: "", sel: id }).then(() => {
+      set({ level: "objects", viewpoint: side, inside: "", focus: "", story: "", sel: id }).then(() => {
         if (scene.place.has(id)) graph.center([scene.place.get(id)]);
       });
       return undefined;
@@ -414,7 +504,7 @@
     ["svg", "Drawing", "SVG, as you see it", () => download(`${base()}.svg`, graph.svg(), "image/svg+xml")],
     ["nodes", "Nodes", "CSV, one row per node", () => download(`${base()}-nodes.csv`, S.nodesCsv(found, scene, flags), "text/csv")],
     ["relations", "Relations", "CSV, one row per relation", () => download(`${base()}-relations.csv`, S.relationsCsv(scene, flags), "text/csv")],
-    ["lens", "This lens", "Markdown: what shows, with its findings", () => download(`${base()}.md`, S.lensMarkdown(atlas, found, scene, flags), "text/markdown")],
+    ["view", "This view", "Markdown: what shows, with its findings", () => download(`${base()}.md`, S.viewMarkdown(atlas, found, scene, flags), "text/markdown")],
     ["docs", "Documentation", "Markdown: every story of the system", () => download(`${fileName(atlas.title)}.md`, S.documentation(atlas), "text/markdown")],
     ["link", "Link", "To this view, as it is now", copyLink]
   ];
@@ -436,7 +526,9 @@
     popover.hidden = false;
     const box = button.getBoundingClientRect();
     const width = popover.offsetWidth;
-    popover.style.top = `${box.bottom + 6}px`;
+    // Below its button; above it when the button is at the bottom of the page.
+    const height = popover.offsetHeight;
+    popover.style.top = `${box.bottom + 6 + height > innerHeight && box.top - 6 - height > 0 ? box.top - 6 - height : box.bottom + 6}px`;
     popover.style.left = `${Math.max(8, Math.min(box.left, innerWidth - width - 8))}px`;
     button.setAttribute("aria-expanded", "true");
     openMenu = button;
@@ -450,9 +542,12 @@
   $("#popover").addEventListener("click", async (event) => {
     const item = event.target.closest("button");
     if (!item) return;
-    if (item.dataset.setLens) {
+    if (item.dataset.setViewpoint) {
       closeMenu();
-      set({ lens: item.dataset.setLens, inside: "", focus: "", story: "", hide: "", off: "", size: "", color: "", group: "" });
+      set({ viewpoint: item.dataset.setViewpoint, story: "", hide: "", off: "" });
+    } else if (item.dataset.setStatus !== undefined) {
+      closeMenu();
+      set({ status: item.dataset.setStatus, story: "", hide: "" });
     } else if (item.dataset.setStory) {
       closeMenu();
       stop();
@@ -467,7 +562,7 @@
     } else if (item.dataset.viewAct === "arrange") graph.relayout();
     else if (item.dataset.viewAct === "reset") {
       closeMenu();
-      set({ color: "", size: "", group: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
+      set({ size: "", group: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
     } else if (item.dataset.sync === "refresh") {
       closeMenu();
       reload("Reading the source again");
@@ -479,11 +574,17 @@
   });
 
   // --------------------------------------------------------------- toolbar
+  $("#levels").addEventListener("click", (event) => {
+    const level = event.target.closest("button")?.dataset.level;
+    if (level) toLevel(level);
+  });
   $("#forms").addEventListener("click", (event) => {
     const form = event.target.closest("button")?.dataset.form;
     if (form) set({ form });
   });
-  $("#check-button").addEventListener("click", () => set({ check: state.check ? "" : "1" }));
+  /** Check: the findings on the nodes, on and off; the status Health shows them too. */
+  const check = () => set(S.checks(state) ? { check: "", status: state.status === "health" ? "" : state.status } : { check: "1" });
+  $("#check-button").addEventListener("click", check);
   let cursor = -1;
   $("#search").addEventListener("input", (event) => {
     cursor = -1;
@@ -514,12 +615,13 @@
     if (event.key === "Escape") {
       if (openMenu) closeMenu();
       else if (typing) return;
+      else if (state.area !== "map") return;
       else if (state.story) storyAct("end");
       else if (state.sel) set({ sel: "" });
       else if (atlas) up();
       return;
     }
-    if (typing || !atlas) return;
+    if (typing || !atlas || state.area !== "map") return;
     if (event.key === "Backspace") {
       if (up()) event.preventDefault();
     } else if (event.key === "[" || event.key === "]") turn(event.key === "[" ? -1 : 1);
@@ -527,7 +629,7 @@
       event.preventDefault();
       $("#search").focus();
     } else if (event.key === "1" || event.key === "2" || event.key === "3") set({ form: ["2d", "diagram", "3d"][Number(event.key) - 1] });
-    else if (event.key === "c" || event.key === "C") set({ check: state.check ? "" : "1" });
+    else if (event.key === "c" || event.key === "C") check();
     else if (state.story && event.key === "ArrowRight") storyAct("next");
     else if (state.story && event.key === "ArrowLeft") storyAct("previous");
     else if (state.story && event.key === " ") {
@@ -543,6 +645,7 @@
     try {
       if (text !== "Reading" && LIVE) await call("refresh").catch(() => undefined);
       await load();
+      sized = undefined;
       applied = { ...applied, key: undefined };
       await render();
     } catch (error) {
@@ -556,8 +659,9 @@
       const data = event.data;
       if (data?.type === "changed") {
         load().then(() => {
+          sized = undefined;
           applied = { ...applied, key: undefined };
-          toast("The source changed; the graph shows the new analysis.");
+          toast("The source changed; the map shows the new analysis.");
           return render();
         }).catch(() => {});
       }
@@ -569,7 +673,7 @@
         render();
       }
       if (data?.type === "reveal" && typeof data.id === "string" && atlas && position.has(data.id)) {
-        set({ sel: data.id }).then(() => {
+        set({ area: "map", sel: data.id }).then(() => {
           const index = scene.place.get(data.id);
           if (index !== undefined) graph.center([index]);
         });

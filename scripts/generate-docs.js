@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import process from "node:process";
 
-import { createCapabilities, VIEW_LENSES } from "../src/capabilities.js";
+import { createCapabilities, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "../src/capabilities.js";
 import { SECTIONS, WEBSITE } from "./docs-structure.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,7 +49,7 @@ const areaSections = capabilities.areas.flatMap((area) => [
     .map(({ id, argv, purpose }) => `| \`${id}\` | \`${argv.join(" ")}\` | ${purpose} |`),
   ""
 ]);
-const lenses = VIEW_LENSES.map((id) => `- \`${id}\``);
+const switches = [["Level", "--level", VIEW_LEVELS], ["Viewpoint", "--viewpoint", VIEW_VIEWPOINTS], ["Status", "--status", VIEW_STATUSES]].map(([name, option, ids]) => `- **${name}** (\`${option}\`): ${ids.map((id) => `\`${id}\``).join(", ")}`);
 
 const capabilityReference = [
   "# Generated CLI capabilities",
@@ -62,11 +62,11 @@ const capabilityReference = [
   "## Commands by feature area",
   "",
   ...areaSections,
-  "## Lenses of the view",
+  "## The switches of the map",
   "",
-  "What `bca view --lens` and the view show; a lens with nothing in it does not exist for a project.",
+  "What `bca view` and the map show; a level, viewpoint, or status with nothing in it does not exist for a project.",
   "",
-  ...lenses,
+  ...switches,
   "",
   "## Exit codes",
   "",

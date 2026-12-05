@@ -11,11 +11,11 @@ const input = path.join(root, "examples", "warehouse-app");
 const output = path.join(root, "examples", "output");
 const cli = path.join(root, "src", "cli.js");
 
-// Pictures of the warehouse example: a lens of the view each, as `bca view` draws it.
+// Pictures of the warehouse example: a view of the map each, as `bca view` draws it.
 const pictures = [
-  ["overview", ["--lens", "overview"]],
-  ["data", ["--lens", "data", "--form", "diagram"]],
-  ["pages", ["--lens", "pages", "--form", "diagram"]]
+  ["landscape", ["--level", "landscape"]],
+  ["information", ["--level", "objects", "--viewpoint", "information", "--form", "diagram"]],
+  ["usage", ["--level", "objects", "--viewpoint", "usage", "--form", "diagram"]]
 ];
 
 function run(arguments_, { exitCodes = [0] } = {}) {
@@ -42,7 +42,7 @@ const { svgToPng } = await import("../src/diagram/png.js");
 const images = path.join(root, "docs", "generated", "images");
 for (const [name] of pictures) {
   const svg = await fs.readFile(path.join(output, `${name}.svg`), "utf8");
-  await fs.writeFile(path.join(images, `${name}-lens.png`), await svgToPng(svg, { scale: 1.5 }));
+  await fs.writeFile(path.join(images, `${name}-view.png`), await svgToPng(svg, { scale: 1.5 }));
 }
 
 // The documentation of two examples, as `bca docs` writes it: the pages of the

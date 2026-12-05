@@ -499,7 +499,7 @@
               ],
               "default": true
             },
-            "lenses": {
+            "views": {
               "oneOf": [
                 {
                   "type": "boolean"
@@ -584,7 +584,7 @@
                   "Layers",
                   "Apps",
                   "Namespaces",
-                  "Lenses",
+                  "Views",
                   "Stories",
                   "Findings",
                   "Read from"
@@ -650,7 +650,7 @@
                 ]
               }
             },
-            "lens": {
+            "view": {
               "type": "array",
               "uniqueItems": true,
               "items": {
@@ -720,10 +720,10 @@
               "pattern": "\\.md$",
               "default": "objects/{type}-{id}-{name}.md"
             },
-            "lenses": {
+            "views": {
               "type": "string",
               "pattern": "\\.md$",
-              "default": "lenses/{id}.md"
+              "default": "views/{id}.md"
             },
             "stories": {
               "type": "string",
@@ -733,7 +733,7 @@
           }
         },
         "templates": {
-          "description": "Folder, relative to the project, with a Markdown template per kind of page: readme.md, architecture.md, findings.md, app.md, namespace.md, object.md, lens.md, story.md. Placeholders: {{title}}, {{summary}}, {{picture}}, {{section \"Uses\"}}, {{body \"Uses\"}}, {{sections}}, {{footer}}, {{name}}, {{type}}, {{id}}, {{app}}, {{namespace}}, {{system}}.",
+          "description": "Folder, relative to the project, with a Markdown template per kind of page: readme.md, architecture.md, findings.md, app.md, namespace.md, object.md, view.md, story.md. Placeholders: {{title}}, {{summary}}, {{picture}}, {{section \"Uses\"}}, {{body \"Uses\"}}, {{sections}}, {{footer}}, {{name}}, {{type}}, {{id}}, {{app}}, {{namespace}}, {{system}}.",
           "type": "string"
         },
         "profiles": {
@@ -820,7 +820,7 @@
                     ],
                     "default": true
                   },
-                  "lenses": {
+                  "views": {
                     "oneOf": [
                       {
                         "type": "boolean"
@@ -905,7 +905,7 @@
                         "Layers",
                         "Apps",
                         "Namespaces",
-                        "Lenses",
+                        "Views",
                         "Stories",
                         "Findings",
                         "Read from"
@@ -971,7 +971,7 @@
                       ]
                     }
                   },
-                  "lens": {
+                  "view": {
                     "type": "array",
                     "uniqueItems": true,
                     "items": {
@@ -1041,10 +1041,10 @@
                     "pattern": "\\.md$",
                     "default": "objects/{type}-{id}-{name}.md"
                   },
-                  "lenses": {
+                  "views": {
                     "type": "string",
                     "pattern": "\\.md$",
-                    "default": "lenses/{id}.md"
+                    "default": "views/{id}.md"
                   },
                   "stories": {
                     "type": "string",
@@ -1054,7 +1054,7 @@
                 }
               },
               "templates": {
-                "description": "Folder, relative to the project, with a Markdown template per kind of page: readme.md, architecture.md, findings.md, app.md, namespace.md, object.md, lens.md, story.md. Placeholders: {{title}}, {{summary}}, {{picture}}, {{section \"Uses\"}}, {{body \"Uses\"}}, {{sections}}, {{footer}}, {{name}}, {{type}}, {{id}}, {{app}}, {{namespace}}, {{system}}.",
+                "description": "Folder, relative to the project, with a Markdown template per kind of page: readme.md, architecture.md, findings.md, app.md, namespace.md, object.md, view.md, story.md. Placeholders: {{title}}, {{summary}}, {{picture}}, {{section \"Uses\"}}, {{body \"Uses\"}}, {{sections}}, {{footer}}, {{name}}, {{type}}, {{id}}, {{app}}, {{namespace}}, {{system}}.",
                 "type": "string"
               }
             }

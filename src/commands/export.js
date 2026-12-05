@@ -8,23 +8,30 @@ import { displayPath } from "../output.js";
 import { positiveInteger } from "../project.js";
 import { UsageError } from "../cli/errors.js";
 import { loadConfig } from "../config.js";
+import { VIEWS } from "../app/atlas.js";
 
 /**
- * Where the file opens: a lens, a story (a journey of the user guides is
- * one), or a user guide, by its id; as the address of the view.
+ * Where the file opens: a part of the map (a level, a viewpoint, or a status),
+ * a story (a journey of the user guides is one), or a user guide, by its id;
+ * as the address of the view.
  */
 export function startOf(atlas, what) {
   const id = String(what).trim();
-  if (atlas.lenses.some((lens) => lens.id === id)) return `lens=${encodeURIComponent(id)}`;
+  const offered = (view) => atlas.levels.some((level) => level.id === view.level)
+    && (!view.viewpoint || atlas.viewpoints.some((viewpoint) => viewpoint.id === view.viewpoint))
+    && (!view.status || atlas.statuses.some((status) => status.id === view.status));
+  const views = VIEWS.filter(({ view }) => offered(view));
+  const named = views.find((candidate) => candidate.id === id);
+  if (named) return new URLSearchParams(named.view).toString();
   if (atlas.stories.some((story) => story.id === id)) return `story=${encodeURIComponent(id)}`;
   const guide = atlas.nodes.find((node) => node.kind === "guide" && (node.document === id || node.id === id));
-  if (guide) return new URLSearchParams({ lens: "pages", sel: guide.id }).toString();
+  if (guide) return new URLSearchParams({ level: "objects", viewpoint: "usage", sel: guide.id }).toString();
   const known = [
-    ...atlas.lenses.map((lens) => lens.id),
+    ...views.map((view) => view.id),
     ...atlas.stories.map((story) => story.id),
     ...atlas.nodes.filter((node) => node.kind === "guide").map((node) => node.document)
   ];
-  throw new UsageError(`--open ${id} is no lens, story, or user guide of this project; use one of: ${[...new Set(known)].join(", ")}`);
+  throw new UsageError(`--open ${id} is no part of the map, story, or user guide of this project; use one of: ${[...new Set(known)].join(", ")}`);
 }
 
 /** Writes the view as one offline HTML file; returns the files written. */
