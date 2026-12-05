@@ -280,17 +280,18 @@ function createMcpServer(version = pkg.version) {
 
   // -------------------------------------------------------------- export
   server.registerTool("bc_atlas_export", {
-    description: "Share the view: write it as one offline HTML file that opens in any browser, with every level, viewpoint, and status of the map, every finding, and every story, for people without BC Atlas. open names where the file opens: a part of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID.",
+    description: "Share the view: write it as one offline HTML file that opens in any browser, with every level, viewpoint, and status of the map, every finding, and every story, for people without BC Atlas; or, with format archimate, write the model as an ArchiMate Model Exchange File that ArchiMate tools open. open names where the file opens: a part of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID.",
     inputSchema: z.object({
       ...projectFields,
-      output: z.string().min(1).optional().describe("The file to write (default: bc-atlas.html in the project)"),
+      format: z.enum(["html", "archimate"]).optional().describe("html (default): the view as one offline file. archimate: the model as an ArchiMate Model Exchange File of the Open Group, for an ArchiMate tool"),
+      output: z.string().min(1).optional().describe("The file to write (default: bc-atlas.html, or bc-atlas.archimate.xml, in the project)"),
       title: z.string().optional(),
       open: z.string().optional().describe("Where the file opens: a part of the map, a story, or a user guide by its document ID")
     }),
     annotations: { readOnlyHint: false, idempotentHint: true }
   }, tool(async ({ path: input, output, ...values }) => {
     const { writeExport } = await import("./commands/export.js");
-    const [file] = await writeExport(input, { ...values, output: output ?? path.join(path.resolve(values.projectRoot ?? input), "bc-atlas.html") });
+    const [file] = await writeExport(input, { ...values, output: output ?? path.join(path.resolve(values.projectRoot ?? input), values.format === "archimate" ? "bc-atlas.archimate.xml" : "bc-atlas.html") });
     return { output: file };
   }));
 

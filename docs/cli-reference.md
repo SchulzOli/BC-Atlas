@@ -310,6 +310,10 @@ status, each finding and story, and Setup. A picture or a list
 of one part of the map, story, or object is what [`bca view`](#view) writes; Markdown
 pages of the project are what [`bca docs`](#docs) writes.
 
+With `--format archimate` it writes the model instead: every element and
+relationship as an [ArchiMate Model Exchange File](./archimate.md#the-exchange-file)
+that an ArchiMate tool opens.
+
 The file opens on **Start**, the dashboard of the project: the state of the
 check, what to do now, documentation from tests, permissions, the map, and
 the numbers of the project. Its tiles, their order and their size come from
@@ -321,13 +325,15 @@ of the map, a story, or a user guide instead.
 bca export ./app -o atlas.html
 bca export ./app -o atlas.html --watch
 bca export ./app -o onboarding.html --open journey-inbound-warehouse-request
+bca export ./app --format archimate -o model.xml   # for an ArchiMate tool
 ```
 
 #### Output
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `-o`, `--output` | path | Output file. Default: `bc-atlas.html`. |
+| `-f`, `--format` | format | `html` (default): the view as one offline file. `archimate`: the model as an [ArchiMate Model Exchange File](./archimate.md#the-exchange-file) of the Open Group, for an ArchiMate tool. Without it, a file name that ends in `.xml` means `archimate`. |
+| `-o`, `--output` | path | Output file. Default: `bc-atlas.html`, or `bc-atlas.archimate.xml`. |
 | `--title` | text | Title of the view. |
 | `--open` | id | Where the file opens: a level (`modules`), a viewpoint (`information`), a status (`coupling`), a story (such as `journey-<name>`), or a user guide by its document ID. A link to the file with its own address (`#level=objects&viewpoint=information`) still wins. |
 | `--watch` | flag | Write again whenever AL source, `app.json`, or `.bca.json` changes. Stop with `Ctrl+C`. |

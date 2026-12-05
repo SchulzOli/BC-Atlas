@@ -10,6 +10,14 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Added
 
+- **The model as an ArchiMate exchange file.** `bca export --format
+  archimate` (and `format` of the MCP tool) writes every app, namespace,
+  object, and user guide as an element and every relation as a relationship
+  in the ArchiMate Model Exchange File Format of the Open Group, valid
+  against its schema, with the apps and namespaces as the folders of the
+  model. A relation ArchiMate does not have between two elements (a data
+  object that is called) is an Association that says what it was. See
+  [ArchiMate](./docs/archimate.md#the-exchange-file).
 - **Compare with Git.** `--against <ref>` on `bca view`, `bca check`, and
   `bca export` (or `sources.git.against` in `.bca.json`) compares the
   working copy with a branch, a tag, or a commit. The map has the status

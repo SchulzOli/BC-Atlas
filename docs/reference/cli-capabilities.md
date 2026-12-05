@@ -38,7 +38,7 @@ Write the view as one file to hand on.
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |
-| `export` | `bca export [app-root]` | Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story. |
+| `export` | `bca export [app-root]` | Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story. Or, with --format archimate, the model as an ArchiMate Model Exchange File that ArchiMate tools open. |
 
 ### Set up
 

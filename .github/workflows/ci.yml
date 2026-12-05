@@ -85,6 +85,13 @@ jobs:
         run: |
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
+      # test/exchange.test.js validates the ArchiMate exchange file against it.
+      - name: The ArchiMate schema of the Open Group
+        if: matrix.browser
+        run: |
+          sudo apt-get install -y -q libxml2-utils
+          curl -fsSL -o "$RUNNER_TEMP/archimate3_Model.xsd" https://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd
+          echo "BCA_ARCHIMATE_XSD=$RUNNER_TEMP/archimate3_Model.xsd" >> "$GITHUB_ENV"
       - run: npm test
         env:
           BCA_BROWSER_TEST: ${{ matrix.browser && '1' || '' }}

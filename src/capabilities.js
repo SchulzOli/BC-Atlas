@@ -57,7 +57,8 @@ const pathsOption = string("Only analyze AL files in this folder or matching thi
 });
 
 const exportOptions = {
-  output: string("Output file (default: bc-atlas.html).", { group: OUTPUT, short: "o", value: "path" }),
+  format: string("What to write: html (the view as one offline file), or archimate (the model as an ArchiMate Model Exchange File of the Open Group, for an ArchiMate tool). Without it, what the name of --output says: .xml is archimate.", { group: OUTPUT, short: "f", enum: ["html", "archimate"], default: "html" }),
+  output: string("Output file (default: bc-atlas.html, or bc-atlas.archimate.xml).", { group: OUTPUT, short: "o", value: "path" }),
   title: string("Title of the view.", { group: OUTPUT, value: "text" }),
   open: string("Where the file opens: a level, a viewpoint, or a status of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID. A link to the file with its own address still wins.", { group: OUTPUT, value: "id" }),
   watch: flag("Write again whenever AL source, app.json, or .bca.json changes.", { group: OUTPUT }),
@@ -133,7 +134,7 @@ export function createCapabilities(version) {
         id: "export",
         area: "export",
         argv: ["bca", "export", "[app-root]"],
-        purpose: "Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story.",
+        purpose: "Write the BC Atlas view as one offline HTML file to share: a toolbar and the graph, with every level, viewpoint, and status of the map, every finding, and every story. Or, with --format archimate, the model as an ArchiMate Model Exchange File that ArchiMate tools open.",
         options: exportOptions,
         output: { type: "file", pathOption: "output", default: "bc-atlas.html" },
         rules: [
@@ -142,7 +143,8 @@ export function createCapabilities(version) {
         examples: [
           "bca export ./app -o atlas.html",
           "bca export ./app -o atlas.html --watch",
-          "bca export ./app -o onboarding.html --open journey-inbound-warehouse-request"
+          "bca export ./app -o onboarding.html --open journey-inbound-warehouse-request",
+          "bca export ./app --format archimate -o model.xml"
         ]
       }),
       command({

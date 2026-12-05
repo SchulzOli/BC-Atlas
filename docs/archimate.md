@@ -112,8 +112,54 @@ holds the behavior), and **Data Objects** (what the application keeps).
 Business roles, such as permission sets, are not part of that flow; the
 viewpoint Organization shows them.
 
-## What is not settled
+## The exchange file
 
-The mapping follows the element definitions of the standard. Which
-relationships the standard allows between which elements is checked when BC
-Atlas writes the exchange file (see the [roadmap](../ROADMAP.md)).
+`bca export --format archimate` writes the model as an ArchiMate Model
+Exchange File of the Open Group: the format ArchiMate tools such as Archi
+read (File › Import › Open Exchange Format Model). The file is valid against
+`archimate3_Model.xsd` of the Open Group; the pipeline of BC Atlas checks
+that for the three examples.
+
+```text
+bca export ./app --format archimate -o model.xml
+```
+
+- **Elements:** every app, namespace, object, and user guide, with its AL
+  type, object ID, namespace, app, and file as properties. The rules of the
+  check are not part of the model.
+- **Relationships:** every relation, with its name in BC Atlas as the name
+  of the relationship (`calls`, `reads`) and how often it occurs as the
+  property Weight. An app is composed of its namespaces.
+- **Folders** (`organizations`): the apps with their namespaces, the user
+  guides, and what is of other apps.
+- **Identifiers** come from the names, so the same source gives the same
+  file and a tool can merge a newer one.
+
+The file has no views: the diagrams are drawn in the tool, or by `bca view`.
+
+### Which relationship between which elements
+
+ArchiMate does not have every relationship between every two elements. BC
+Atlas writes a relationship only where these rules have it:
+
+| Relationship | Between |
+| --- | --- |
+| Association | Any two elements |
+| Specialization | Two elements of the same type |
+| Composition, Aggregation | Two elements of the same type; an application component and its interfaces; a grouping and anything |
+| Access | From an element that acts or behaves to a passive structure element (a data object) |
+| Serving, Triggering, Flow | Two elements that act or behave; never a passive structure element |
+| Realization | Two elements that act or behave, or two passive structure elements |
+
+Where a relation of the source has no such relationship, the file has an
+**Association** with the name of the relation, and the property Mapped from
+says what it would have been. That is so for a data object that is used or
+called: a codeunit that calls a procedure of a table `uses` and `calls` the
+table, but in ArchiMate a data object neither serves nor is triggered; it is
+accessed. The `reads` and `writes` of the same pair are Access
+relationships. `bca export` says how many relations became an Association.
+
+These rules are the general ones of the standard, by the aspect of the
+elements. The table of the standard that lists every pair of element types
+(its appendix on relationships) can be stricter in single cases; an
+ArchiMate tool marks such a relationship when it validates the model.

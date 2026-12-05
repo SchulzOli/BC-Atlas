@@ -1,4 +1,5 @@
-// `bca export`: the BC Atlas view as one offline HTML file to share.
+// `bca export`: the BC Atlas view as one offline HTML file to share, or the
+// model as an ArchiMate Model Exchange File for an ArchiMate tool.
 import { watch as fsWatch } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -9,6 +10,7 @@ import { positiveInteger } from "../project.js";
 import { UsageError } from "../cli/errors.js";
 import { loadConfig } from "../config.js";
 import { VIEWS } from "../app/atlas.js";
+import { renderExchange } from "../archimate-exchange.js";
 
 /**
  * Where the file opens: a part of the map (a level, a viewpoint, or a status),
@@ -34,13 +36,31 @@ export function startOf(atlas, what) {
   throw new UsageError(`--open ${id} is no part of the map, story, or user guide of this project; use one of: ${[...new Set(known)].join(", ")}`);
 }
 
-/** Writes the view as one offline HTML file; returns the files written. */
+export const EXPORT_FORMATS = Object.freeze(["html", "archimate"]);
+const DEFAULT_FILES = { html: "bc-atlas.html", archimate: "bc-atlas.archimate.xml" };
+
+/**
+ * Writes the view as one offline HTML file, or the model as an ArchiMate Model Exchange File
+ * (--format archimate); returns the files written.
+ */
 export async function writeExport(input, values = {}, { log = () => {} } = {}) {
   if (values.output === "-") throw new UsageError("bca export writes a file; -o - is not supported. For text on stdout, use bca view");
+  // The format: --format, or what the name of the file says.
+  const format = values.format ?? (/\.(xml|archimate)$/iu.test(values.output ?? "") ? "archimate" : "html");
+  if (!EXPORT_FORMATS.includes(format)) throw new UsageError(`--format must be one of: ${EXPORT_FORMATS.join(", ")} (received "${format}")`);
   // Where the file goes: --output, or the folder export.outputDir of .bca.json names, or here.
   const folder = values.output ? undefined : (await loadConfig(path.resolve(values.projectRoot ?? input), values.config)).values.export?.outputDir;
-  const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, "bc-atlas.html") : "bc-atlas.html"));
+  const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, DEFAULT_FILES[format]) : DEFAULT_FILES[format]));
   const workspace = new Workspace(input, values, { live: false });
+  if (format === "archimate") {
+    if (values.open) throw new UsageError("--open says where the HTML file opens; an ArchiMate file has no such place");
+    const atlas = await workspace.atlas();
+    const model = renderExchange(atlas, { title: values.title ?? atlas.title });
+    await fs.mkdir(path.dirname(output), { recursive: true });
+    await fs.writeFile(output, model.xml);
+    log(`${values.title ?? atlas.title}: ${model.elements} element(s), ${model.relationships} relationship(s)${model.associations ? `; ${model.associations} of them an Association, because ArchiMate has no other relationship between the two elements` : ""}.`);
+    return [output];
+  }
   // The file opens on Start, the dashboard of the project, unless --open names a view.
   const start = values.open ? startOf(await workspace.atlas(), values.open) : "area=start";
   const { html, snapshot } = await renderSnapshotHtml(workspace, { log, title: values.title, start });
