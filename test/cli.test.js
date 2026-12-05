@@ -309,7 +309,7 @@ test("export and check read .bca.json: what it excludes is not analyzed", () => 
 
     writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ title: "BC Atlas Fixture architecture", sources: { al: { exclude: ["test/**"] } }, check: { failOn: "error" } }, null, 2));
 
-    const nodes = spawnSync(process.execPath, [cli, "view", directory, "--lens", "system", "-f", "csv"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout;
+    const nodes = spawnSync(process.execPath, [cli, "view", directory, "--level", "objects", "-f", "csv"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout;
     assert.match(nodes, /Sales Poster/u);
     assert.doesNotMatch(nodes, /IgnoredTest/u);
     const check = spawnSync(process.execPath, [cli, "check", directory], { encoding: "utf8" });

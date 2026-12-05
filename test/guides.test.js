@@ -31,21 +31,23 @@ test("every documented UI test is a guide in the graph, linked to the pages its 
   const pageAt = atlas.nodes.indexOf(page);
   assert.equal(atlas.edges.filter(([, to, relation]) => relation === documents && to === pageAt).length, 2);
 
-  const pages = atlas.lenses.find(({ id }) => id === "pages");
-  assert.ok(pages.kinds.includes("guide") && pages.relations.includes("documents"), "the Pages lens shows the guides");
-  assert.ok(!atlas.lenses.find(({ id }) => id === "system").kinds.includes("guide"), "the other lenses do not");
+  const usage = atlas.viewpoints.find(({ id }) => id === "usage");
+  assert.ok(usage.kinds.includes("guide") && usage.relations.includes("documents") && usage.from.includes("guide"), "the viewpoint Application Usage shows the guides");
+  assert.ok(atlas.viewpoints.every(({ id, kinds }) => id === "usage" || !kinds?.includes("guide")), "the other viewpoints do not");
+  assert.ok(atlas.statuses.some(({ id }) => id === "guides"), "and a status says what the guides reach");
 
   const journey = atlas.stories.find(({ id }) => id === "journey-inbound-warehouse-request");
   assert.equal(journey.kind, "journey");
   assert.deepEqual(journey.steps.map(({ title }) => title), ["Create a new Warehouse Request", "Process an existing warehouse request from the request list"]);
-  assert.ok(journey.steps.every(({ lens, nodes }) => lens === "pages" && nodes.includes(pageAt)), "each stage on its guide and its pages");
+  assert.ok(journey.steps.every(({ view, nodes }) => view.level === "objects" && view.viewpoint === "usage" && nodes.includes(pageAt)), "each stage on its guide and its pages");
 });
 
-test("a project without UI tests has no guides, and its Pages lens is as before", async () => {
+test("a project without UI tests has no guides, and neither a viewpoint nor a status for them", async () => {
   const multi = fileURLToPath(new URL("../examples/multi-app", import.meta.url));
   const atlas = await new Workspace(multi, {}, { live: false }).atlas();
   assert.ok(!atlas.nodes.some(({ kind }) => kind === "guide"));
-  assert.ok(!atlas.lenses.some(({ kinds }) => kinds.includes("guide")));
+  assert.ok(!atlas.viewpoints.some(({ kinds, from }) => kinds?.includes("guide") || from?.includes("guide")));
+  assert.ok(!atlas.statuses.some(({ id }) => id === "guides"));
   assert.ok(!atlas.stories.some(({ kind }) => kind === "journey"));
 });
 

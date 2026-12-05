@@ -1,6 +1,6 @@
 // What agents and people are told about BC Atlas is true: the command catalog
 // (help, the CLI reference) and the MCP tools name
-// only commands, options, lenses, and stories that exist, and nothing that was
+// only commands, options, levels, viewpoints, statuses, and stories that exist, and nothing that was
 // removed. A feature that goes takes its words with it, or this test fails.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 import { Workspace } from "../src/app/workspace.js";
-import { createCapabilities, findCommand, VIEW_LENSES } from "../src/capabilities.js";
+import { createCapabilities, findCommand, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "../src/capabilities.js";
 import { parseCommandArgs } from "../src/cli/args.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -56,7 +56,9 @@ test("every example of the command catalog runs: its command, options, and value
       const redirect = argv.indexOf(">");
       const args = argv.slice(1 + command.length, redirect < 0 ? undefined : redirect);
       const parsed = parseCommandArgs(findCommand(capabilities, definition.id), args);
-      if (parsed.values.lens) assert.ok(VIEW_LENSES.includes(parsed.values.lens), `${example}: no lens ${parsed.values.lens}`);
+      for (const [option, known] of [["level", VIEW_LEVELS], ["viewpoint", VIEW_VIEWPOINTS], ["status", VIEW_STATUSES]]) {
+        if (parsed.values[option]) assert.ok(known.includes(parsed.values[option]), `${example}: no ${option} ${parsed.values[option]}`);
+      }
       if (parsed.values.story) assert.ok(stories.has(parsed.values.story), `${example}: no story ${parsed.values.story}`);
       checked++;
     }
@@ -90,9 +92,10 @@ test("the MCP tools speak only of what exists, and of each other by name", async
     }
     // Six tools, named like the commands; the sixth is what the app itself calls.
     assert.deepEqual([...names].sort(), ["bc_atlas_check", "bc_atlas_docs", "bc_atlas_export", "bc_atlas_init", "bc_atlas_view", "bc_atlas_view_call"]);
-    // The lenses the view tool offers are the lenses of the view.
-    const lens = tools.find(({ name }) => name === "bc_atlas_view").inputSchema.properties.lens.description;
-    for (const id of VIEW_LENSES) assert.ok(lens.includes(id), `bc_atlas_view does not offer the lens ${id}`);
+    // The three switches of the view tool are the switches of the map, with the same values.
+    const switches = tools.find(({ name }) => name === "bc_atlas_view").inputSchema.properties;
+    for (const [option, known] of [["level", VIEW_LEVELS], ["viewpoint", VIEW_VIEWPOINTS], ["status", VIEW_STATUSES]]) assert.deepEqual(switches[option].enum, [...known], `bc_atlas_view offers every ${option}`);
+    for (const removed of ["lens", "color"]) assert.equal(switches[removed], undefined, `${removed} is no parameter anymore`);
   } finally {
     await client.close();
   }

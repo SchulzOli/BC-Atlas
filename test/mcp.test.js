@@ -56,7 +56,7 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     assert.deepEqual(one.objects.map(({ name }) => name), ["Sales Poster"]);
     assert.ok(one.objects[0].procedures.length, "full detail has the members");
 
-    // The view without a window: what there is to see, a lens, an opened object, a story, a picture.
+    // The view without a window: what there is to see, a part of the map, an opened object, a story, a picture.
     // The view as an MCP App: a tool that shows it, the page as a ui:// resource, and the requests of the page.
     {
       const shows = tools.find(({ name }) => name === "bc_atlas_view");
@@ -73,8 +73,8 @@ test("serves BC Atlas tools over MCP stdio", async () => {
       const copy = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-mcp-app-"));
       try {
         cpSync(path.join(root, "examples", "purchasing-app"), copy, { recursive: true });
-        const opened = await client.callTool({ name: "bc_atlas_view", arguments: { path: copy, lens: "data", select: "table:50200" } });
-        assert.equal(opened.structuredContent.address, "#lens=data&sel=table%3A50200");
+        const opened = await client.callTool({ name: "bc_atlas_view", arguments: { path: copy, level: "objects", viewpoint: "information", status: "coupling", select: "table:50200" } });
+        assert.equal(opened.structuredContent.address, "#level=objects&viewpoint=information&status=coupling&sel=table%3A50200");
         assert.ok(JSON.parse(opened.content[0].text).relations.length, "the model reads the same part the user sees");
         // What the page asks: the same service the VS Code extension answers with.
         const ask = async (method, params) => {
@@ -82,7 +82,7 @@ test("serves BC Atlas tools over MCP stdio", async () => {
           return answer.isError ? { error: answer.content[0].text } : JSON.parse(answer.content[0].text);
         };
         const atlas = await ask("atlas");
-        assert.ok(atlas.live && atlas.nodes.length && atlas.lenses.length);
+        assert.ok(atlas.live && atlas.nodes.length && atlas.levels.length && atlas.viewpoints.length && atlas.statuses.length);
         assert.ok((await ask("inside", { id: atlas.nodes.find(({ kind, type, external }) => kind === "object" && type === "codeunit" && !external).id })).nodes.length);
         // What the view exports is saved into the project; a chat client has no editor to open a file in.
         assert.deepEqual(await ask("saveFile", { name: "../../picture.svg", content: "<svg/>" }), { path: ".bca/exports/picture.svg" });
@@ -96,9 +96,11 @@ test("serves BC Atlas tools over MCP stdio", async () => {
 
     const view = async (args) => client.callTool({ name: "bc_atlas_view", arguments: { path: path.join(root, "examples", "purchasing-app"), ...args } });
     const overview = JSON.parse((await view({})).content[0].text);
-    assert.deepEqual(overview.lenses.map(({ id }) => id), ["overview", "system", "apps", "modules", "data", "calls", "events", "pages", "security", "visibility"]);
+    assert.deepEqual(overview.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
+    assert.deepEqual(overview.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "usage", "organization"], "only what the project has");
+    assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "guides", "permissions", "coupling", "visibility"]);
     assert.equal(overview.nodes, undefined, "not every node of the project at once");
-    const data = JSON.parse((await view({ lens: "data", focus: "table:50200" })).content[0].text);
+    const data = JSON.parse((await view({ level: "objects", viewpoint: "information", focus: "table:50200" })).content[0].text);
     assert.ok(data.relations.some(({ kind }) => kind === "writes"));
     assert.match((await view({ inside: "codeunit:50220", format: "text" })).content[0].text, /^BC Atlas Purchasing Example: Inside Purchase Request Mgt\./u);
     assert.ok(JSON.parse((await view({ story: "system" })).content[0].text).steps.length > 3);
@@ -128,13 +130,13 @@ test("serves BC Atlas tools over MCP stdio", async () => {
     }
     const picture = path.join(os.tmpdir(), `bc-atlas-mcp-view-${process.pid}.svg`);
     try {
-      const written = JSON.parse((await view({ lens: "data", form: "diagram", output: picture })).content[0].text);
-      assert.deepEqual({ format: written.format, title: written.title, nodes: written.nodes }, { format: "svg", title: "Data", nodes: 7 });
+      const written = JSON.parse((await view({ level: "objects", viewpoint: "information", form: "diagram", output: picture })).content[0].text);
+      assert.deepEqual({ format: written.format, title: written.title, nodes: written.nodes }, { format: "svg", title: "Information Structure", nodes: 7 });
       assert.match(readFileSync(picture, "utf8"), /^<svg /u);
     } finally {
       rmSync(picture, { force: true });
     }
-    const noFile = await view({ lens: "data", format: "png" });
+    const noFile = await view({ viewpoint: "information", format: "png" });
     assert.equal(noFile.isError, true);
     assert.match(noFile.content[0].text, /a png picture needs output/u);
 

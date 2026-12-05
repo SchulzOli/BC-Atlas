@@ -39,12 +39,15 @@ test("without a switch the view says what there is to see", async () => {
   const { content, format } = await renderView(multi);
   assert.equal(format, "text");
   assert.match(content, /^multi-app: 12 objects in 3 apps, 26 relations\.\nHealth passed: 0 errors, 1 warning, 7 info\.\n/u);
-  assert.match(content, /Lenses \(bca view --lens <id>\)\n {2}overview {4}12 nodes, 10 relations {8}How it works, from left to right: .+\n {2}system {6}13 nodes, 30 relations/u);
+  assert.match(content, /Levels \(bca view --level <id>\): how close\n {2}landscape {5}12 nodes, 10 relations {8}How it works, from left to right: .+\n {2}apps {10}4 nodes, 4 relations/u);
+  assert.match(content, /\n {2}procedures {4}with --inside <object> {8}The procedures, triggers, and events of one object/u);
+  assert.match(content, /Viewpoints \(bca view --viewpoint <id>\): which elements and relationships, here on the level of the objects\n {2}layered {7}13 nodes, 30 relations {8}Every element and every relationship\.\n {2}information {3}8 nodes, 9 relations/u);
+  assert.match(content, /Statuses \(bca view --status <id>\): what the colors say\n {2}health {8}Each node in the color of its worst finding\.\n {2}permissions /u);
   assert.match(content, /Stories \(bca view --story <id>\)\n {2}system {2}10 steps/u);
   assert.match(content, /Read from\n {2}AL source: 5 files with 12 objects/u);
 
   const overview = viewOverview(await multi.atlas());
-  assert.deepEqual(overview.lenses.find(({ id }) => id === "modules"), {
+  assert.deepEqual(overview.levels.find(({ id }) => id === "modules"), {
     id: "modules",
     title: "Modules",
     summary: "Namespaces and what they use of each other.",
@@ -52,22 +55,24 @@ test("without a switch the view says what there is to see", async () => {
     nodes: 4,
     relations: 5
   });
+  assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["organization", 4, 3]]);
+  assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "visibility"]);
   assert.deepEqual(overview.stories.map(({ id, steps }) => [id, steps]), [["system", 10], ["fix", 1]]);
 
-  // As JSON: the whole atlas, every node, relation, lens, finding, and story.
+  // As JSON: the whole atlas, every node, relation, level, viewpoint, status, finding, and story.
   const atlas = JSON.parse((await renderView(multi, { format: "json" })).content);
-  assert.deepEqual(Object.keys(atlas).filter((key) => ["nodes", "relations", "edges", "lenses", "findings", "stories"].includes(key)), ["nodes", "relations", "edges", "lenses", "findings", "stories"]);
+  assert.deepEqual(Object.keys(atlas).filter((key) => ["nodes", "relations", "edges", "lenses", "levels", "viewpoints", "statuses", "findings", "stories"].includes(key)), ["nodes", "relations", "edges", "levels", "viewpoints", "statuses", "findings", "stories"]);
 });
 
 test("a view is the part of the graph the page shows, as text, data, and a table", async () => {
   const text = (await renderView(multi, { level: "objects", viewpoint: "information", check: true })).content;
-  assert.match(text, /^multi-app: Data\n8 nodes, 9 relations\. Tables and the code that reads, writes, relates, and extends them\./u);
+  assert.match(text, /^multi-app: Information Structure\n8 nodes, 9 relations\. Data objects and the code that reads, writes, relates, and extends them\./u);
   assert.match(text, /\nContoso\.Integration\n(?: {2,}.*\n)* {2}codeunit CON Item Sync \(50201; 2 findings, worst warning\)\n {4}-> reads CON Item\n {4}-> writes CON Item\n {4}! warning undeclared-app-dependency: Contoso Integration uses Contoso Core/u, "a node with what it does, and with --check its findings");
   assert.match(text, /\nOther apps\n {2}table Customer \(other app\)/u);
 
   const { content, scene } = await renderView(multi, { level: "objects", viewpoint: "information", format: "json" });
   const data = JSON.parse(content);
-  assert.equal(data.lens, "data");
+  assert.deepEqual([data.level, data.viewpoint, data.status], ["objects", "information", undefined]);
   assert.equal(data.nodes.length, scene.entries.length);
   assert.deepEqual(new Set(data.relations.map(({ kind }) => kind)), new Set(["reads", "writes", "relates"]));
   const sync = data.nodes.find(({ label }) => label === "CON Item Sync");
@@ -89,7 +94,7 @@ test("a view is the part of the graph the page shows, as text, data, and a table
   assert.equal(relations[0], "from,to,kind,relationship,weight");
   assert.ok(relations.includes("CON Item Sync,CON Item,writes,Access Write,1"));
   const markdown = (await renderView(multi, { level: "objects", viewpoint: "information", format: "md" })).content;
-  assert.match(markdown, /^# multi-app: Data\n\nTables and the code/u);
+  assert.match(markdown, /^# multi-app: Information Structure\n\nData objects and the code/u);
   assert.match(markdown, /\| CON Item Sync \| codeunit \| Contoso\.Integration \| 2 \|/u);
   assert.match(markdown, /## Findings\n\n- \*\*warning\*\* `undeclared-app-dependency`: .+ Fix: Add Contoso Core to "dependencies" in integration\/app\.json, or remove the use\.\n- \*\*info\*\* `undocumented-public-api`: /u);
 });
@@ -125,6 +130,8 @@ test("an object opens from the terminal too", async () => {
 
 // The element of the AL types the hand-made atlases below use (src/archimate.js).
 const ELEMENT = { page: "ApplicationInterface", codeunit: "ApplicationComponent", table: "DataObject" };
+// Their viewpoints: as the atlas hands them out, with the relations of the project in place of "all of them".
+const HAND_VIEWPOINTS = VIEWPOINTS.map((viewpoint) => ({ ...viewpoint, relations: viewpoint.relations === "*" ? ["calls"] : viewpoint.relations }));
 
 test("the overview shows how it works, in columns from the application interfaces to the data objects", async () => {
   const atlas = await purchasing.atlas();
@@ -159,7 +166,7 @@ test("the overview shows how it works, in columns from the application interface
 
   // As text it reads in the order of the columns; as a picture the columns have their titles.
   const text = (await renderView(purchasing, { level: "landscape" })).content;
-  assert.match(text, /^BC Atlas Purchasing Example: Overview\n10 nodes, 10 relations\. How it works, from left to right: /u);
+  assert.match(text, /^BC Atlas Purchasing Example: Landscape\n10 nodes, 10 relations\. How it works, from left to right: /u);
   assert.deepEqual([...text.matchAll(/^(\S[^\n]*)$/gmu)].map(([line]) => line).slice(2), ["Application Interfaces", "Application Components", "Data Objects"]);
   const picture = (await renderView(purchasing, { level: "landscape", format: "svg" })).content;
   for (const title of ["APPLICATION INTERFACES", "APPLICATION COMPONENTS", "DATA OBJECTS"]) assert.ok(picture.includes(`>${title}</text>`), title);
@@ -188,7 +195,7 @@ test("a large project shows areas in the overview, and an area opens to its obje
   }
   // Stock uses the data of Sales.
   edges.push([nodes.findIndex(({ id }) => id === "Stock-1"), nodes.findIndex(({ id }) => id === "Sales-2"), 0, 3]);
-  const atlas = { title: "Large", nodes, edges, relations: [{ kind: "calls" }], objectRelations: ["calls"], levels: LEVELS, viewpoints: VIEWPOINTS, statuses: [], findings: [], stories: [], visibility: {} };
+  const atlas = { title: "Large", nodes, edges, relations: [{ kind: "calls" }], objectRelations: ["calls"], levels: LEVELS, viewpoints: HAND_VIEWPOINTS, statuses: [], findings: [], stories: [], visibility: {} };
   const found = S.index(atlas);
   const scene = S.scene(atlas, found, { ...S.DEFAULTS });
   assert.deepEqual(scene.columns.map(({ title }) => title), ["Application Interfaces", "Application Components", "Data Objects"]);
@@ -227,7 +234,7 @@ test("every area of a large overview leads on: to its namespace, or to the level
     nodes.push({ id: `base::table::${id}`, kind: "object", type: "table", element: "DataObject", label, external: true, color: "#000000" });
     edges.push([nodes.findIndex(({ id: key }) => key === "NS0-1"), nodes.length - 1, 0, 1]);
   }
-  const atlas = { title: "Large", nodes, edges, relations: [{ kind: "calls" }], objectRelations: ["calls"], levels: LEVELS, viewpoints: VIEWPOINTS, statuses: [], findings: [], stories: [], visibility: {} };
+  const atlas = { title: "Large", nodes, edges, relations: [{ kind: "calls" }], objectRelations: ["calls"], levels: LEVELS, viewpoints: HAND_VIEWPOINTS, statuses: [], findings: [], stories: [], visibility: {} };
   const scene = S.scene(atlas, S.index(atlas), { ...S.DEFAULTS });
   const areas = scene.entries.map(({ node }) => node).filter(({ kind }) => kind === "area");
   const more = areas.find(({ label }) => / more areas · /u.test(label));
@@ -316,13 +323,15 @@ test("a story reads as text and as a document, and each step is a view", async (
 
   await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system$/u);
   await assert.rejects(renderView(multi, { story: "fix", step: 9 }), /--step must be a number from 1 to 1/u);
-  await assert.rejects(renderView(purchasing, { status: "health" }), /unknown status "health"; this project has: /u, "a status with nothing to say does not exist for a project");
+  await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, organization$/u, "a viewpoint with nothing in it does not exist for a project");
+  await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, visibility$/u, "nor does a status with nothing to say");
+  await assert.rejects(renderView(multi, { level: "procedures" }), /--level procedures needs --inside, the object to look into/u);
 });
 
 test("a picture is drawn without a browser, in every form, the same every time", async () => {
   const picture = async (options) => (await renderView(purchasing, { format: "svg", ...options })).content;
   const diagram = await picture({ level: "objects", viewpoint: "information", form: "diagram" });
-  assert.match(diagram, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="Data">/u);
+  assert.match(diagram, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="Information Structure">/u);
   // Boxes with their names, and relations as curves between them.
   assert.equal([...diagram.matchAll(/<text /gu)].length, 7, "one name per node");
   for (const name of ["Purchase Request", "Purchase Request Mgt.", "Request Approval Entry"]) assert.ok(diagram.includes(`>${name}</text>`), name);
@@ -335,7 +344,7 @@ test("a picture is drawn without a browser, in every form, the same every time",
   // Dark, another size, a selection, and what a search finds standing out.
   const dark = await picture({ level: "objects", viewpoint: "organization", form: "diagram", theme: "dark", width: 800, height: 600, select: "codeunit:50220" });
   assert.match(dark, /viewBox="0 0 800 600"/u);
-  assert.match(dark, /<rect width="800" height="600" fill="#16171a"\/>/u);
+  assert.match(dark, /<rect width="800" height="600" fill="#0a1226"\/>/u);
   const found = await picture({ level: "objects", find: "setup" });
   assert.ok([...found.matchAll(/fill-opacity="0\.26"/gu)].length > 5, "the rest steps back");
   // Check: a ring on what has a finding.
@@ -364,12 +373,12 @@ test("bca view prints to the terminal and writes files by their extension", () =
     const overview = run();
     assert.equal(overview.status, 0, overview.stderr);
     assert.match(overview.stdout, /^BC Atlas Purchasing Example: 16 objects in 1 app/u);
-    assert.match(overview.stdout, /\n {2}data {8}7 nodes, 10 relations/u);
+    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 10 relations/u);
 
     const svg = path.join(directory, "out", "data.svg");
     const written = run("--level", "objects", "--viewpoint", "information", "--form", "diagram", "-o", svg);
     assert.equal(written.status, 0, written.stderr);
-    assert.match(written.stderr, /Data: 7 node\(s\), 10 relation\(s\)\nWrote /u);
+    assert.match(written.stderr, /Information Structure: 7 node\(s\), 10 relation\(s\)\nWrote /u);
     assert.equal(written.stdout, "");
     assert.match(readFileSync(svg, "utf8"), /^<svg .*>Purchase Request Mgt\.<\/text>/su);
 
@@ -389,7 +398,11 @@ test("bca view prints to the terminal and writes files by their extension", () =
     assert.match(json.stderr, /--format must be one of: text, md, csv, svg, png, link/u);
     const wrong = run("--level", "nope");
     assert.equal(wrong.status, 2);
-    assert.match(wrong.stderr, /unknown lens "nope"; this project has: overview, system, apps, .+, security, visibility\n/u);
+    assert.match(wrong.stderr, /--level must be one of: landscape, apps, modules, objects, procedures \(received "nope"\)/u);
+    const none = run("--viewpoint", "structure");
+    assert.equal(none.status, 2);
+    assert.match(none.stderr, /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, organization\n/u);
+    for (const removed of ["--lens", "--color"]) assert.equal(run(removed, "x").status, 2, `${removed} is no option anymore`);
     const noFile = run("--format", "png");
     assert.equal(noFile.status, 2);
     assert.match(noFile.stderr, /a PNG needs --output/u);
