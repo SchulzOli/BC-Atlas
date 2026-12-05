@@ -72,7 +72,8 @@ async function syncFolder(directory, files, previous = [], { check = false } = {
  */
 export async function syncLayers(input, values = {}) {
   const root = path.resolve(values.projectRoot ?? input ?? ".");
-  const configured = (await loadConfig(root, values.config).catch(() => undefined))?.values?.layers;
+  // The settings of the documentation: `docs` in .bca.json, without what only the guides read.
+  const { formats: _formats, ...configured } = (await loadConfig(root, values.config)).values.docs ?? {};
   // What is written, and how. Settings that are not valid write nothing.
   const profile = await loadLayersProfile(root, configured, values.profile);
   const settings = { ...LAYERS_DEFAULTS, ...Object.fromEntries(Object.keys(LAYERS_DEFAULTS).filter((key) => profile[key] !== undefined).map((key) => [key, profile[key]])) };

@@ -40,6 +40,7 @@ Connect BC Atlas to AI agents.
 
 | Command | Invocation | Purpose |
 | --- | --- | --- |
+| `init` | `bca init [app-root]` | Write the first .bca.json of a project, or rewrite an older one in the sections of today. Every setting of a project is in this one file. |
 | `mcp` | `bca mcp` | Start the Model Context Protocol server on stdio for AI agents. |
 
 ## Lenses of the view

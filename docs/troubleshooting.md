@@ -29,7 +29,7 @@ static one in any Markdown viewer and your repository host, and
 ## BC Atlas finds no AL files
 
 Check that the input path contains `.al` files. Check `--include`, `--exclude`,
-`--namespace`, and `--type` filters, and the `exclude` list in `.bca.json`.
+`--namespace`, and `--type` filters, and the `sources.al.exclude` list in `.bca.json`.
 
 ## A picture is too large
 

@@ -226,7 +226,7 @@ function createMcpServer(version = pkg.version) {
       path: projectFields.path,
       projectRoot: projectFields.projectRoot,
       config: projectFields.config,
-      output: z.string().min(1).optional().describe("Folder of the pages (default: layers.outputDir in .bca.json, else docs/layers)"),
+      output: z.string().min(1).optional().describe("Folder of the pages (default: docs.outputDir in .bca.json, else docs/layers)"),
       check: z.boolean().optional().describe("Write nothing; report whether the pages are in sync with the source"),
       pictures: z.enum(["auto", "all", "none"]).optional().describe("Pictures of single objects: auto (up to 400 objects), all, or none"),
       profile: z.string().min(1).optional().describe("A documentation profile of layers.profiles in .bca.json: which pages and sections are written, for which part of the system, in which language, under which file names, from which templates. Without it, the settings of layers itself")

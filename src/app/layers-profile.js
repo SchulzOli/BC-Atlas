@@ -1,5 +1,5 @@
 // The documentation profile: what of the layered documentation (src/app/layers.js)
-// is written, and how. It is read from "layers" in .bca.json:
+// is written, and how. It is read from "docs" in .bca.json:
 //
 //   pages      which kinds of page, and which pages of a kind
 //   scope      which objects get a page (app, namespace, type, exclude)
@@ -142,31 +142,31 @@ function normalise(settings, where) {
 }
 
 /**
- * The profile the settings of "layers" in .bca.json give: checked, and with every key in one form.
- * @param layers the "layers" section, or undefined
+ * The profile the settings of "docs" in .bca.json give: checked, and with every key in one form.
+ * @param layers the "docs" section, or undefined
  * @param name a profile of layers.profiles; without it, the keys of the section itself
  * @returns { name?, outputDir, pictures?, view?, pages, scope?, sections, titles, language, names, templatesDir?, templates, plain }
  *   plain says that nothing is set that changes the pages. Throws a UsageError that says what is wrong.
  */
 export function layersProfile(layers = {}, name) {
-  if (!isObject(layers)) throw new UsageError("layers in .bca.json must be an object");
+  if (!isObject(layers)) throw new UsageError("docs in .bca.json must be an object");
   const profiles = layers.profiles ?? {};
-  if (!isObject(profiles)) throw new UsageError("layers.profiles in .bca.json must be an object of named profiles");
-  const top = normalise(layers, "layers");
+  if (!isObject(profiles)) throw new UsageError("docs.profiles in .bca.json must be an object of named profiles");
+  const top = normalise(layers, "docs");
   const named = {};
   for (const [key, settings] of Object.entries(profiles)) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(key)) throw new UsageError(`layers.profiles in .bca.json: "${key}" is not a name of letters, digits, ".", "-", and "_"`);
-    named[key] = normalise(keysOf(settings, PROFILE_KEYS, `layers.profiles.${key}`), `layers.profiles.${key}`);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(key)) throw new UsageError(`docs.profiles in .bca.json: "${key}" is not a name of letters, digits, ".", "-", and "_"`);
+    named[key] = normalise(keysOf(settings, PROFILE_KEYS, `docs.profiles.${key}`), `docs.profiles.${key}`);
   }
   // A folder holds the pages of one profile: a run removes what it wrote before and no longer writes.
-  const folders = new Map([[folderKey(top.outputDir ?? DEFAULT_OUTPUT), "the settings of layers itself"]]);
+  const folders = new Map([[folderKey(top.outputDir ?? DEFAULT_OUTPUT), "the settings of docs itself"]]);
   for (const [key, settings] of Object.entries(named)) {
     settings.outputDir ??= `${top.outputDir ?? DEFAULT_OUTPUT}-${key}`;
     const folder = folderKey(settings.outputDir);
-    if (folders.has(folder)) throw new UsageError(`layers.profiles.${key} in .bca.json writes to ${settings.outputDir}, as ${folders.get(folder)} ${folders.get(folder).startsWith("the settings") ? "do" : "does"}; each profile needs a folder (outputDir) of its own, or a run of the one removes the pages of the other`);
+    if (folders.has(folder)) throw new UsageError(`docs.profiles.${key} in .bca.json writes to ${settings.outputDir}, as ${folders.get(folder)} ${folders.get(folder).startsWith("the settings") ? "do" : "does"}; each profile needs a folder (outputDir) of its own, or a run of the one removes the pages of the other`);
     folders.set(folder, `the profile ${key}`);
   }
-  if (name !== undefined && name !== "" && !Object.hasOwn(named, name)) throw new UsageError(`"${name}" is not a profile of layers.profiles in .bca.json${Object.keys(named).length ? `; there ${Object.keys(named).length === 1 ? "is" : "are"}: ${oneOf(Object.keys(named))}` : "; it has none"}`);
+  if (name !== undefined && name !== "" && !Object.hasOwn(named, name)) throw new UsageError(`"${name}" is not a profile of docs.profiles in .bca.json${Object.keys(named).length ? `; there ${Object.keys(named).length === 1 ? "is" : "are"}: ${oneOf(Object.keys(named))}` : "; it has none"}`);
   // A profile's keys go over the ones of the section, each as a whole.
   const picked = name ? { ...top, ...named[name] } : top;
   const profile = { ...(name ? { name } : {}), pages: {}, sections: {}, titles: {}, language: "en", names: {}, templates: {}, ...picked };
@@ -174,13 +174,13 @@ export function layersProfile(layers = {}, name) {
   // A title for a heading of one kind of page is written "object.Used by".
   for (const key of Object.keys(profile.titles)) {
     const [kind] = key.split(".");
-    if (key.includes(".") && !LAYERS_SECTION_KINDS.includes(kind) && !key.includes(". ")) throw new UsageError(`layers.titles in .bca.json: "${key}" names no kind of page before the "."; the kinds are: ${oneOf(LAYERS_SECTION_KINDS)}`);
+    if (key.includes(".") && !LAYERS_SECTION_KINDS.includes(kind) && !key.includes(". ")) throw new UsageError(`docs.titles in .bca.json: "${key}" names no kind of page before the "."; the kinds are: ${oneOf(LAYERS_SECTION_KINDS)}`);
   }
   profile.plain = !Object.keys(profile.pages).length && !profile.scope && !Object.keys(profile.sections).length && !Object.keys(profile.titles).length && profile.language === "en" && !Object.keys(profile.names).length && !profile.templatesDir;
   return profile;
 }
 
-/** The names of the profiles of the "layers" section. */
+/** The names of the profiles of the "docs" section. */
 export const layersProfiles = (layers = {}) => Object.keys(isObject(layers?.profiles) ? layers.profiles : {});
 
 /**
@@ -213,14 +213,14 @@ export function parseTemplate(file, text, kind) {
 /**
  * The profile of a project, with its templates read.
  * @param root the project
- * @param layers the "layers" section of its .bca.json
+ * @param layers the "docs" section of its .bca.json
  */
 export async function loadLayersProfile(root, layers, name) {
   const profile = layersProfile(layers, name);
   if (!profile.templatesDir) return profile;
   const folder = path.resolve(root, profile.templatesDir);
   const entries = await fs.readdir(folder).catch(() => undefined);
-  if (!entries) throw new UsageError(`layers.templates in .bca.json: the folder ${profile.templatesDir} is not found in the project`);
+  if (!entries) throw new UsageError(`docs.templates in .bca.json: the folder ${profile.templatesDir} is not found in the project`);
   profile.templates = {};
   for (const kind of LAYERS_SECTION_KINDS) {
     if (!entries.includes(`${kind}.md`)) continue;
@@ -409,7 +409,7 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
   const taken = new Map();
   const claim = (target, source, what) => {
     const key = target.toLowerCase();
-    if (taken.has(key)) throw new UsageError(`layers.names in .bca.json gives two pages one file: ${taken.get(key)} and ${what} would both be ${target}. Add a placeholder that tells them apart, such as {id} or {type}`);
+    if (taken.has(key)) throw new UsageError(`docs.names in .bca.json gives two pages one file: ${taken.get(key)} and ${what} would both be ${target}. Add a placeholder that tells them apart, such as {id} or {type}`);
     taken.set(key, what);
     to.set(source, target);
   };

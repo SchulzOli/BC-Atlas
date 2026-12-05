@@ -7,7 +7,8 @@ const MODULES = {
   check: ["../commands/check.js", "checkCommand"],
   export: ["../commands/export.js", "exportCommand"],
   view: ["../commands/view.js", "viewCommand"],
-  layers: ["../commands/layers.js", "layersCommand"]
+  layers: ["../commands/layers.js", "layersCommand"],
+  init: ["../commands/init.js", "initCommand"]
 };
 
 // Literal specifiers, so bundlers (the VS Code extension) see every module.
@@ -15,7 +16,8 @@ const IMPORTS = {
   "../commands/check.js": () => import("../commands/check.js"),
   "../commands/layers.js": () => import("../commands/layers.js"),
   "../commands/export.js": () => import("../commands/export.js"),
-  "../commands/view.js": () => import("../commands/view.js")
+  "../commands/view.js": () => import("../commands/view.js"),
+  "../commands/init.js": () => import("../commands/init.js")
 };
 
 /**

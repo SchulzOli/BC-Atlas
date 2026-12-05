@@ -282,7 +282,7 @@ async function exportFiles() {
 }
 
 async function generateDocs() {
-  // Where the UI tests are: .bca.json (docs.tests) or the folder with the most scenarios.
+  // Where the UI tests are: .bca.json (sources.uiTests.path) or the folder with the most scenarios.
   const tests = (await engine?.request("docs").catch(() => undefined))?.path;
   const folder = tests
     ? path.join(overview.projectRoot, tests)

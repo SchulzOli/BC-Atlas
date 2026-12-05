@@ -121,7 +121,7 @@ scenario is a node of the Pages lens, a *user guide*, with a `documents`
 relation to each page its steps use. Select a page to see its guides and how
 many steps of each happen there; select a guide for its goal, roles,
 permission sets, journeys, and actions, and **Go to source** opens its test.
-The tests are found in `docs.tests` of `.bca.json`, or in the folder with the
+The tests are found in `sources.uiTests.path` of `.bca.json`, or in the folder with the
 most scenarios.
 
 ### Stories

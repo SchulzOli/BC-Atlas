@@ -15,14 +15,14 @@ const NOT_FOR_USERS = new Set(["listpart", "cardpart", "api", "navigatepage", "h
 const posix = (file) => file.replaceAll("\\", "/");
 
 /**
- * The documented UI tests of a project: from `docs.tests` of .bca.json, or
+ * The documented UI tests of a project: from `sources.uiTests.path` of .bca.json, or
  * the folder with the most scenarios.
  * @param options the merged options of a project (projectRoot, docs)
  * @returns { path, corpus } or undefined when the project has none
  */
 export async function loadGuideCorpus(options, { cache } = {}) {
   const root = options.projectRoot;
-  let relative = options.docs?.tests;
+  let relative = options.sources?.uiTests?.path;
   if (!relative) {
     const found = await findUiTests(root, await findGitRoot(root), { cache }).catch(() => undefined);
     if (!found?.scenarios) return undefined;

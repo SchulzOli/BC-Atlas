@@ -34,7 +34,7 @@ const headings = (text) => [...text.matchAll(/^## (.+)$/gmu)].map(([, title]) =>
 const project = (layers, extra = {}) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-layers-profile-"));
   cpSync(multi, folder, { recursive: true });
-  writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ layers }));
+  writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ docs: layers }));
   for (const [file, text] of Object.entries(extra)) {
     mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
     writeFileSync(path.join(folder, file), text);
@@ -87,8 +87,8 @@ test("pages: a kind of page is left out, or only the named ones are written, and
   assert.match(headless.files.get("findings.md"), /^# Findings\n\nSystem › Findings\n/u);
   assertLinks(headless.files);
 
-  assert.throws(() => layersProfile({ pages: { object: false } }), /layers\.pages\.object in \.bca\.json is not known; layers\.pages has: readme, architecture, findings, apps, namespaces, objects, lenses, stories/u);
-  assert.throws(() => layersProfile({ pages: { readme: ["a"] } }), /layers\.pages\.readme in \.bca\.json must be true or false/u);
+  assert.throws(() => layersProfile({ pages: { object: false } }), /docs\.pages\.object in \.bca\.json is not known; docs\.pages has: readme, architecture, findings, apps, namespaces, objects, lenses, stories/u);
+  assert.throws(() => layersProfile({ pages: { readme: ["a"] } }), /docs\.pages\.readme in \.bca\.json must be true or false/u);
   assert.deepEqual(LAYERS_PAGE_KINDS, ["readme", "architecture", "findings", "apps", "namespaces", "objects", "lenses", "stories"]);
 });
 
@@ -119,8 +119,8 @@ test("scope: only the objects of the scope are documented, and the holders that 
   assert.deepEqual([...byNamespace.files.keys()].filter((file) => /^(?:apps|namespaces|objects)\//u.test(file)).sort(), ["apps/contoso-integration.md", "namespaces/contoso-integration.md", "objects/codeunit-50200-con-quote-export.md", "objects/codeunit-50201-con-item-sync.md"]);
   assertLinks(byNamespace.files);
 
-  assert.throws(() => layersProfile({ scope: { app: ["x"] } }), /layers\.scope\.app in \.bca\.json is not known; layers\.scope has: apps, namespaces, types, exclude/u);
-  assert.throws(() => layersProfile({ scope: { apps: "x" } }), /layers\.scope\.apps in \.bca\.json must be a list of names/u);
+  assert.throws(() => layersProfile({ scope: { app: ["x"] } }), /docs\.scope\.app in \.bca\.json is not known; docs\.scope has: apps, namespaces, types, exclude/u);
+  assert.throws(() => layersProfile({ scope: { apps: "x" } }), /docs\.scope\.apps in \.bca\.json must be a list of names/u);
 });
 
 test("sections: the named sections, in the named order, and a name that is not a section is an error", async () => {
@@ -149,8 +149,8 @@ test("sections: the named sections, in the named order, and a name that is not a
   assertLinks(files);
 
   assert.throws(() => layersProfile({ sections: { object: ["Inside", "Usage"] } }),
-    /layers\.sections\.object in \.bca\.json: "Usage" is not a section of the page of an object; it has: Inside, Uses, Used by, User guides, Findings/u);
-  assert.throws(() => layersProfile({ sections: { objects: ["Inside"] } }), /layers\.sections\.objects in \.bca\.json is not known; layers\.sections has: readme, architecture, findings, app, namespace, object, lens, story/u);
+    /docs\.sections\.object in \.bca\.json: "Usage" is not a section of the page of an object; it has: Inside, Uses, Used by, User guides, Findings/u);
+  assert.throws(() => layersProfile({ sections: { objects: ["Inside"] } }), /docs\.sections\.objects in \.bca\.json is not known; docs\.sections has: readme, architecture, findings, app, namespace, object, lens, story/u);
   // The catalog names every section the pages have.
   for (const [file, text] of plain.files) {
     if (!file.endsWith(".md") || file.startsWith("stories/")) continue;
@@ -192,8 +192,8 @@ test("titles and language: other headings, and the fixed headings and labels in 
   assert.match(object, /\nThe codeunit CON Item Sync of the app Contoso Integration has 1 member in 10 lines\./u);
   assertLinks(files);
 
-  assert.throws(() => layersProfile({ language: "fr" }), /layers\.language in \.bca\.json must be one of: en, de/u);
-  assert.throws(() => layersProfile({ titles: { Uses: "" } }), /layers\.titles in \.bca\.json must be an object of headings/u);
+  assert.throws(() => layersProfile({ language: "fr" }), /docs\.language in \.bca\.json must be one of: en, de/u);
+  assert.throws(() => layersProfile({ titles: { Uses: "" } }), /docs\.titles in \.bca\.json must be an object of headings/u);
 });
 
 test("names: the files have the names of the patterns, and every link and picture follows", async () => {
@@ -216,10 +216,10 @@ test("names: the files have the names of the patterns, and every link and pictur
   assert.match(files.get("objekte/table/50000-con-item.md"), /\[codeunit 50010 CON Standard Pricing\]\(\.\.\/codeunit\/50010-con-standard-pricing\.md\)/u);
 
   // Two pages that would be one file are an error that names both.
-  await assert.rejects(build({ names: { objects: "objects/{type}.md" } }), /layers\.names in \.bca\.json gives two pages one file: object "table 50000 CON Item" and object "table 50001 CON Price Group" would both be objects\/table\.md/u);
+  await assert.rejects(build({ names: { objects: "objects/{type}.md" } }), /docs\.names in \.bca\.json gives two pages one file: object "table 50000 CON Item" and object "table 50001 CON Price Group" would both be objects\/table\.md/u);
   await assert.rejects(build({ names: { readme: "findings.md" } }), /gives two pages one file: readme "multi-app" and findings "multi-app" would both be findings\.md/u);
-  assert.throws(() => layersProfile({ names: { objects: "objects/{object}.md" } }), /layers\.names\.objects in \.bca\.json: \{object\} is not known; objects has \{name\}, \{type\}, \{id\}, \{app\}, \{namespace\}/u);
-  assert.throws(() => layersProfile({ names: { objects: "objects/all.md" } }), /layers\.names\.objects in \.bca\.json needs a placeholder such as \{name\}/u);
+  assert.throws(() => layersProfile({ names: { objects: "objects/{object}.md" } }), /docs\.names\.objects in \.bca\.json: \{object\} is not known; objects has \{name\}, \{type\}, \{id\}, \{app\}, \{namespace\}/u);
+  assert.throws(() => layersProfile({ names: { objects: "objects/all.md" } }), /docs\.names\.objects in \.bca\.json needs a placeholder such as \{name\}/u);
   assert.throws(() => layersProfile({ names: { readme: "../index.md" } }), /must be a path below the folder of the pages/u);
   assert.throws(() => layersProfile({ names: { readme: "index.html" } }), /must be a file name that ends with \.md/u);
 });
@@ -263,8 +263,8 @@ test("templates: a page is laid out by the template of its kind, and a template 
     writeFileSync(path.join(folder, "docs", "templates", "app.md"), "# {{title}}\n\n{{section \"Inside\"}}\n");
     await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md asks for the section "Inside" \(\{\{section "Inside"\}\}\), which the page of an app does not have; it has: Namespaces, Depends on/u);
     assert.match(readFileSync(path.join(folder, "pages", "apps", "contoso-core.md"), "utf8"), /^# App Contoso Core\n/u);
-    writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ layers: { templates: "docs/none" } }));
-    await assert.rejects(syncLayers(folder, {}), /layers\.templates in \.bca\.json: the folder docs\/none is not found in the project/u);
+    writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ docs: { templates: "docs/none" } }));
+    await assert.rejects(syncLayers(folder, {}), /docs\.templates in \.bca\.json: the folder docs\/none is not found in the project/u);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -288,13 +288,13 @@ test("profiles: a named set of settings over the ones of layers, each in a folde
   assert.equal(management.pages.stories, undefined, "a key the profile sets replaces the one of layers as a whole");
   assert.equal(layersProfile(layers, "sales").outputDir, "docs/system-sales", "without a folder of its own, a profile gets one next to the pages of layers");
   assert.equal(layersProfile(layers).name, undefined);
-  assert.throws(() => layersProfile(layers, "board"), /"board" is not a profile of layers\.profiles in \.bca\.json; there are: management, sales/u);
-  assert.throws(() => layersProfile({}, "board"), /"board" is not a profile of layers\.profiles in \.bca\.json; it has none/u);
-  assert.throws(() => layersProfile({ profiles: { a: { sections: { object: ["Nothing"] } } } }), /layers\.profiles\.a\.sections\.object in \.bca\.json: "Nothing" is not a section/u);
-  assert.throws(() => layersProfile({ profiles: { a: { profiles: {} } } }), /layers\.profiles\.a\.profiles in \.bca\.json is not known/u);
+  assert.throws(() => layersProfile(layers, "board"), /"board" is not a profile of docs\.profiles in \.bca\.json; there are: management, sales/u);
+  assert.throws(() => layersProfile({}, "board"), /"board" is not a profile of docs\.profiles in \.bca\.json; it has none/u);
+  assert.throws(() => layersProfile({ profiles: { a: { sections: { object: ["Nothing"] } } } }), /docs\.profiles\.a\.sections\.object in \.bca\.json: "Nothing" is not a section/u);
+  assert.throws(() => layersProfile({ profiles: { a: { profiles: {} } } }), /docs\.profiles\.a\.profiles in \.bca\.json is not known/u);
   // Two profiles in one folder would remove the pages of each other.
-  assert.throws(() => layersProfile({ profiles: { a: { outputDir: "docs/layers" } } }), /layers\.profiles\.a in \.bca\.json writes to docs\/layers, as the settings of layers itself do; each profile needs a folder \(outputDir\) of its own/u);
-  assert.throws(() => layersProfile({ profiles: { a: { outputDir: "docs/x" }, b: { outputDir: "./docs/x/" } } }), /layers\.profiles\.b in \.bca\.json writes to \.\/docs\/x\/, as the profile a does/u);
+  assert.throws(() => layersProfile({ profiles: { a: { outputDir: "docs/layers" } } }), /docs\.profiles\.a in \.bca\.json writes to docs\/layers, as the settings of docs itself do; each profile needs a folder \(outputDir\) of its own/u);
+  assert.throws(() => layersProfile({ profiles: { a: { outputDir: "docs/x" }, b: { outputDir: "./docs/x/" } } }), /docs\.profiles\.b in \.bca\.json writes to \.\/docs\/x\/, as the profile a does/u);
 
   const folder = project(layers);
   try {
@@ -319,7 +319,7 @@ test("profiles: a named set of settings over the ones of layers, each in a folde
     assert.ok(existsSync(path.join(folder, "docs", "system", "objects", "table-50000-con-item.md")));
 
     // A setting that changes takes the pages it no longer wants away.
-    writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ layers: { ...layers, pages: { stories: false, objects: ["CON Item*"] }, names: { objects: "objects/{name}.md" } } }));
+    writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ docs: { ...layers, pages: { stories: false, objects: ["CON Item*"] }, names: { objects: "objects/{name}.md" } } }));
     const narrowed = await syncLayers(folder, {});
     assert.ok(narrowed.current.removed.includes("objects/table-50000-con-item.md") && narrowed.current.written.includes("objects/con-item.md"));
     assert.ok(!existsSync(path.join(folder, "docs", "system", "objects", "table-50000-con-item.md")));
@@ -347,13 +347,14 @@ test("a profile narrows the pages, the scope, the language, and the names of ano
 });
 
 test("the schema of .bca.json knows the settings of the profile", () => {
-  const layers = JSON.parse(readFileSync(path.join(root, "schemas", "bca.schema.json"), "utf8")).properties.layers.properties;
+  const layers = JSON.parse(readFileSync(path.join(root, "schemas", "bca.schema.json"), "utf8")).properties.docs.properties;
   assert.deepEqual(Object.keys(layers.pages.properties), LAYERS_PAGE_KINDS);
   assert.deepEqual(Object.keys(layers.names.properties), LAYERS_PAGE_KINDS);
   assert.deepEqual(Object.keys(layers.sections.properties), Object.keys(LAYERS_SECTIONS));
   for (const [kind, sections] of Object.entries(LAYERS_SECTIONS)) if (sections) assert.deepEqual(layers.sections.properties[kind].items.enum, sections, kind);
   // A profile has the keys of layers, but no profiles of its own.
   const profile = layers.profiles.additionalProperties.properties;
-  assert.deepEqual(Object.keys(profile), Object.keys(layers).filter((key) => key !== "profiles"));
+  // What a profile does not set: the formats of the guides.
+  assert.deepEqual(Object.keys(profile), Object.keys(layers).filter((key) => !["profiles", "formats"].includes(key)));
   assert.deepEqual(profile.sections, layers.sections);
 });

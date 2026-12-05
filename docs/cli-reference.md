@@ -25,6 +25,7 @@ Command-line values override values loaded from `.bca.json`. An omitted
 | Export | `docs automation` | Print a CI pipeline that keeps generated guides in sync. |
 | Export | `docs glossary` | List supported documentation tags and prerequisite types. |
 | Export | `layers` | The layered documentation, in sync with the source: the system explained from the whole down to each procedure. |
+| Integrate | `init` | Write the first `.bca.json` of a project, or rewrite an older one in the sections of today. |
 | Integrate | `mcp` | Start the MCP stdio server for AI agents (also installed as `bca-mcp`). |
 
 ```text
@@ -34,6 +35,7 @@ bca view [app-root] [options]
 bca layers [app-root] [options]
 bca docs <command> <test-root> [options]
 bca docs glossary [options]
+bca init [app-root] [--dry-run]
 bca mcp
 bca help [<command>] [--format json]
 ```
@@ -363,6 +365,18 @@ and examples. Agents must pass arguments as an array, parse stdout only after
 exit code `0`, and run `docs set` or `docs unset` with `--dry-run` before
 writing.
 
+### `init`
+
+```text
+bca init [app-root] [--config <path>] [--dry-run] [--format json]
+```
+
+Writes `.bca.json` with the title of the app and the `$schema` that gives an
+editor the keys. A file that exists keeps every setting; keys of older
+versions (`paths`, `include`, `exclude`, `namespaces`, `types`, `al`,
+`layers`, `docs.tests`) move to their section of today. `--dry-run` writes
+nothing and prints the file.
+
 ### `mcp`
 
 ```text
@@ -378,21 +392,19 @@ Starts the Model Context Protocol server on stdio. See
 `.bca.json` at the input root is loaded automatically; `--config` selects
 another file. Command-line values go over it.
 
-| Property | Description |
+| Section | Description |
 | --- | --- |
-| `projectRoot` | Root of the AL project, relative to the file. |
-| `paths` | Analyze only these folders (globs allowed). |
-| `namespaces`, `include`, `exclude` | The filters of `export` and `check`. |
-| `title` | Title of the view or the report. |
-| `sourceUrl` | Link template for source locations, with `{file}`, `{line}`, and `{ref}`. `{file}` is project-root-relative. |
-| `sourceRef` | Commit, tag, or branch for `{ref}`. |
-| `sourcePathPrefix` | Repository path prepended to `{file}` when the project root is below the repository root. |
-| `forbiddenDependencies` | Dependency policy rules; see [Configuration](./configuration.md#check-dependency-rules). |
-| `check` | Health-check defaults: `failOn`, `cycles` (`error`, `warning`, `info`, `off`), `maxFanIn`, `maxFanOut`, `severities`, `contexts`, `contractExpectations`. |
-| `docs` | `tests`: the folder with the AL UI tests, when BC Atlas should not find it itself. |
-| `layers` | The layered documentation: `outputDir`, `pictures`, `view`, and the [documentation profile](./layers.md#what-is-written-and-how-the-documentation-profile). |
-| `report` | Report defaults: `outputDir`, `lenses`, `title`, `json`. |
-| `al` | `workspaceFile`: the `.code-workspace` file whose folders and `al.packageCachePath` apply, relative to the project root. Default: the one in the root, when there is exactly one. |
+| `title`, `projectRoot` | Title of the view, and the root of the AL project, relative to the file. |
+| `sourceUrl`, `sourceRef`, `sourcePathPrefix` | Link template for source locations, with `{file}`, `{line}`, and `{ref}`. |
+| `sources` | What is read and which task it feeds: `al` (`paths`, `include`, `exclude`, `namespaces`, `types`), `uiTests` (`path`), `project` (`workspaceFile`), `git` (`against`); each with `use`. |
+| `check`, `forbiddenDependencies` | Health-check defaults (`failOn`, `cycles`, `maxFanIn`, `maxFanOut`, `severities`, `contexts`, `contractExpectations`, `undeclaredDependencies`, `documentation`) and the dependency rules. |
+| `elements`, `relationships` | Per ArchiMate element and relationship: whether it shows and counts as a dependency, and per AL type its color and symbol. |
+| `important`, `map`, `filters`, `dashboard` | What counts in the project, what the map opens with, named filters, and the tiles of the start page. |
+| `docs` | The documentation: `outputDir`, `formats`, `pictures`, and the [documentation profile](./layers.md#what-is-written-and-how-the-documentation-profile). |
+| `export` | What `bca export` writes: `outputDir`, `formats`. |
+
+A key BC Atlas does not know is an error that names the file and the line.
+See [Configuration](./configuration.md) for every section.
 
 BC Atlas resolves the complete `projectRoot` before it applies a folder,
 namespace, or include focus. References that cross the focus become aggregated

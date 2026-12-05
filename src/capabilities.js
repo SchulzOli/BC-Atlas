@@ -212,10 +212,10 @@ export function createCapabilities(version) {
         argv: ["bca", "layers", "[app-root]"],
         purpose: "The layered documentation, in sync with the source: the system explained from the whole down to each procedure, one page per app, namespace, and object, each with a picture.",
         options: {
-          output: string("The folder of the pages (default: layers.outputDir in .bca.json, else docs/layers).", { group: OUTPUT, short: "o", value: "path" }),
+          output: string("The folder of the pages (default: docs.outputDir in .bca.json, else docs/layers).", { group: OUTPUT, short: "o", value: "path" }),
           check: flag("Write nothing; fail (exit code 1) when the pages are not in sync with the source.", { group: OUTPUT }),
           pictures: string("Pictures of single objects: auto (up to 400 objects), all, or none (no pictures at all). The system, apps, namespaces, and lenses always get one unless none.", { group: OUTPUT, enum: ["auto", "all", "none"], default: "auto" }),
-          profile: string("A documentation profile of layers.profiles in .bca.json: which pages and sections are written, for which part of the system, in which language, under which file names, and from which templates. Without it, the settings of layers itself.", { group: SELECTION, value: "name" }),
+          profile: string("A documentation profile of docs.profiles in .bca.json: which pages and sections are written, for which part of the system, in which language, under which file names, and from which templates. Without it, the settings of docs itself.", { group: SELECTION, value: "name" }),
           view: flag("Also write view.html: the BC Atlas view as one offline file, next to the pages.", { group: OUTPUT }),
           format: string("What the command reports: text (default) or json.", { group: OUTPUT, short: "f", enum: ["text", "json"], default: "text" }),
           projectRoot: projectOptions.projectRoot,
@@ -226,7 +226,7 @@ export function createCapabilities(version) {
         rules: [
           "Layers: 0 the system, 1 apps, 2 namespaces, 3 objects, 4 the procedures, triggers, and events inside each object. Lenses, stories, and findings cut across them.",
           "The same source gives the same files, byte for byte: a run changes only what changed, and removes what it wrote before and no longer writes.",
-          "A profile (layers in .bca.json: pages, scope, sections, titles, language, names, templates) says what is written and how; each profile writes to a folder of its own."
+          "A profile (docs in .bca.json: pages, scope, sections, titles, language, names, templates) says what is written and how; each profile writes to a folder of its own."
         ],
         examples: [
           "bca layers ./app",
@@ -379,6 +379,23 @@ export function createCapabilities(version) {
         options: { format: docsFormat },
         output: { type: "json", when: "--format json" },
         examples: ["bca docs glossary"]
+      }),
+      command({
+        id: "init",
+        area: "integrate",
+        argv: ["bca", "init", "[app-root]"],
+        purpose: "Write the first .bca.json of a project, or rewrite an older one in the sections of today. Every setting of a project is in this one file.",
+        options: {
+          config: projectOptions.config,
+          dryRun: flag("Write nothing; print what would be written.", { group: OUTPUT }),
+          format: string("What the command reports: text (default) or json.", { group: OUTPUT, short: "f", enum: ["text", "json"], default: "text" })
+        },
+        output: { type: "file", default: ".bca.json" },
+        rules: [
+          "A file that exists keeps every setting; only keys of older versions move to their section of today.",
+          "A key BC Atlas does not know is an error with its line, in every command."
+        ],
+        examples: ["bca init ./app", "bca init ./app --dry-run"]
       }),
       command({
         id: "mcp",

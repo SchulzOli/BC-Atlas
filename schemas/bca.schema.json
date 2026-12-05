@@ -2,51 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SchulzOli/BC-Atlas/blob/main/schemas/bca.schema.json",
   "title": "BC Atlas configuration (.bca.json)",
-  "description": "Settings for bca check, view, export, layers, and docs. See docs/configuration.md.",
+  "description": "Every setting of a project, for bca view, check, docs, and export. See docs/configuration.md.",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string"
     },
-    "projectRoot": {
-      "description": "Root of the AL project, relative to this file.",
-      "type": "string"
-    },
-    "paths": {
-      "description": "Analyze only these folders (globs allowed).",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "title": {
       "type": "string"
     },
-    "namespaces": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "types": {
-      "description": "Analyze only objects of these types, such as table or codeunit (like --type).",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "include": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "exclude": {
-      "description": "Files to leave out of the analysis (globs).",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+    "projectRoot": {
+      "description": "Root of the AL project, relative to this file.",
+      "type": "string"
     },
     "sourceUrl": {
       "description": "Link template for source locations: {ref}, {file}, {line}.",
@@ -58,30 +25,95 @@
     "sourcePathPrefix": {
       "type": "string"
     },
-    "forbiddenDependencies": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to"
-        ],
-        "properties": {
-          "from": {
-            "type": "string"
-          },
-          "to": {
-            "type": "string"
-          },
-          "severity": {
-            "enum": [
-              "error",
-              "warning",
-              "info"
-            ]
-          },
-          "message": {
-            "type": "string"
+    "sources": {
+      "description": "What BC Atlas reads, and which task (view, check, docs, export) each source feeds.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "al": {
+          "description": "The AL source.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paths": {
+              "description": "Analyze only these folders (globs allowed).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exclude": {
+              "description": "Files to leave out of the analysis (globs).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "namespaces": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "types": {
+              "description": "Analyze only objects of these types, such as table or codeunit (like --type).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "use": {
+              "$ref": "#/$defs/use"
+            }
+          }
+        },
+        "uiTests": {
+          "description": "The documented AL UI tests the user guides are written from.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "description": "The folder of the documented AL UI tests, relative to the project root. Default: the folder with the most scenarios.",
+              "type": "string"
+            },
+            "use": {
+              "$ref": "#/$defs/use"
+            }
+          }
+        },
+        "project": {
+          "description": "How the AL workspace is read.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "workspaceFile": {
+              "description": "The .code-workspace file whose folders and al.packageCachePath apply, relative to the project root. Default: the one in the root, when there is exactly one.",
+              "type": "string"
+            },
+            "use": {
+              "$ref": "#/$defs/use"
+            }
+          }
+        },
+        "git": {
+          "description": "The Git history: what changed against another state.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "against": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The branch, tag, or commit to compare with, such as main."
+            },
+            "use": {
+              "$ref": "#/$defs/use"
+            }
           }
         }
       }
@@ -154,25 +186,247 @@
           ],
           "default": "off"
         }
-      }
+      },
+      "additionalProperties": false
     },
-    "al": {
-      "description": "How the AL workspace is read.",
-      "type": "object",
-      "properties": {
-        "workspaceFile": {
-          "description": "The .code-workspace file whose folders and al.packageCachePath apply, relative to the project root. Default: the one in the root, when there is exactly one.",
-          "type": "string"
+    "forbiddenDependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
         }
       }
     },
-    "layers": {
-      "description": "The layered documentation (bca layers): the system explained from the whole down to each procedure, kept in sync with the source.",
+    "important": {
+      "description": "Which terms and metrics count in this project; the glossary and the start page show those that are true.",
       "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "elements": {
+      "description": "Per ArchiMate element: whether it shows, and per AL type its color and symbol. The keys are element names of the ArchiMate exchange format (docs/archimate.md).",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/element"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/elementSettings"
+      }
+    },
+    "relationships": {
+      "description": "Per ArchiMate relationship: whether it shows and whether it counts as a dependency, and per relation of BC Atlas its color and line. The keys are relationship names of the ArchiMate exchange format.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/relationship"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/relationshipSettings"
+      }
+    },
+    "map": {
+      "description": "What the map opens with.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "apps",
+            "modules",
+            "objects"
+          ]
+        },
+        "viewpoint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The ArchiMate viewpoint, such as Layered or Application Cooperation."
+        },
+        "status": {
+          "enum": [
+            "none",
+            "health",
+            "changes",
+            "guides"
+          ],
+          "description": "What the nodes are marked with."
+        },
+        "form": {
+          "enum": [
+            "2d",
+            "diagram",
+            "3d",
+            "list"
+          ]
+        },
+        "groupBy": {
+          "enum": [
+            "none",
+            "app",
+            "module",
+            "layer",
+            "aspect",
+            "element"
+          ]
+        },
+        "maxNodes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Above this many nodes the map shows groups in place of single nodes."
+        }
+      }
+    },
+    "filters": {
+      "description": "Named filters of the map.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "description": "Apps, namespaces, and objects by selector, such as Contoso.Core:** .",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "include": {
+                "description": "Only these.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "exclude": {
+                "description": "Not these.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "elements": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "include": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "uniqueItems": true
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "relationships": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "include": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/relationship"
+                },
+                "uniqueItems": true
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/relationship"
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "dashboard": {
+      "description": "The tiles of the start page, in their order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tile"
+        ],
+        "properties": {
+          "tile": {
+            "enum": [
+              "health",
+              "todo",
+              "guides",
+              "map",
+              "permissions",
+              "changes",
+              "sources",
+              "metrics"
+            ]
+          },
+          "size": {
+            "enum": [
+              "normal",
+              "wide"
+            ]
+          },
+          "filter": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A filter of filters, for the map tile."
+          }
+        }
+      }
+    },
+    "docs": {
+      "description": "The documentation BC Atlas writes from the code and the UI tests.",
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "outputDir": {
           "type": "string",
-          "default": "docs/layers"
+          "minLength": 1,
+          "description": "The folder of the documentation, relative to the project root."
+        },
+        "formats": {
+          "description": "The formats of the user guides.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "markdown",
+              "html"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
         },
         "pictures": {
           "description": "Pictures of single objects: auto (up to 400 objects), all, or none (no pictures at all).",
@@ -182,11 +436,6 @@
             "none"
           ],
           "default": "auto"
-        },
-        "view": {
-          "description": "Also write view.html, the BC Atlas view as one offline file.",
-          "type": "boolean",
-          "default": false
         },
         "pages": {
           "description": "Which pages are written. false leaves a kind of page out; a list keeps the pages of a kind whose name, id, or file name matches one of its entries (* and ? are wildcards). Default: every page.",
@@ -488,7 +737,7 @@
           "type": "string"
         },
         "profiles": {
-          "description": "Named sets of the settings of layers (bca layers --profile <name>): the keys of a profile go over the ones here, each as a whole. Every profile writes to a folder of its own: its outputDir, or <outputDir>-<name>.",
+          "description": "Named sets of the settings of docs (bca docs --profile <name>): the keys of a profile go over the ones here, each as a whole. Every profile writes to a folder of its own: its outputDir, or <outputDir>-<name>.",
           "type": "object",
           "propertyNames": {
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
@@ -508,11 +757,6 @@
                   "none"
                 ],
                 "default": "auto"
-              },
-              "view": {
-                "description": "Also write view.html, the BC Atlas view as one offline file.",
-                "type": "boolean",
-                "default": false
               },
               "pages": {
                 "description": "Which pages are written. false leaves a kind of page out; a list keeps the pages of a kind whose name, id, or file name matches one of its entries (* and ? are wildcards). Default: every page.",
@@ -818,18 +1062,25 @@
         }
       }
     },
-    "docs": {
-      "description": "The user guides from the AL UI tests (bca docs).",
+    "export": {
+      "description": "The files bca export writes.",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "tests": {
-          "description": "The folder of the documented AL UI tests, relative to the project root. Default: the folder with the most scenarios.",
-          "type": "string"
-        },
         "outputDir": {
-          "description": "Where bca docs generate writes the guides; the pages of bca layers link to them there.",
           "type": "string",
-          "default": "docs/generated"
+          "minLength": 1
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "html",
+              "archimate"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
         }
       }
     }
@@ -865,6 +1116,239 @@
           "minItems": 1
         }
       ]
+    },
+    "use": {
+      "description": "The tasks this source feeds. Default: every task.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "view",
+          "check",
+          "docs",
+          "export"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "A color as #RRGGBB."
+    },
+    "element": {
+      "description": "An element name of the ArchiMate exchange format.",
+      "enum": [
+        "BusinessActor",
+        "BusinessRole",
+        "BusinessCollaboration",
+        "BusinessInterface",
+        "BusinessProcess",
+        "BusinessFunction",
+        "BusinessInteraction",
+        "BusinessEvent",
+        "BusinessService",
+        "BusinessObject",
+        "Contract",
+        "Representation",
+        "Product",
+        "ApplicationComponent",
+        "ApplicationCollaboration",
+        "ApplicationInterface",
+        "ApplicationFunction",
+        "ApplicationInteraction",
+        "ApplicationProcess",
+        "ApplicationEvent",
+        "ApplicationService",
+        "DataObject",
+        "Node",
+        "Device",
+        "SystemSoftware",
+        "TechnologyCollaboration",
+        "TechnologyInterface",
+        "Path",
+        "CommunicationNetwork",
+        "TechnologyFunction",
+        "TechnologyProcess",
+        "TechnologyInteraction",
+        "TechnologyEvent",
+        "TechnologyService",
+        "Artifact",
+        "Equipment",
+        "Facility",
+        "DistributionNetwork",
+        "Material",
+        "Stakeholder",
+        "Driver",
+        "Assessment",
+        "Goal",
+        "Outcome",
+        "Principle",
+        "Requirement",
+        "Constraint",
+        "Meaning",
+        "Value",
+        "Resource",
+        "Capability",
+        "CourseOfAction",
+        "ValueStream",
+        "WorkPackage",
+        "Deliverable",
+        "ImplementationEvent",
+        "Plateau",
+        "Gap",
+        "Grouping",
+        "Location"
+      ]
+    },
+    "relationship": {
+      "description": "A relationship name of the ArchiMate exchange format.",
+      "enum": [
+        "Composition",
+        "Aggregation",
+        "Assignment",
+        "Realization",
+        "Serving",
+        "Access",
+        "Influence",
+        "Triggering",
+        "Flow",
+        "Specialization",
+        "Association"
+      ]
+    },
+    "elementSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "false leaves the element out of the map."
+        },
+        "al": {
+          "description": "Per AL type of this element: its color and symbol.",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "codeunit",
+              "query",
+              "table",
+              "tableextension",
+              "enum",
+              "enumextension",
+              "page",
+              "pageextension",
+              "pagecustomization",
+              "requestpage",
+              "report",
+              "reportextension",
+              "xmlport",
+              "controladdin",
+              "interface",
+              "permissionset",
+              "permissionsetextension",
+              "profile",
+              "profileextension",
+              "entitlement",
+              "system",
+              "procedure",
+              "trigger",
+              "subscriber",
+              "action",
+              "event"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "show": {
+                "type": "boolean"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "symbol": {
+                "enum": [
+                  "box",
+                  "circle",
+                  "hexagon",
+                  "diamond",
+                  "cylinder",
+                  "document",
+                  "person"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "relationshipSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "false leaves the relationship out of the map."
+        },
+        "dependency": {
+          "type": "boolean",
+          "description": "Whether it counts as a dependency: for cycles, fan-in, and fan-out."
+        },
+        "al": {
+          "description": "Per relation of BC Atlas that is this relationship: its color and line.",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "calls",
+              "runs",
+              "starts",
+              "publishes",
+              "subscribes",
+              "events",
+              "reads",
+              "writes",
+              "source",
+              "uses",
+              "depends on",
+              "declared",
+              "declared-unused",
+              "cross-module",
+              "implicit",
+              "undeclared",
+              "unresolved",
+              "documents",
+              "implements",
+              "extends",
+              "contains",
+              "part",
+              "includes",
+              "relates",
+              "selects",
+              "permits",
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "show": {
+                "type": "boolean"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "dash": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
-  }
+  },
+  "additionalProperties": false
 }

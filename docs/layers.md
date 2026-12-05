@@ -73,12 +73,12 @@ guides, then the layers again, and both sides link.
 
 Without settings, `bca layers` writes every page, every section, in English,
 under the names of the tables above. The profile changes that: the keys
-below, under `layers` in `.bca.json`. Settings that are not valid write
+below, under `docs` in `.bca.json`. Settings that are not valid write
 nothing; the error says what is wrong and what can be chosen.
 
 ```json
 {
-  "layers": {
+  "docs": {
     "outputDir": "docs/layers",
     "pages": { "stories": false, "lenses": ["data", "events"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
@@ -271,9 +271,9 @@ bca layers --profile management
 bca layers --profile management --check
 ```
 
-- A key of the profile replaces the key of `layers` as a whole: a profile
-  with `pages` does not inherit single entries of `layers.pages`. A key it
-  does not set is the one of `layers`.
+- A key of the profile replaces the key of `docs` as a whole: a profile
+  with `pages` does not inherit single entries of `docs.pages`. A key it
+  does not set is the one of `docs`.
 - Every profile has a folder of its own: its `outputDir`, or
   `<outputDir>-<name>` (here `docs/layers-management`) without one. Two
   profiles with one folder are an error, because a run removes the pages it
@@ -297,15 +297,14 @@ when they were written. So:
 
 ```json
 {
-  "layers": { "outputDir": "docs/layers", "pictures": "auto", "view": false }
+  "docs": { "outputDir": "docs/layers", "pictures": "auto" }
 }
 ```
 
 | Setting | Default | Does |
 | --- | --- | --- |
-| `layers.outputDir` | `docs/layers` | The folder of the pages |
-| `layers.pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all) |
-| `layers.view` | `false` | Also write `view.html`, the BC Atlas view as one offline file |
+| `docs.outputDir` | `docs/layers` | The folder of the pages |
+| `docs.pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all) |
 
 What is written, and how, is [the documentation profile](#what-is-written-and-how-the-documentation-profile).
 

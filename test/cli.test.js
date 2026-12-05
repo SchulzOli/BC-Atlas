@@ -42,10 +42,10 @@ test("overview help groups every command by feature area", () => {
     for (const heading of ["Analyze", "Export", "Integrate"]) {
       assert.match(result.stdout, new RegExp(`^${heading}$`, "mu"));
     }
-    for (const command of ["check", "export", "view", "layers", "docs", "mcp"]) {
+    for (const command of ["check", "export", "view", "layers", "docs", "init", "mcp"]) {
       assert.match(result.stdout, new RegExp(`^  ${command} `, "mu"));
     }
-    for (const removed of ["architecture", "init", "watch", "explore", "inspect", "codegraph", "capabilities", "setup", "simulate", "refactor", "graph", "bundle", "run", "flow", "process", "update", "plugins"]) {
+    for (const removed of ["architecture", "watch", "explore", "inspect", "codegraph", "capabilities", "setup", "simulate", "refactor", "graph", "bundle", "run", "flow", "process", "update", "plugins"]) {
       assert.doesNotMatch(result.stdout, new RegExp(`^  ${removed} `, "mu"));
     }
     assert.doesNotMatch(result.stdout, /\bserve\b/u);
@@ -298,7 +298,7 @@ test("export and check read .bca.json: what it excludes is not analyzed", () => 
     mkdirSync(path.join(directory, "test"));
     writeFileSync(path.join(directory, "test", "Ignored.al"), "codeunit 50199 IgnoredTest { Subtype = Test; }\n");
 
-    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ title: "BC Atlas Fixture architecture", exclude: ["test/**"], check: { failOn: "error" } }, null, 2));
+    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ title: "BC Atlas Fixture architecture", sources: { al: { exclude: ["test/**"] } }, check: { failOn: "error" } }, null, 2));
 
     const atlas = JSON.parse(spawnSync(process.execPath, [cli, "view", directory, "-f", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout);
     assert.ok(atlas.nodes.some(({ label }) => label === "Sales Poster"));
@@ -333,7 +333,7 @@ test("exposes a versioned machine-readable CLI contract for agents", () => {
   assert.deepEqual(contract.areas.map(({ id }) => id), ["analyze", "export", "integrate"]);
   assert.ok(contract.commands.every(({ area }) => contract.areas.some(({ id }) => id === area)));
   assert.deepEqual([...new Set(contract.commands.map(({ id }) => id.split(".")[0]))],
-    ["check", "export", "view", "layers", "docs", "mcp"]);
+    ["check", "export", "view", "layers", "docs", "init", "mcp"]);
   assert.ok(contract.commands.some(({ argv }) =>
     argv.join(" ") === "bca docs validate <test-root>"));
   assert.ok(!contract.commands.some(({ id }) => id === "app"), "the app lives in the VS Code extension");

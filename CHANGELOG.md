@@ -8,6 +8,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
+### Added
+
+- **`bca init`** writes the first `.bca.json` of a project, or rewrites an
+  older one in the sections of today (`--dry-run` shows it first).
+
 ### Changed
 
 - **ArchiMate is the vocabulary.** Every node of the graph is an ArchiMate
@@ -25,6 +30,16 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   `area::interface::…`, `area::component::…`, and `area::data::…`.
 - **Breaking: the relations table has a column more.** `bca view --format csv
   --rows relations` writes `from,to,kind,relationship,weight`.
+- **Breaking: one file for every setting.** `.bca.json` has sections:
+  `sources` (`al`, `uiTests`, `project`, `git`, each with `use`: the tasks
+  it feeds), `check`, `forbiddenDependencies`, `elements`, `relationships`,
+  `important`, `map`, `filters`, `dashboard`, `docs`, and `export`. Older
+  keys moved without an alias: `paths`, `include`, `exclude`, `namespaces`,
+  `types` to `sources.al`; `al` to `sources.project`; `docs.tests` to
+  `sources.uiTests.path`; `layers` to `docs`. `bca init` rewrites a file.
+- **Breaking: the file is checked when it is read.** A key BC Atlas does not
+  know, or a value of the wrong kind, is an error that names the file and
+  the line, in every command.
 - The BCApps check also fails when a node or relation of BCApps has no
   ArchiMate name.
 

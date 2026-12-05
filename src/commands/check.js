@@ -7,6 +7,7 @@ import { displayPath } from "../output.js";
 import { assessHealth, formatHealthMarkdown, formatHealthText, healthResultLine } from "../health.js";
 import { renderSarif } from "../sarif.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
+import { feeds } from "../config.js";
 
 /**
  * Reads a project and assesses its health.
@@ -23,7 +24,7 @@ export async function runHealthCheck(input, values = {}, context = {}) {
   const levels = projectLevels(loaded);
   // The guides are read only for the rule that needs them: reading the UI tests costs a parse of their own.
   let guides;
-  if ((settings.documentation ?? "off") !== "off") {
+  if ((settings.documentation ?? "off") !== "off" && feeds(loaded.options.sources?.uiTests, "check")) {
     const found = await (context.guideCorpus ?? loadGuideCorpus)(loaded.options);
     guides = linkGuides(loaded.model, found, loaded.options);
   }

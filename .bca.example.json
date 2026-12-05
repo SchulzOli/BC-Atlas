@@ -1,32 +1,187 @@
 {
   "$schema": "./node_modules/bc-atlas/schemas/bca.schema.json",
+  "title": "Contoso Multi-App",
   "projectRoot": ".",
-  "title": "Business Central architecture",
-  "namespaces": [
-    "Contoso.**"
-  ],
-  "exclude": [
-    "**/test/**"
-  ],
   "sourceUrl": "https://github.com/example/repo/blob/{ref}/{file}#L{line}",
   "sourceRef": "main",
-  "sourcePathPrefix": "apps/Sales",
-  "forbiddenDependencies": [
-    {
-      "from": "Contoso.Core:**",
-      "to": "Contoso.UI:**",
-      "severity": "warning",
-      "message": "Core must not depend on UI"
+  "sourcePathPrefix": "apps",
+  "sources": {
+    "al": {
+      "paths": [
+        "core",
+        "sales",
+        "integration"
+      ],
+      "namespaces": [
+        "Contoso.**"
+      ],
+      "exclude": [
+        "**/obsolete/**"
+      ],
+      "use": [
+        "view",
+        "check",
+        "docs",
+        "export"
+      ]
+    },
+    "uiTests": {
+      "path": "test/processes",
+      "use": [
+        "docs",
+        "check",
+        "view"
+      ]
+    },
+    "project": {
+      "workspaceFile": "contoso.code-workspace",
+      "use": [
+        "view",
+        "check"
+      ]
+    },
+    "git": {
+      "against": "main",
+      "use": [
+        "view",
+        "check"
+      ]
     }
-  ],
+  },
   "check": {
     "failOn": "error",
     "cycles": "warning",
+    "undeclaredDependencies": "warning",
+    "documentation": "warning",
     "maxFanIn": 25,
-    "maxFanOut": 25
+    "maxFanOut": 25,
+    "severities": {
+      "undocumented-public-api": "info"
+    },
+    "contractExpectations": [],
+    "contexts": []
   },
-  "layers": {
-    "outputDir": "docs/layers",
-    "pictures": "auto"
+  "forbiddenDependencies": [
+    {
+      "from": "Contoso.Core:**",
+      "to": "Contoso.Sales:**",
+      "severity": "error",
+      "message": "Core must not depend on Sales"
+    }
+  ],
+  "important": {
+    "propagationCost": true,
+    "instability": true,
+    "guideReach": true,
+    "visibility": false
+  },
+  "elements": {
+    "ApplicationComponent": {
+      "al": {
+        "codeunit": {
+          "color": "#A96300",
+          "symbol": "hexagon"
+        }
+      }
+    },
+    "BusinessRole": {
+      "show": false
+    }
+  },
+  "relationships": {
+    "Serving": {
+      "dependency": true,
+      "al": {
+        "uses": {
+          "color": "#6B7280",
+          "dash": true
+        }
+      }
+    },
+    "Association": {
+      "dependency": false,
+      "al": {
+        "permits": {
+          "show": false
+        }
+      }
+    }
+  },
+  "map": {
+    "level": "modules",
+    "viewpoint": "Layered",
+    "status": "health",
+    "form": "2d",
+    "groupBy": "module",
+    "maxNodes": 2000
+  },
+  "filters": {
+    "Without tests and permissions": {
+      "scope": {
+        "exclude": [
+          "Contoso.**.Test"
+        ]
+      },
+      "elements": {
+        "exclude": [
+          "BusinessRole"
+        ]
+      },
+      "relationships": {
+        "exclude": [
+          "Association",
+          "Aggregation"
+        ]
+      }
+    }
+  },
+  "dashboard": [
+    {
+      "tile": "health",
+      "size": "wide"
+    },
+    {
+      "tile": "todo"
+    },
+    {
+      "tile": "guides"
+    },
+    {
+      "tile": "map",
+      "filter": "Without tests and permissions"
+    },
+    {
+      "tile": "permissions"
+    },
+    {
+      "tile": "changes"
+    }
+  ],
+  "docs": {
+    "outputDir": "docs",
+    "formats": [
+      "markdown",
+      "html"
+    ],
+    "pictures": "auto",
+    "language": "en",
+    "pages": {
+      "stories": false
+    },
+    "profiles": {
+      "management": {
+        "outputDir": "docs/overview",
+        "pages": {
+          "objects": false
+        }
+      }
+    }
+  },
+  "export": {
+    "outputDir": "docs/atlas",
+    "formats": [
+      "html",
+      "archimate"
+    ]
   }
 }

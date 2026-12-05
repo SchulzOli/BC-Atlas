@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
+import { feeds } from "../config.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
@@ -245,14 +246,14 @@ export class Workspace {
     return this.remember("guide-corpus", async () => {
       // A save reads again only the test files that changed; the folder is looked for once.
       this.testFiles ??= new Map();
-      const tests = options.docs?.tests ?? this.testsPath;
-      const found = await loadGuideCorpus(tests ? { ...options, docs: { ...options.docs, tests } } : options, { cache: this.testFiles });
+      const tests = options.sources?.uiTests?.path ?? this.testsPath;
+      const found = await loadGuideCorpus(tests ? { ...options, sources: { ...options.sources, uiTests: { ...options.sources?.uiTests, path: tests } } } : options, { cache: this.testFiles });
       if (found) this.testsPath = found.path;
       return found;
     });
   }
 
-  /** UI-test documentation: from .bca.json (docs.tests) or the folder with the most scenarios. */
+  /** UI-test documentation: from .bca.json (sources.uiTests.path) or the folder with the most scenarios. */
   docs() {
     return this.remember("docs", async () => {
       const { options } = await this.model();
@@ -266,6 +267,8 @@ export class Workspace {
   guides() {
     return this.remember("guides", async () => {
       const { model, options } = await this.model();
+      // A source feeds the tasks its `use` names (sources.uiTests.use in .bca.json).
+      if (!feeds(options.sources?.uiTests, "view")) return undefined;
       return linkGuides(model, await this.guideCorpus(options), options);
     });
   }
