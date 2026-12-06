@@ -70,7 +70,8 @@ function fallbackStatements(node, source, file, conditional = false) {
         file,
         true
       ));
-    const elseBranch = node.namedChildren.find((child) => child.type === "case_else_branch");
+    // The else of a case is the last entry of its body.
+    const elseBranch = (body?.namedChildren ?? []).find((child) => child.type === "case_else_branch");
     if (elseBranch) {
       branches.push(elseBranch.namedChildren
         .filter((child) => child.type !== "else_keyword")

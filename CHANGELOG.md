@@ -145,6 +145,13 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Changed
 
+- **The AL grammar is `tree-sitter-al` 5.4.0** (before: 3.0.1). It reads
+  three things right that the old one read wrong: an `else` after an `if` in
+  the branch of a `case` belongs to the `if`; a trigger of a control add-in
+  has its name (`Tour::TourEnded`, before `Tour` for every trigger of the
+  control); `X in [A, B]` is one expression. A `RunPageLink` is no longer
+  taken for a call of `field`. Reading takes about 8 % longer; the grammar
+  file grew from 9 to 16 MB.
 - **More of what an object refers to is read**, found by comparing with
   Microsoft's AL compiler (`experiments/al-compiler`): `Page::"X"`,
   `Codeunit::"X"`, `Report::`, `Query::`, and `XmlPort::` in code,

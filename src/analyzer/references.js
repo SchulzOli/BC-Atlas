@@ -57,9 +57,8 @@ function tableRelationFilters(node, source) {
 function tableRelationRelations(valueNode, source, add) {
   walk(valueNode, (node) => {
     if (node.type !== "simple_table_relation") return;
-    const references = typeof node.childrenForFieldName === "function"
-      ? node.childrenForFieldName("table")
-      : [node.childForFieldName("table")].filter(Boolean);
+    // The target is one qualified name: the table, with its field where one is named.
+    const references = node.childForFieldName("target")?.namedChildren ?? [];
     const parts = references
       .map((reference) => cleanName(
         source.slice(reference.startIndex, reference.endIndex)
@@ -291,17 +290,6 @@ export function referencesFor(objectNode, source, file) {
       }
       if (name === "tablerelation") {
         tableRelationRelations(valueNode, source, add);
-        // TableRelation = "Word Template": the table alone, by its primary key.
-        if (["identifier", "quoted_identifier"].includes(valueNode.type)) {
-          add(node, {
-            target,
-            targetType: "table",
-            kind: "relates",
-            property: "tablerelation",
-            relationClass: "schema",
-            sourceField: enclosingMember(node, source, ["field_declaration", "preproc_split_table_field"])
-          });
-        }
       }
       if (name === "calcformula") {
         calcFormulaRelation(valueNode, source, add);

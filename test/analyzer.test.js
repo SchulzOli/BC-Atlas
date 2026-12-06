@@ -2158,3 +2158,27 @@ test("reads the objects an expression or a property names, as the AL compiler do
   const subscribes = model.edges.find(({ kind }) => kind === "subscribes");
   assert.equal(subscribes.event, "OnDone");
 });
+
+test("an else after an if in the branch of a case belongs to the if, and a trigger of a control add-in has its name", async () => {
+  const source = `
+    page 50100 P {
+      layout { area(Content) { usercontrol(Tour; "Tour Control") { } } }
+      trigger Tour::TourEnded(Step: Integer) begin end;
+      procedure Decide(Kind: Integer): Boolean begin
+        case Kind of
+          1:
+            if Kind = 1 then exit(true) else exit(false);
+        end;
+        exit(Kind in [2, 3]);
+      end;
+    }
+  `;
+  const [page] = (await testing.objectsFromSource(source, "sample.al")).objects;
+  assert.equal(page.parseError, false);
+  assert.ok(page.procedures.some(({ name }) => name === "Tour::TourEnded"));
+  const [decision, last] = page.procedures.find(({ name }) => name === "Decide").fallbackFacts.statements;
+  assert.equal(decision.hasImplicitEmptyPath, true, "the case has no else of its own");
+  assert.equal(decision.branches.length, 1);
+  assert.ok(decision.branches[0][0].else, "the else is the one of the if");
+  assert.equal(last.value, "Kind in [2, 3]", "an expression with in is read whole");
+});

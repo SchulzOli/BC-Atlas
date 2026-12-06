@@ -2,7 +2,7 @@
 
 import fs from "node:fs/promises";
 
-const tag = process.argv[2] ?? "v3.0.1";
+const tag = process.argv[2] ?? "v5.4.0";
 if (!/^v\d+\.\d+\.\d+$/u.test(tag)) {
   console.error("Usage: npm run update:grammar -- vX.Y.Z");
   process.exit(2);
