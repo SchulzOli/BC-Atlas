@@ -690,7 +690,7 @@
     const node = atlas.nodes[at];
     if (status === "changes") return node.change ?? "same";
     const facts = found.status();
-    if (status === "guides") return node.kind === "guide" || facts.documented[at] ? "documented" : facts.reached[at] ? "reached" : "unreached";
+    if (status === "guides") return (node.kind === "guide" && !node.draft) || facts.documented[at] ? "documented" : facts.reached[at] ? "reached" : "unreached";
     if (node.kind !== "object" || node.external || !PERMITTED_TYPES.has(node.type)) return "free";
     return facts.permitted[at] ? "permitted" : "unpermitted";
   }
@@ -848,7 +848,7 @@
         return { rules: sorted.map(({ onNode, ...rule }) => ({ ...rule, go: { ...LIST, rule: rule.id } })), findings, story: story("fix"), list: LIST };
       },
       guides() {
-        const guides = atlas.nodes.filter((node) => node.kind === "guide").length;
+        const guides = atlas.nodes.filter((node) => node.kind === "guide" && !node.draft).length;
         const counts = counted("guides");
         const process = has("process", atlas.viewpoints);
         return {
@@ -1042,6 +1042,8 @@
     // What the overview adds to a node: its column, and its place in it.
     const ranks = new Map();
     let columns;
+    // Columns of a viewpoint (its lanes), not of the overview: every relation shows as usual.
+    let laned = false;
     if (shows.flow && !opened) {
       const inside = holds ? (node) => holds(node, holder) : undefined;
       if (holds) {
@@ -1240,6 +1242,34 @@
         if (relation && picked.some((edge) => atlas.relations[edge[2]] === relation)) kindAt(relation);
       }
       links = picked.map((edge) => [place.get(atlas.nodes[edge[0]].id), place.get(atlas.nodes[edge[1]].id), kindAt(atlas.relations[edge[2]]), edge[3]]);
+      // A viewpoint with lanes stands in columns: who does it, what is done, and where. The last lane takes the rest.
+      const lanes = shows.connected && shows.viewpoint.lanes;
+      if (lanes && entries.length) {
+        const laneOf = (node) => {
+          const at = lanes.findIndex(({ kinds: laneKinds, types: laneTypes }) => (laneKinds ? laneKinds.includes(node.kind) : laneTypes ? node.kind === "object" && laneTypes.includes(node.type) : true));
+          return at < 0 ? lanes.length - 1 : at;
+        };
+        entries.forEach(({ node }) => ranks.set(node.id, laneOf(node)));
+        // Inside a lane a relation is an order: what leads to what stands above it.
+        const inLane = links.filter(([from, to]) => from !== to && ranks.get(entries[from].node.id) === ranks.get(entries[to].node.id));
+        const before = new Map();
+        for (const [from, to] of inLane) (before.get(to) ?? before.set(to, new Set()).get(to)).add(from);
+        const placed = new Map();
+        const byLabel = (a, b) => Number(Boolean(entries[a].node.draft)) - Number(Boolean(entries[b].node.draft)) || String(entries[a].node.label).localeCompare(String(entries[b].node.label));
+        const visit = (at, on = new Set()) => {
+          if (placed.has(at) || on.has(at)) return;
+          on.add(at);
+          for (const previous of [...(before.get(at) ?? [])].sort(byLabel)) visit(previous, on);
+          placed.set(at, placed.size);
+        };
+        const ordered = new Set(inLane.flat().filter((value, at) => at % 4 < 2));
+        // First the chains, in their order; then what stands alone, by name.
+        for (const at of [...entries.keys()].filter((at) => ordered.has(at)).sort(byLabel)) visit(at);
+        for (const at of [...entries.keys()].sort(byLabel)) visit(at);
+        for (const [at, order] of placed) ranks.set(entries[at].node.id, { rank: ranks.get(entries[at].node.id), order });
+        columns = lanes.map(({ key, title: name }, rank) => ({ key, title: name, rank }));
+        laned = true;
+      }
     }
 
     // Only a node and what is near it: on both sides, only what leads to it, or only what it leads to.
@@ -1297,7 +1327,7 @@
     const groupBy = state.group || (opened ? "kind" : holds ? (holder.kind === "module" ? "kind" : "namespace") : shows.group);
     // The overview groups by its columns, in their order.
     const byColumn = columns && !state.group;
-    const columnOf = (node) => FLOW[ranks.get(node.id)?.rank ?? ranks.get(node.id)]?.title ?? "";
+    const columnOf = (node) => columns.find(({ rank }) => rank === (ranks.get(node.id)?.rank ?? ranks.get(node.id)))?.title ?? "";
     const titled = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
     const related = groupBy === "cycle" || groupBy === "community" ? relationGroups(shownEntries.map(({ node }) => String(node.label)), edges, groupBy) : undefined;
     const relatedOf = related && new Map(shownEntries.map(({ node }, at) => [node, related[at]]));
@@ -1308,7 +1338,7 @@
       : groupBy === "page" ? found.guides().get(found.position.get(node.id))?.pages[0] ?? "No page"
         : groupBy === "file" ? node.file ?? "No file" : firstOf(node[GUIDE_GROUPS[groupBy]] ?? (groupBy === "role" ? node.permissions : undefined)) || `No ${groupBy}`);
     const groupOf = (node) => (byColumn ? columnOf(node) : guided ? guideGroup(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" || groupBy === "layer" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
-    const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? FLOW.findIndex(({ title: name }) => name === a) - FLOW.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
+    const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? columns.findIndex(({ title: name }) => name === a) - columns.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
     const groupPosition = new Map(groups.map((group, at) => [group, at]));
     // Grouped by app or namespace, a group has the numbers of the app or namespace it is.
     const holderKind = !byColumn && groupBy === "app" ? "app" : !byColumn && groupBy === "namespace" ? "module" : undefined;
@@ -1361,11 +1391,11 @@
       // Each with its id, so a node keeps its place when what shows changes.
       nodes: shownEntries.map(({ node }, at) => {
         const rank = ranks.get(node.id);
-        return { id: node.id, label: node.label, group: groupPosition.get(String(groupOf(node))), color: own[at] ?? classed[at].color, symbol: symbolOf(atlas, node),
+        return { id: node.id, label: node.label, group: groupPosition.get(String(groupOf(node))), color: own[at] ?? classed[at].color, symbol: symbolOf(atlas, node), ...(node.draft ? { dashed: true } : {}),
           ...(rank === undefined ? {} : typeof rank === "number" ? { rank } : rank) };
       }),
       // The overview: its columns, and relations that stay quiet until something is selected.
-      ...(columns ? { flow: true, columns: columns.filter(({ rank }) => shownEntries.some(({ node }) => (ranks.get(node.id)?.rank ?? ranks.get(node.id)) === rank)) } : {}),
+      ...(columns ? { ...(laned ? {} : { flow: true }), columns: columns.filter(({ rank }) => shownEntries.some(({ node }) => (ranks.get(node.id)?.rank ?? ranks.get(node.id)) === rank)) } : {}),
       classOf: classed,
       classes: [...classes.values()].sort((a, b) => (order ? order.indexOf(a.key) - order.indexOf(b.key) : b.count - a.count)),
       edges,

@@ -55,7 +55,7 @@ test("without a switch the view says what there is to see", async () => {
     nodes: 4,
     relations: 5
   });
-  assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["organization", 4, 3]]);
+  assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["motivation", 9, 7], ["organization", 4, 3]]);
   assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
   assert.deepEqual(overview.stories.map(({ id, steps }) => [id, steps]), [["system", 10], ["fix", 1]]);
 

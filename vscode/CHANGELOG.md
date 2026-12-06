@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Who does what**: Business Process Cooperation stands in three columns,
+  the permission sets the guides name, the guides in their order, and their
+  pages. A UI test without documentation is a dashed node.
+- **The guide reads in the inspector**: what has to be there, the steps, and
+  the result.
+- **A viewpoint Motivation**: the rules of the check and what they find.
 - **Check opens the findings as a table**, with tabs by severity, a filter
   by rule and scope, and only what is new against the compared state. A row
   leads to the node on the map, the place in the source, and the rule in

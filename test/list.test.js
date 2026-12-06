@@ -51,7 +51,7 @@ test("the guides of the purchasing example are sorted by reach and grouped by jo
   const groupsBy = (group) => S.scene(atlas, found, { ...GUIDES, group }).groups;
   assert.deepEqual(groupsBy("feature"), ["Not a user guide", "purchase-requests", "purchase-setup"]);
   assert.deepEqual(groupsBy("role"), ["Administrator", "Approver", "Employee", "Not a user guide", "Purchaser"]);
-  assert.deepEqual(groupsBy("page"), ["Purchase Request Setup", "Purchase Requests"]);
+  assert.deepEqual(groupsBy("page"), ["Not a user guide", "Purchase Request Setup", "Purchase Requests"]);
   assert.deepEqual(groupsBy("file"), ["Not a user guide", "processes/PurchaseRequestUITests.al"]);
 
   // The same list from the command line.

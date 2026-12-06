@@ -130,7 +130,7 @@
         context.strokeStyle = rgba(color, opacity);
         context.stroke();
       },
-      box(x, y, width, height, radius, fill, opacity, stroke, strokeWidth, bar) {
+      box(x, y, width, height, radius, fill, opacity, stroke, strokeWidth, bar, dash) {
         context.globalAlpha = opacity;
         context.beginPath();
         context.roundRect(x, y, width, height, radius);
@@ -149,7 +149,9 @@
         }
         context.lineWidth = strokeWidth;
         context.strokeStyle = stroke;
+        context.setLineDash(dash ? [5, 4] : []);
         context.stroke();
+        context.setLineDash([]);
         context.globalAlpha = 1;
       },
       text(text, x, y, size, color, opacity, halo, font, anchor) {
@@ -207,8 +209,8 @@
       ring(x, y, radius, color, opacity, width) {
         parts.push(`<circle cx="${number(x)}" cy="${number(y)}" r="${number(radius)}" ${stroke(color, opacity, width)}/>`);
       },
-      box(x, y, width, height, radius, fill, opacity, strokeColor, strokeWidth, bar) {
-        parts.push(`<g opacity="${number(opacity * 100) / 100}"><rect x="${number(x)}" y="${number(y)}" width="${number(width)}" height="${number(height)}" rx="${number(radius)}" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>${bar ? `<rect x="${number(x)}" y="${number(y + radius / 2)}" width="${number(Math.max(3, height * 0.13))}" height="${number(height - radius)}" fill="${bar}"/>` : ""}</g>`);
+      box(x, y, width, height, radius, fill, opacity, strokeColor, strokeWidth, bar, dash) {
+        parts.push(`<g opacity="${number(opacity * 100) / 100}"><rect x="${number(x)}" y="${number(y)}" width="${number(width)}" height="${number(height)}" rx="${number(radius)}" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"${dash ? ' stroke-dasharray="5 4"' : ""}/>${bar ? `<rect x="${number(x)}" y="${number(y + radius / 2)}" width="${number(Math.max(3, height * 0.13))}" height="${number(height - radius)}" fill="${bar}"/>` : ""}</g>`);
       },
       text(text, x, y, size, color, opacity, halo, font, anchor) {
         parts.push(`<text x="${number(x)}" y="${number(y)}" font-size="${number(size)}" font-family="${escape(font)}" fill="${color}" fill-opacity="${number(opacity * 100) / 100}" dominant-baseline="central"${anchor === "middle" ? ' text-anchor="middle"' : ""}${halo ? ` stroke="${halo}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"` : ""}>${escape(text)}</text>`);
@@ -425,6 +427,15 @@
       if (!boxed) return [from.x, from.y, to.x, to.y];
       const scale = v.camera.zoom;
       const middle = (v.routes.get(`${edge[0]}>${edge[1]}`) ?? []).map((point) => projectOn(v, { x: point.x, y: point.y, z: 0 }, distance));
+      // Two boxes of one column: the relation is their order, a bracket on the left from the lower part of one to the upper part of the other.
+      if (!middle.length && Math.abs(from.x - to.x) < (v.boxes[edge[0]].w + v.boxes[edge[1]].w) / 2 * scale) {
+        const down = to.y >= from.y ? 1 : -1;
+        const left = Math.min(from.x - (v.boxes[edge[0]].w / 2) * scale, to.x - (v.boxes[edge[1]].w / 2) * scale);
+        const a = { x: from.x - (v.boxes[edge[0]].w / 2) * scale, y: from.y + down * (v.boxes[edge[0]].h / 4) * scale };
+        const b = { x: to.x - (v.boxes[edge[1]].w / 2) * scale, y: to.y - down * (v.boxes[edge[1]].h / 4) * scale };
+        const out = left - (26 + Math.min(40, Math.abs(b.y - a.y) / (12 * scale))) * scale;
+        return [a.x, a.y, out, a.y, out, b.y, b.x, b.y];
+      }
       const next = middle[0] ?? to;
       const last = middle.at(-1) ?? from;
       const start = { x: from.x + (next.x >= from.x ? 1 : -1) * (v.boxes[edge[0]].w / 2) * scale, y: from.y };
@@ -539,7 +550,7 @@
         const w = box.w * v.camera.zoom;
         const h = box.h * v.camera.zoom;
         if (v.rings?.[index]) pen.box(item.x - w / 2 - 3, item.y - h / 2 - 3, w + 6, h + 6, 7 * v.camera.zoom + 3, "none", opacity, v.rings[index].color, v.rings[index].width);
-        pen.box(item.x - w / 2, item.y - h / 2, w, h, 7 * v.camera.zoom, look.surface, opacity, marked ? look.text : color, marked ? 2 : 1.2, color);
+        pen.box(item.x - w / 2, item.y - h / 2, w, h, 7 * v.camera.zoom, look.surface, opacity, marked ? look.text : color, marked ? 2 : 1.2, color, v.nodes[index].dashed);
         // The symbol of the node, after the bar of its color.
         const glyph = 5.5 * v.camera.zoom;
         const outlines = SYMBOLS[v.nodes[index].symbol];
@@ -554,6 +565,8 @@
       const size = Math.max(1.6, radiusOf(v, index) * grown(item));
       reaches[index] = size;
       if (v.rings?.[index]) pen.ring(item.x, item.y, size + 3.5, v.rings[index].color, opacity, v.rings[index].width);
+      // What is not written down yet has a dashed line around it.
+      if (v.nodes[index].dashed) pen.box(item.x - size - 4, item.y - size - 4, 2 * size + 8, 2 * size + 8, size + 4, "none", opacity, color, 1.2, undefined, true);
       // A ring of the surface keeps overlapping v.nodes apart.
       // In a plane a node has the symbol of what it is; in space every node is a ball.
       const outlines = flat && size > 2.2 ? SYMBOLS[v.nodes[index].symbol] : undefined;

@@ -492,6 +492,9 @@ button.link:hover { color: var(--accent); }
 #inspector .kind { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
 #inspector .kind i { width: 8px; height: 8px; border-radius: 50%; }
 #inspector .about { margin: 8px 0 0; color: var(--muted); }
+#inspector .guide h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
+#inspector .guide ol, #inspector .guide ul { margin: 0; padding-left: 20px; }
+#inspector .guide li { margin: 3px 0; }
 #inspector h3 { margin: 16px 0 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .close { flex: none; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 18px; line-height: 1; }
 .close:hover { background: var(--hover); color: var(--text); }

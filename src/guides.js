@@ -85,6 +85,12 @@ export function linkGuides(model, found, options) {
       file: relative(file),
       line: value.line,
       procedure: value.procedure,
+      // The guide as it reads: what has to be there, the steps under what the person does, and what comes of it.
+      text: {
+        before: value.guidePrerequisites ?? value.prerequisites ?? [],
+        sections: (value.guideSections?.length ? value.guideSections : [{ title: "", steps: value.guideSteps ?? [] }]).map(({ title, steps }) => ({ title: title ?? "", steps: steps ?? [] })).filter(({ steps }) => steps.length),
+        result: value.guideExpected ?? value.expected ?? []
+      },
       pages: [...used.values()].map((entry) => ({ ...entry, actions: [...entry.actions].sort() }))
     };
   });

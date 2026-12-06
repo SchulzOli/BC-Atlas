@@ -52,7 +52,7 @@
     const rows = (groups, arrow) => [...groups].map(([kind, others]) => others.slice(0, 12).map((other) =>
       `<li><small>${arrow} ${esc(scene.kinds[kind].kind)}</small><button data-go="${esc(scene.entries[other].node.id)}">${esc(scene.entries[other].node.label)}</button></li>`).join("")
       + (others.length > 12 ? `<li><small>and ${fmt(others.length - 12)} more</small></li>` : "")).join("");
-    const kind = node.kind === "object" || node.kind === "member" ? node.type : kindNames[node.kind] ?? node.kind;
+    const kind = node.draft ? "UI test without documentation" : node.kind === "object" || node.kind === "member" ? node.type : kindNames[node.kind] ?? node.kind;
     return `
       <header>
         <div style="flex:1;min-width:0"><div class="kind" data-part="kind">${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(kind)}${node.external ? " · other app" : ""}${node.element ? ` <span class="element" title="The ArchiMate element: ${esc(node.layer)}, ${esc(node.aspect)}">${esc(String(node.element).replace(/([a-z])([A-Z])/gu, "$1 $2"))}</span>` : ""}</div><h2>${esc(node.label)}</h2></div>
@@ -66,6 +66,10 @@
         ${node.file ? `<button class="btn" data-act="source">${live ? "Go to source" : "Source"}</button>` : ""}
         <button class="btn" data-act="link">Link</button>
       </div>
+      ${node.text ? `<section class="guide" data-part="guide"><h3>The guide</h3>
+        ${node.text.before.length ? `<h4>Before you start</h4><ul>${node.text.before.map((line) => `<li>${rich(line)}</li>`).join("")}</ul>` : ""}
+        ${node.text.sections.map(({ title, steps }) => `${title ? `<h4>${rich(title)}</h4>` : ""}<ol>${steps.map((step) => `<li>${rich(step)}</li>`).join("")}</ol>`).join("")}
+        ${node.text.result.length ? `<h4>Result</h4><ul>${node.text.result.map((line) => `<li>${rich(line)}</li>`).join("")}</ul>` : ""}</section>` : ""}
       ${sides.length ? `<h3>See in</h3><div class="chips sides">${sides.map((viewpoint) => `<button class="chip" data-side="${esc(viewpoint.id)}" title="${esc(viewpoint.summary)}">${esc(viewpoint.title)}</button>`).join("")}</div>` : ""}
       ${findings.length ? `<h3>${plural(findings.length, "finding")}</h3>${findings.slice(0, 20).map((finding) => `<div class="finding ${esc(finding.severity)}"><b>${esc(finding.severity)} · ${esc(finding.rule)}</b><p>${rich(finding.message)}</p>${finding.fix ? `<p class="fix">${rich(finding.fix)}</p>` : ""}</div>`).join("")}` : ""}
       ${out.size ? `<h3>From here</h3><ul class="rows" data-part="relations">${rows(out, "→")}</ul>` : ""}

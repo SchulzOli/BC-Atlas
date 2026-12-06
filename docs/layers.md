@@ -54,7 +54,7 @@ Across the layers:
 
 | Page | Holds |
 | --- | --- |
-| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, organization), and every status (health, guides, permissions, coupling, visibility) |
+| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, motivation, organization), and every status (health, guides, permissions, coupling, visibility) |
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
 | `findings.md` | Everything the checks found, the most severe first, each linked to the objects it is about |

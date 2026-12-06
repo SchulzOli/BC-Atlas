@@ -219,20 +219,13 @@ guides of the purchasing example by reach and groups them by journey); 18,
 scope, and only what is new, `bca check` names its sources and the rule of
 every line, Start tells the state by stability, security, and quality, the
 single findings, the UI tests and pages, and the hotspots, and **Customize**
-writes `dashboard` (`test/findings.test.js`).
-
-### 19. Guides and roles on the map
-
-- A permission set a guide names is a business role with an assignment to
-  the guide; the Business Process Cooperation viewpoint has three columns:
-  role, process, application interface.
-- UI tests without documentation show as dashed nodes.
-- The text of a guide reads in the inspector, in the exported file and the
-  MCP app too.
-- A viewpoint Motivation for findings and rules.
-
-Done when: the exported file of the purchasing example answers who does
-what, and reads the guide, without `bca docs`.
+writes `dashboard` (`test/findings.test.js`); 19, the permission set a guide
+names performs it (an Assignment), Business Process Cooperation stands in
+three columns (role, process, application interface), a UI test without
+documentation is a dashed node, the guide itself reads in the inspector of
+every surface, and the viewpoint Motivation shows the rules and what they
+find (`test/roles.test.js` reads the guide and who performs it from the
+exported file of the purchasing example).
 
 ### 20. Empty and broken states, the rest
 

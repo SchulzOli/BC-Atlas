@@ -191,7 +191,7 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   await panel.receive({ type: "request", id: 7, method: "atlas", params: {} });
   const response = panel.posted.find(({ id }) => id === 7);
   assert.deepEqual(response.result.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
-  assert.deepEqual(response.result.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "organization"]);
+  assert.deepEqual(response.result.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "motivation", "organization"]);
   assert.deepEqual(response.result.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
   assert.ok(response.result.stories.length > 0);
   await panel.receive({ type: "request", id: 8, method: "nope", params: {} });

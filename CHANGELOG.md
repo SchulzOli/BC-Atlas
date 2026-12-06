@@ -6,6 +6,19 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Who does what, on the map.** The permission set a user guide names is
+  the business role that performs it: a new relationship `performs` (an
+  ArchiMate Assignment). The viewpoint Business Process Cooperation stands
+  in three columns: business roles, the processes in the order `[NEXT]` and
+  `[REQUIRES]` give them, and the pages that serve each.
+- **A UI test without documentation shows.** It is a node with a dashed
+  outline next to the guides, and it does not count as a guide.
+- **The guide reads in the inspector.** What has to be there, the steps, and
+  the result, in the editor, in an exported file, and in a chat: no
+  `bca docs` needed to read how something is done.
+- **A viewpoint Motivation** (`--viewpoint motivation`): the rules of the
+  check and the objects each has a finding on. Only in a project with
+  findings.
 - **Check opens the findings as a table.** Severity, rule, finding, place,
   and node, with tabs by severity, a filter by rule or by what the rules are
   about, a scope (an app or a namespace), and **Only new** against the

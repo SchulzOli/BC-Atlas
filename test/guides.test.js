@@ -21,7 +21,9 @@ test("every documented UI test is a guide in the graph, linked to the pages its 
   assert.deepEqual(guides.uncovered, [], "every page of the example has a guide");
 
   const atlas = await workspace.atlas();
-  const guideNodes = atlas.nodes.filter(({ kind }) => kind === "guide");
+  const guideNodes = atlas.nodes.filter(({ kind, draft }) => kind === "guide" && !draft);
+  // The UI test nobody documented is a node too, marked as a draft.
+  assert.deepEqual(atlas.nodes.filter(({ draft }) => draft).map(({ kind, label, line }) => [kind, label, line]), [["guide", "Warehouse Requests Open List Shows Requests", 83]]);
   assert.deepEqual(guideNodes.map(({ label }) => label), ["Create a new Warehouse Request", "Process an existing warehouse request from the request list"]);
   assert.equal(guideNodes[1].roles, "Warehouse Worker");
   assert.equal(guideNodes[1].file, "WarehouseUITests.al", "a guide opens its UI test");

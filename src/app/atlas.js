@@ -43,7 +43,8 @@ const ATLAS_RELATIONS = {
   info: { color: SEVERITY_COLORS.info },
   source: { color: "#31783B" },
   documents: { color: GUIDE_COLOR },
-  triggers: { color: "#B45309" }
+  triggers: { color: "#B45309" },
+  performs: { color: "#0F766E" }
 };
 
 
@@ -75,7 +76,11 @@ export const VIEWPOINTS = [
   { id: "cooperation", title: "Application Cooperation", hint: "what calls, runs, and triggers what", summary: "Which application components call and run which, and which publish events others subscribe to.", relations: ["calls", "runs", "starts", "publishes", "subscribes", "events"], reads: "the procedure calls, `Run`, `StartSession`, and `TaskScheduler.CreateTask` statements in the code, and `[IntegrationEvent]`, `[BusinessEvent]`, and `[EventSubscriber]` procedures" },
   { id: "structure", title: "Application Structure", hint: "interfaces and what implements them", summary: "Application interfaces and what implements them.", relations: ["implements", "selects"], types: ["interface"], reads: "`interface` objects, `implements`, and the `Implementation` of enum values" },
   { id: "usage", title: "Application Usage", hint: "pages, reports, and what they show", summary: "Pages and reports, and what they show, run, and contain.", relations: "*", from: ["page", "pageextension", "pagecustomization", "report", "reportextension"], types: ["page", "report"], reads: "pages, page extensions, reports, their source tables, parts, and actions" },
-  { id: "process", title: "Business Process Cooperation", hint: "the user guides and the order they follow", summary: "What people do, as the user guides tell it: which process leads to which, and the pages that serve each.", relations: ["triggers", "documents"], kinds: ["guide"], form: "diagram", reads: "the documented AL UI tests, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
+  { id: "process", title: "Business Process Cooperation", hint: "the user guides and the order they follow", summary: "Who does what: the business roles, the processes the user guides tell in their order, and the pages that serve each.", relations: ["performs", "triggers", "documents"], kinds: ["guide"], form: "diagram",
+    // Three columns, from who does it to where: a relation between two processes is their order, top to bottom.
+    lanes: [{ key: "role", title: "Business Roles", types: ["permissionset"] }, { key: "process", title: "Business Processes", kinds: ["guide"] }, { key: "interface", title: "Application Interfaces" }],
+    reads: "the documented AL UI tests, the permission sets they name, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
+  { id: "motivation", title: "Motivation", hint: "the rules of the check and what they find", summary: "Why something has to change: the rules of the check as constraints, and the objects each has a finding on.", relations: ["error", "warning", "info"], kinds: ["rule"], reads: "the findings of `bca check`: every rule that found something, and where" },
   { id: "organization", title: "Organization", hint: "business roles and what they permit", summary: "Permission sets, as business roles, and what they permit and include.", relations: ["permits", "includes"], types: ["permissionset"], reads: "`permissionset` objects, their `Permissions`, and `IncludedPermissionSets`" }
 ];
 /** The numbers of a node: what its size on the map and the columns of the list can show. */

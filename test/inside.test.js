@@ -94,13 +94,13 @@ test("the same inspector opens for an app, a module, an object, a procedure, and
     module: card({ level: "modules" }, (node) => node.kind === "module"),
     object: card({ level: "objects" }, (node) => node.id === processor.id),
     procedure: card({ level: "objects", inside: processor.id }, (node) => node.label === PROCESS, within),
-    guide: card({ level: "objects", viewpoint: "process" }, (node) => node.kind === "guide")
+    guide: card({ level: "objects", viewpoint: "process" }, (node) => node.kind === "guide" && !node.draft)
   };
   const elements = { app: "Application Component", module: "Application Component", object: "Application Component", procedure: "Application Function", guide: "Business Process" };
   for (const [kind, html] of Object.entries(cards)) {
     // The same parts in the same order: what it is, its facts, what to do with it, and its relations.
     const parts = [...html.matchAll(/data-part="(\w+)"/gu)].map(([, part]) => part);
-    assert.deepEqual([...new Set(parts)], ["kind", "facts", "actions", "relations"], kind);
+    assert.deepEqual([...new Set(parts)], kind === "guide" ? ["kind", "facts", "actions", "guide", "relations"] : ["kind", "facts", "actions", "relations"], kind);
     assert.ok(html.includes(`<span class="element" title="The ArchiMate element: `) && html.includes(`>${elements[kind]}</span>`), `${kind} says its element`);
     assert.match(html, /<h2>[^<]+<\/h2>/u);
     assert.match(html, /data-act="focus"[\s\S]*data-act="link"/u);

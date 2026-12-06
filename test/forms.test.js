@@ -36,7 +36,7 @@ test("the user guides are business processes that trigger each other, served by 
   const labels = scene.entries.map(({ node }) => node.label);
   for (const guide of GUIDES) assert.ok(labels.includes(guide), `${guide} shows`);
   for (const { node } of scene.entries.filter(({ node: entry }) => entry.kind === "guide")) assert.equal(node.element, "BusinessProcess");
-  assert.deepEqual(scene.kinds.map(({ kind }) => kind).sort(), ["documents", "triggers"]);
+  assert.deepEqual(scene.kinds.map(({ kind }) => kind).sort(), ["documents", "performs", "triggers"]);
   // [NEXT] and [REQUIRES] name the same order from both ends: each pair is one relation.
   const order = scene.edges.filter(([, , kind]) => scene.kinds[kind].kind === "triggers").map(([from, to]) => `${scene.entries[from].node.label} > ${scene.entries[to].node.label}`).sort();
   assert.deepEqual(order, [
@@ -52,7 +52,7 @@ test("the user guides are business processes that trigger each other, served by 
 test("the guides of the purchasing example read as a list, a graph, and a diagram", async () => {
   const list = await renderView(purchasing, { ...PROCESS, form: "list", format: "md" });
   assert.match(list.content, /# BC Atlas Purchasing Example: Business Process Cooperation/u);
-  assert.match(list.content, /## User guides\n\n\| Name \| Kind \| Element \| In \| Out \| Findings \|/u);
+  assert.match(list.content, /## Business Processes\n\n\| Name \| Kind \| Element \| In \| Out \| Findings \|/u);
   for (const guide of GUIDES) assert.ok(list.content.includes(`| ${guide} | guide | Business Process |`), `${guide} is a row`);
   assert.match(list.content, /\| Purchase Requests \| page \| Application Interface \| 4 \| 0 \| 0 \|/u);
 
