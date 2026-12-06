@@ -152,6 +152,13 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   control); `X in [A, B]` is one expression. A `RunPageLink` is no longer
   taken for a call of `field`. Reading takes about 8 % longer; the grammar
   file grew from 9 to 16 MB.
+- **Dependabot proposes new versions of the AL grammar:** it is a
+  devDependency (`@sshadows/tree-sitter-al`) now, and `npm run update:grammar`
+  copies it from there. A test fails while the grammar that ships is another
+  one than the package's. Users install nothing more.
+- **Dependencies:** elkjs 0.12.2, web-tree-sitter 0.27.2, cross-spawn 7.1.2;
+  for the VS Code extension @vscode/vsce 4.1.1, @azure/identity 4.14.1, and
+  @azure/msal-node 7.2.4.
 - **More of what an object refers to is read**, found by comparing with
   Microsoft's AL compiler (`experiments/al-compiler`): `Page::"X"`,
   `Codeunit::"X"`, `Report::`, `Query::`, and `XmlPort::` in code,

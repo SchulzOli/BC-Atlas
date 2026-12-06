@@ -7,11 +7,13 @@
 
 - Pinned version: `v5.4.0`
 - License: MIT
-- Update command: `npm run update:grammar -- vX.Y.Z`
+- Update: Dependabot proposes a new version of the devDependency
+  `@sshadows/tree-sitter-al`. Its pull request fails a test until the grammar
+  here is the one of the package: `npm install`, `npm run update:grammar`, then
+  the tests, and `experiments/al-compiler` as a second opinion.
 
-The binary is vendored so users do not need a Rust/C++ compiler or a network
-request at runtime. When updating it, run the full AST fixture test suite and
-update the pinned version above.
+The binary is vendored so users do not need a Rust/C++ compiler, a network
+request at runtime, or the package with its sources and native bindings.
 
 ## mcp-app.js
 
