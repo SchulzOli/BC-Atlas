@@ -377,7 +377,7 @@ export function memberExpressionParts(node, source) {
 export function attributesFor(node, source) {
   const prefix = source.slice(Math.max(0, node.startIndex - 4000), node.startIndex);
   // A comment may follow an attribute, on its line or on lines of its own.
-  const block = prefix.match(/(?:\[[^\]\r\n]+\]\s*(?:\/\/[^\r\n]*\s*)*)+$/u)?.[0] ?? "";
+  const block = prefix.match(/(?:\[[^\]\r\n]+\][ \t]*(?:\/\/[^\r\n]*)?(?:\r?\n[ \t]*(?:\/\/[^\r\n]*)?)*)+$/u)?.[0] ?? "";
   return [...block.matchAll(/\[[^\]\r\n]+\]/gu)].map(([attribute]) => attribute);
 }
 
