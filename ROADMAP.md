@@ -182,8 +182,9 @@ message.
 
 ### Open questions
 
-- The definitions and the relationship table of the ArchiMate specification
-  are behind a login and not read yet; step 12 depends on them.
+- The exchange file is valid against the schema and follows the relationship
+  table of the specification, but has not been opened in an ArchiMate tool
+  yet.
 - Whether helper tools (the AL tool, an AL MCP server) can supply what the
   parser does not have, such as resolved symbols of the platform.
 
