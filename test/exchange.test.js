@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { ACCESS_TYPES, ELEMENTS, RELATIONSHIPS, RELATION_RELATIONSHIPS } from "../src/archimate.js";
-import { EXCHANGE_NAMESPACE, exchangeRelationship, permitted, renderExchange } from "../src/archimate-exchange.js";
+import { ACCESS_TYPES, AL_TYPE_ELEMENTS, ELEMENTS, KIND_ELEMENTS, RELATIONSHIPS, RELATION_RELATIONSHIPS } from "../src/archimate.js";
+import { EXCHANGE_NAMESPACE, PERMITTED, RELATIONSHIP_LETTERS, exchangeRelationship, permitted, permittedTable, renderExchange } from "../src/archimate-exchange.js";
 import { Workspace } from "../src/app/workspace.js";
 
 // `bca export --format archimate` writes the model as an ArchiMate Model
@@ -107,6 +107,38 @@ test("a relation ArchiMate does not have between two elements is an Association 
   }
 });
 
+test("which relationship is between which elements is what Appendix B of the specification says", () => {
+  // Every element BC Atlas writes has a row and a column; the rules of the check are not written.
+  const written = [...new Set([...Object.values(AL_TYPE_ELEMENTS), ...Object.values(KIND_ELEMENTS)].map(([element]) => element))].filter((element) => element !== "Constraint").sort();
+  assert.deepEqual(Object.keys(PERMITTED).sort(), written);
+  const letters = Object.values(RELATIONSHIP_LETTERS);
+  assert.deepEqual(Object.keys(RELATIONSHIP_LETTERS).sort(), [...RELATIONSHIPS].sort());
+  for (const [source, targets] of Object.entries(PERMITTED)) {
+    assert.deepEqual(Object.keys(targets).sort(), written, source);
+    for (const [target, cell] of Object.entries(targets)) {
+      assert.ok([...cell].every((letter) => letters.includes(letter)) && new Set(cell).size === cell.length, `${source} to ${target}: ${cell}`);
+      assert.ok(cell.includes("o"), `an Association is between any two elements: ${source} to ${target}`);
+      // An element is composed of, aggregates, and specializes elements of its own type.
+      if (source === target) assert.ok(["s", "c", "g"].every((letter) => cell.includes(letter)), source);
+    }
+  }
+  // Single cells of the tables that the rules by aspect had differently.
+  assert.equal(permitted("Realization", "ApplicationComponent", "ApplicationInterface"), true);
+  assert.equal(permitted("Realization", "ApplicationInterface", "ApplicationComponent"), false);
+  assert.equal(permitted("Realization", "DataObject", "DataObject"), false);
+  assert.equal(permitted("Realization", "BusinessProcess", "BusinessProcess"), false);
+  assert.equal(permitted("Assignment", "ApplicationComponent", "ApplicationFunction"), true);
+  assert.equal(permitted("Composition", "ApplicationComponent", "ApplicationFunction"), false);
+  assert.equal(permitted("Assignment", "BusinessRole", "BusinessProcess"), true);
+  assert.equal(permitted("Access", "Grouping", "DataObject"), true);
+  assert.equal(permitted("Serving", "DataObject", "Grouping"), false);
+  // An element that is not in the table has an Association only.
+  assert.equal(permitted("Serving", "Node", "ApplicationComponent"), false);
+  assert.equal(permitted("Association", "Node", "ApplicationComponent"), true);
+  assert.equal(permitted("Sharing", "DataObject", "DataObject"), false);
+  // The page shows the table as it is in the code.
+  assert.ok(readFileSync(path.join(root, "docs", "archimate.md"), "utf8").replaceAll("\r\n", "\n").includes(permittedTable()), "the table of docs/archimate.md is up to date");
+});
 test("bca export --format archimate writes a file that validates against the schema of the Open Group", () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-exchange-"));
   try {

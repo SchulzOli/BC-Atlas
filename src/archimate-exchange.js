@@ -9,37 +9,55 @@ import { ELEMENTS, RELATION_RELATIONSHIPS, elementTitle } from "./archimate.js";
 export const EXCHANGE_NAMESPACE = "http://www.opengroup.org/xsd/archimate/3.0/";
 export const EXCHANGE_SCHEMA = "http://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd";
 
-const ACTIVE = "Active Structure";
-const BEHAVIOR = "Behavior";
-const PASSIVE = "Passive Structure";
+/** The letter a relationship has in the relationship tables of the specification. */
+export const RELATIONSHIP_LETTERS = Object.freeze({
+  Access: "a", Composition: "c", Flow: "f", Aggregation: "g", Assignment: "i", Influence: "n",
+  Association: "o", Realization: "r", Specialization: "s", Triggering: "t", Serving: "v"
+});
+
+// The columns of PERMITTED: the elements BC Atlas writes into the file.
+const WRITTEN = ["BusinessProcess", "BusinessRole", "ApplicationComponent", "ApplicationEvent", "ApplicationFunction", "ApplicationInterface", "ApplicationService", "DataObject", "Grouping"];
+const row = (...cells) => Object.freeze(Object.fromEntries(WRITTEN.map((element, at) => [element, cells[at]])));
 
 /**
- * Whether ArchiMate has this relationship from one element to another. The rules by the aspect
- * of the elements, for the layers BC Atlas writes (business and application):
- * - Association: between any two elements.
- * - Specialization: between two elements of the same type.
- * - Composition and Aggregation: between two elements of the same type, from an application
- *   component to its interfaces, and from a Grouping to anything.
- * - Access: from what acts or behaves to a passive structure element.
- * - Serving, Triggering, and Flow: between elements that act or behave; never a passive one.
- * - Realization: between elements that act or behave, or between two passive ones.
+ * Which relationships ArchiMate has from one element (the key) to another (the key inside), as
+ * the letters of RELATIONSHIP_LETTERS. Read cell by cell from the relationship tables of
+ * ArchiMate 3.2, Appendix B (Relationships, normative), section B.5, for the elements BC Atlas
+ * writes: https://pubs.opengroup.org/architecture/archimate32-doc/ch-relationships-Normative.html
+ * The tables include the derived relationships; an element that is not here has an Association only.
+ */
+export const PERMITTED = Object.freeze({
+  //                          BusinessProcess BusinessRole ApplicationComponent ApplicationEvent ApplicationFunction ApplicationInterface ApplicationService DataObject Grouping
+  BusinessProcess: row("scgvtfo", "vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "ao", "scgrvantfo"),
+  BusinessRole: row("ivtfo", "scgvtfo", "vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "ao", "scgirvantfo"),
+  ApplicationComponent: row("rvtfo", "vtfo", "scgrvtfo", "irvtfo", "irvtfo", "cgrvtfo", "irvtfo", "ao", "scgirvantfo"),
+  ApplicationEvent: row("vtfo", "vtfo", "vtfo", "scgvtfo", "vtfo", "vtfo", "vtfo", "ao", "scgrvantfo"),
+  ApplicationFunction: row("rvtfo", "vtfo", "vtfo", "vtfo", "scgvtfo", "vtfo", "rvtfo", "ao", "scgrvantfo"),
+  ApplicationInterface: row("vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "scgvtfo", "ivtfo", "ao", "scgirvantfo"),
+  ApplicationService: row("vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "vtfo", "scgvtfo", "ao", "scgrvantfo"),
+  DataObject: row("o", "o", "o", "o", "o", "o", "o", "scgo", "scgrno"),
+  Grouping: row("scgirvtfo", "scgirvtfo", "scgrvtfo", "scgirvtfo", "scgirvtfo", "scgrvtfo", "scgirvtfo", "scgrao", "scgirvantfo")
+});
+
+/**
+ * Whether ArchiMate has this relationship from one element to another: what PERMITTED says.
+ * An Association is between any two elements; BC Atlas writes nothing else for an element
+ * that is not in the table.
  */
 export function permitted(relationship, source, target) {
-  const [from, to] = [ELEMENTS[source]?.[1], ELEMENTS[target]?.[1]];
-  if (!from || !to) return false;
-  const doing = (aspect) => aspect === ACTIVE || aspect === BEHAVIOR;
-  switch (relationship) {
-    case "Association": return true;
-    case "Specialization": return source === target;
-    case "Composition":
-    case "Aggregation": return source === target || source === "Grouping" || (source === "ApplicationComponent" && target === "ApplicationInterface");
-    case "Access": return doing(from) && to === PASSIVE;
-    case "Serving":
-    case "Triggering":
-    case "Flow": return doing(from) && doing(to);
-    case "Realization": return (doing(from) && doing(to)) || (from === PASSIVE && to === PASSIVE);
-    default: return false;
-  }
+  if (!ELEMENTS[source] || !ELEMENTS[target] || !RELATIONSHIP_LETTERS[relationship]) return false;
+  if (relationship === "Association") return true;
+  return PERMITTED[source]?.[target]?.includes(RELATIONSHIP_LETTERS[relationship]) ?? false;
+}
+
+/** PERMITTED as the Markdown table of docs/archimate.md: from the element of the row to the element of the column. */
+export function permittedTable() {
+  const line = (cells) => `| ${cells.join(" | ")} |`;
+  return [
+    line(["From ↓ to →", ...WRITTEN.map(elementTitle)]),
+    line(["---", ...WRITTEN.map(() => "---")]),
+    ...WRITTEN.map((source) => line([elementTitle(source), ...WRITTEN.map((target) => `\`${PERMITTED[source][target]}\``)]))
+  ].join("\n");
 }
 
 /**

@@ -140,16 +140,28 @@ The file has no views: the diagrams are drawn in the tool, or by `bca view`.
 ### Which relationship between which elements
 
 ArchiMate does not have every relationship between every two elements. BC
-Atlas writes a relationship only where these rules have it:
+Atlas writes a relationship only where the relationship tables of the
+specification have it
+([ArchiMate 3.2, Appendix B](https://pubs.opengroup.org/architecture/archimate32-doc/ch-relationships-Normative.html),
+section B.5). This is what they say for the elements BC Atlas writes, from
+the element of the row to the element of the column:
 
-| Relationship | Between |
-| --- | --- |
-| Association | Any two elements |
-| Specialization | Two elements of the same type |
-| Composition, Aggregation | Two elements of the same type; an application component and its interfaces; a grouping and anything |
-| Access | From an element that acts or behaves to a passive structure element (a data object) |
-| Serving, Triggering, Flow | Two elements that act or behave; never a passive structure element |
-| Realization | Two elements that act or behave, or two passive structure elements |
+| From ↓ to → | Business Process | Business Role | Application Component | Application Event | Application Function | Application Interface | Application Service | Data Object | Grouping |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Business Process | `scgvtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `ao` | `scgrvantfo` |
+| Business Role | `ivtfo` | `scgvtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `ao` | `scgirvantfo` |
+| Application Component | `rvtfo` | `vtfo` | `scgrvtfo` | `irvtfo` | `irvtfo` | `cgrvtfo` | `irvtfo` | `ao` | `scgirvantfo` |
+| Application Event | `vtfo` | `vtfo` | `vtfo` | `scgvtfo` | `vtfo` | `vtfo` | `vtfo` | `ao` | `scgrvantfo` |
+| Application Function | `rvtfo` | `vtfo` | `vtfo` | `vtfo` | `scgvtfo` | `vtfo` | `rvtfo` | `ao` | `scgrvantfo` |
+| Application Interface | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `scgvtfo` | `ivtfo` | `ao` | `scgirvantfo` |
+| Application Service | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `vtfo` | `scgvtfo` | `ao` | `scgrvantfo` |
+| Data Object | `o` | `o` | `o` | `o` | `o` | `o` | `o` | `scgo` | `scgrno` |
+| Grouping | `scgirvtfo` | `scgirvtfo` | `scgrvtfo` | `scgirvtfo` | `scgirvtfo` | `scgrvtfo` | `scgirvtfo` | `scgrao` | `scgirvantfo` |
+
+The letters are those of the specification: (a)ccess, (c)omposition, (f)low,
+a(g)gregation, ass(i)gnment, i(n)fluence, ass(o)ciation, (r)ealization,
+(s)pecialization, (t)riggering, ser(v)ing. The table was read cell by cell
+from the specification and includes the relationships it derives.
 
 Where a relation of the source has no such relationship, the file has an
 **Association** with the name of the relation, and the property Mapped from
@@ -157,9 +169,6 @@ says what it would have been. That is so for a data object that is used or
 called: a codeunit that calls a procedure of a table `uses` and `calls` the
 table, but in ArchiMate a data object neither serves nor is triggered; it is
 accessed. The `reads` and `writes` of the same pair are Access
-relationships. `bca export` says how many relations became an Association.
-
-These rules are the general ones of the standard, by the aspect of the
-elements. The table of the standard that lists every pair of element types
-(its appendix on relationships) can be stricter in single cases; an
-ArchiMate tool marks such a relationship when it validates the model.
+relationships. An enum that `implements` an interface is an Association as
+well: a data object realizes nothing but data. `bca export` says how many
+relations became an Association.

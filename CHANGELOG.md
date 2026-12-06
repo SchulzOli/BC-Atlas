@@ -26,7 +26,9 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   in the ArchiMate Model Exchange File Format of the Open Group, valid
   against its schema, with the apps and namespaces as the folders of the
   model. A relation ArchiMate does not have between two elements (a data
-  object that is called) is an Association that says what it was. See
+  object that is called) is an Association that says what it was; which
+  relationship is between which elements is the relationship table of
+  ArchiMate 3.2, Appendix B, compared pair by pair. See
   [ArchiMate](./docs/archimate.md#the-exchange-file).
 - **Compare with Git.** `--against <ref>` on `bca view`, `bca check`, and
   `bca export` (or `sources.git.against` in `.bca.json`) compares the
