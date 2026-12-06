@@ -556,8 +556,20 @@ function markChanges(graph, changes, projectRoot) {
  * @returns { id, nodes: [{ id, kind: "member", label, type, ... }], relations: [{ kind, color, dash? }], edges: [[from id, to id, relation, weight]] }
  */
 export async function createInside(workspace, id) {
-  const [{ model }, levels] = await Promise.all([workspace.model(), workspace.levels()]);
-  const object = model.objects.find(({ key }) => key === id);
+  // Read once for every object that is opened: who is where, and the statements and relations of each object.
+  const index = await workspace.remember("inside-index", async () => {
+    const [{ model }, levels] = await Promise.all([workspace.model(), workspace.levels()]);
+    const push = (map, key, value) => (map.get(key) ?? map.set(key, []).get(key)).push(value);
+    const built = { objects: new Map(), shown: new Set(levels.object.nodes.map((node) => node.id)), statements: new Map(), links: new Map() };
+    for (const object of model.objects) if (!built.objects.has(object.key)) built.objects.set(object.key, object);
+    for (const relation of model.edges) if (relation.from && relation.to && !relation.wildcard) push(built.statements, relation.from, relation);
+    for (const link of levels.object.edges) {
+      push(built.links, link.source, link);
+      if (link.target !== link.source) push(built.links, link.target, link);
+    }
+    return built;
+  });
+  const object = index.objects.get(id);
   if (!object) return undefined;
   const nodes = [];
   const member = new Map();
@@ -616,13 +628,13 @@ export async function createInside(workspace, id) {
   // What each procedure does with other objects, from every statement of the object: the map of the
   // objects keeps only a few of them as evidence.
   const memberOf = (name) => (name ? member.get(name) ?? (byName.has(String(name).toLowerCase()) ? member.get(byName.get(String(name).toLowerCase()).signature ?? byName.get(String(name).toLowerCase()).name) : undefined) : undefined);
-  const shown = new Set(levels.object.nodes.map((node) => node.id));
-  for (const relation of model.edges) {
-    if (relation.from !== id || !relation.to || relation.wildcard || !shown.has(relation.to) || !RELATION_STYLES[relation.kind] && !ATLAS_RELATIONS[relation.kind]) continue;
+  const { shown } = index;
+  for (const relation of index.statements.get(id) ?? []) {
+    if (!shown.has(relation.to) || !RELATION_STYLES[relation.kind] && !ATLAS_RELATIONS[relation.kind]) continue;
     const kind = relation.kind === "reads" && ["sourcetable", "dataitemtable"].includes(relation.property) ? "source" : relation.kind;
     edge(memberOf(relation.sourceProcedure ?? relation.member) ?? id, relation.to, kind);
   }
-  for (const link of levels.object.edges) {
+  for (const link of index.links.get(id) ?? []) {
     if (link.source === id) {
       for (const evidence of link.evidence ?? []) {
         const from = evidence.member && member.get(evidence.member);

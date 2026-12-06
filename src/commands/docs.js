@@ -38,18 +38,31 @@ const readJson = async (file) => JSON.parse(await fs.readFile(file, "utf8"));
  */
 async function syncFolder(directory, files, previous = [], { check = false } = {}) {
   const result = { written: [], removed: [], unchanged: [] };
-  for (const [file, content] of files) {
-    const target = path.join(directory, file);
-    const existing = await fs.readFile(target).catch(() => undefined);
-    if (existing && digest(existing) === digest(content)) {
-      result.unchanged.push(file);
-      continue;
+  // Many small files: several at a time, and each folder is made once.
+  const folders = new Map();
+  const folder = (target) => {
+    const name = path.dirname(target);
+    if (!folders.has(name)) folders.set(name, fs.mkdir(name, { recursive: true }));
+    return folders.get(name);
+  };
+  const same = new Map();
+  const entries = [...files];
+  let next = 0;
+  const work = async () => {
+    while (next < entries.length) {
+      const [file, content] = entries[next++];
+      const target = path.join(directory, file);
+      const existing = await fs.readFile(target).catch(() => undefined);
+      const wanted = Buffer.isBuffer(content) ? content : Buffer.from(content);
+      same.set(file, Boolean(existing?.equals(wanted)));
+      if (same.get(file) || check) continue;
+      await folder(target);
+      await fs.writeFile(target, wanted);
     }
-    result.written.push(file);
-    if (check) continue;
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.writeFile(target, content);
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, entries.length) }, work));
+  // In the order of the files, whatever order they were written in.
+  for (const [file] of files) (same.get(file) ? result.unchanged : result.written).push(file);
   for (const file of previous) {
     // Only what this command wrote itself, and never anything outside the folder.
     if (files.has(file) || path.isAbsolute(file) || file.split(/[\\/]/u).includes("..")) continue;

@@ -41,7 +41,7 @@ test("the model of the multi-app example is an ArchiMate exchange file", async (
   const atlas = await new Workspace(example("multi-app"), {}, { live: false }).atlas();
   const model = renderExchange(atlas);
   const { xml } = model;
-  assert.match(xml, new RegExp(`^<\\?xml version="1\\.0" encoding="UTF-8"\\?>\\n<model xmlns="${EXCHANGE_NAMESPACE.replaceAll(".", "\\.")}"`, "u"));
+  assert.ok(xml.startsWith(`<?xml version="1.0" encoding="UTF-8"?>\n<model xmlns="${EXCHANGE_NAMESPACE}"`));
   // The parts of a model in the order of the schema.
   const order = ["<name ", "<documentation ", "<elements>", "<relationships>", "<organizations>", "<propertyDefinitions>", "</model>"].map((part) => xml.indexOf(part));
   assert.ok(order.every((at, index) => at > 0 && (!index || at > order[index - 1])), "name, documentation, elements, relationships, organizations, propertyDefinitions");
@@ -115,7 +115,7 @@ test("bca export --format archimate writes a file that validates against the sch
       const result = spawnSync(process.execPath, [cli, "export", example(name), "--format", "archimate", "-o", file], { encoding: "utf8" });
       assert.equal(result.status, 0, result.stderr);
       assert.match(result.stdout, /\d+ element\(s\), \d+ relationship\(s\)/u);
-      assert.match(readFileSync(file, "utf8"), /<model xmlns="http:\/\/www\.opengroup\.org\/xsd\/archimate\/3\.0\/"/u);
+      assert.ok(readFileSync(file, "utf8").includes(`<model xmlns="${EXCHANGE_NAMESPACE}"`));
       const validation = validate(file);
       if (validation !== undefined) assert.match(validation, / validates\s*$/u, validation);
     }
