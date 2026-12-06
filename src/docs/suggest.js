@@ -1,8 +1,8 @@
 // A first draft of the tags of AL UI tests that have none: a [SCENARIO] from
 // what the test does (or its name), and a [WHEN] before its first step, so a
 // team does not start documenting from an empty page. The draft is a
-// proposal: `bca docs suggest` shows it, --write puts it into the source,
-// and `bca docs set` refines it once the test is a scenario.
+// proposal: `bca docs tag` shows it, --write puts it into the source,
+// and `bca docs tag --set` refines it once the test is a scenario.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { parseAlUiTest } from "./al-ui-source.js";

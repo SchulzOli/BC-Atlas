@@ -31,7 +31,7 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 
 | Rule | Default severity | Trigger |
 | --- | --- | --- |
-| `parse-error` | error | tree-sitter could not parse a file. |
+| `parse-error` | error | A file has a syntax error and was read only in part: what is in it may be missing on the map. Fix the syntax in the AL editor. |
 | `forbidden-dependency` | from the policy | A dependency matches a `forbiddenDependencies` rule. |
 | other diagnostics | warning or error | Analysis diagnostics such as unreadable symbol packages. |
 | `undeclared-app-dependency` | warning | An app uses another without naming it in the `dependencies` of its `app.json`; the AL compiler does not build it. One finding per pair of apps, on the first line that uses the other app. Configure with `check.undeclaredDependencies`. |
@@ -47,12 +47,22 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 | `unresolved-references` | info | References to objects outside the analyzed source. Add `.alpackages` symbols to resolve them. A wildcard permission (`tabledata * = R`) is not one. |
 
 `undocumented-public-api` reports once per object and lists the procedures,
-so a large app does not flood the results. Set it to `error`, `warning`,
-`info`, or `off` in `check.severities`:
+so a large app does not flood the results.
+
+Every rule can be set to `error`, `warning`, `info`, or `off` by its name
+in `check.severities`: `off` takes its findings away, a level gives them
+that severity. `cycles` and `undeclaredDependencies` set their rule under
+their own name, and `documentation` sets both rules about the user guides
+at once.
 
 ```json
-{ "check": { "severities": { "undocumented-public-api": "warning" } } }
+{ "check": { "severities": { "undocumented-public-api": "warning", "high-fan-out": "off" } } }
 ```
+
+**Setup** of the view lists every rule with its definition, its severity,
+its threshold, and its findings. In VS Code each of them is a control: a
+change is shown as the lines of `.bca.json` it changes, and written when
+you confirm. Turning a rule off is one line of the file.
 
 BC Atlas does not repeat what the AL analyzers check: DataClassification,
 ToolTips, `ObsoleteTag` and `ObsoleteReason`, or cyclomatic complexity.
@@ -66,7 +76,7 @@ locations, and `limitations`. Unknown-value enum implementations are not used
 as ordinary fallbacks.
 
 `context-responsibility` runs only for objects explicitly selected by
-`check.contexts`. Its JSON report includes `contextResponsibilities.summaries`
+`check.contexts`. The health report includes `contextResponsibilities.summaries`
 with direct effects, bounded indirect candidates, resolved calls, selected
 planning/partner-resolution roles, explicitly selected lazy-read methods, and
 traversal limitations. `maxCallDepth` defaults to `3`. Temporary writes,
@@ -90,21 +100,21 @@ permitted unless `"lazy-reads"` is explicitly forbidden. With no
 ## Output formats
 
 ```sh
-bca check --format json                  # machine-readable HealthReport
+bca check                                # text, for the terminal and the job log
 bca check --format markdown -o health.md # for PR comments or job summaries
 bca check --format sarif -o bca.sarif    # GitHub code scanning, Azure DevOps
 ```
 
-The JSON report contains `passed`, `failOn`, `thresholds`, `summary`
-(apps, files, objects, relationships, unresolved references, cycles, and
-object and relationship counts), `counts`, `hubs`, and `findings`.
+The MCP tool `bc_atlas_check` returns the health report itself: `passed`,
+`failOn`, `thresholds`, `summary` (apps, files, objects, relationships,
+unresolved references, cycles, and object and relationship counts), `counts`,
+`hubs`, and `findings`, with the complete evidence arrays and any
+`limitations`.
 
-Findings are ordered deterministically by severity, rule, then message. CLI
-JSON and the MCP `bc_atlas_check` tool return the same canonical health report;
-JSON retains the complete evidence arrays and any `limitations`. Text and
-Markdown display the primary location plus up to four supporting locations
-per finding. When more evidence exists, they state how many items were omitted
-and direct readers to JSON; limitations remain visible. SARIF uses the primary
+Findings are ordered deterministically by severity, rule, then message. Text
+and Markdown display the primary location plus up to four supporting locations
+per finding. When more evidence exists, they state how many items were
+omitted; limitations remain visible. SARIF uses the primary
 location for the finding and emits file-backed supporting evidence as
 `relatedLocations`, with `limitations` in result properties.
 

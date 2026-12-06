@@ -2,12 +2,12 @@
 // that renders MCP Apps (Claude, ChatGPT, VS Code, ...). The view talks to its host through
 // one small interface, { postMessage({ type: "request", id, method, params }) }, answered with
 // a "response" message; here the host is the MCP server, reached with the official SDK
-// (@modelcontextprotocol/ext-apps): a request becomes a call of the tool bc_atlas_app_call.
+// (@modelcontextprotocol/ext-apps): a request becomes a call of the tool bc_atlas_view_call.
 //
-// The tool that opened the view (bc_atlas_app) says which project it is and what to show.
+// The tool that opened the view (bc_atlas_view) says which project it is and what to show.
 import { App } from "@modelcontextprotocol/ext-apps";
 
-const CALL_TOOL = "bc_atlas_app_call";
+const CALL_TOOL = "bc_atlas_view_call";
 const app = new App({ name: "BC Atlas", version: window.BCA_APP?.version ?? "0" }, {});
 
 // The project and the address to show, known once the tool that opened the view has its arguments or its result.
@@ -41,7 +41,7 @@ window.BCA_MCP_HOST = {
   postMessage(message) {
     // What the view shows: the model is told, so that it can answer about it.
     if (message?.type === "state") {
-      const shown = [message.lens ? `the lens "${message.lens}"` : "", message.story ? `the story "${message.story}"` : ""].filter(Boolean).join(" and ");
+      const shown = [message.view ? `${message.view}` : "", message.story ? `the story "${message.story}"` : ""].filter(Boolean).join(" and ");
       if (shown) this.context(`The BC Atlas view shows ${shown}.`);
       return;
     }

@@ -3,8 +3,10 @@
 // (atlas.js) draws it; `bca view` and the MCP tool write the same from a
 // terminal (src/app/view.js). One place, so both always agree.
 //
-// A state is what the toolbar sets, as it stands in the address of the view:
-// { lens, form, q, sel, focus, depth, check, story, step, color, size, group, off, hide, inside }.
+// A state is what the switches set, as it stands in the address of the view:
+// { area, level, viewpoint, status, form, q, sel, focus, depth, check, story, step, size, group, off, hide, inside }.
+// Level (how close), viewpoint (which elements and relationships), and status
+// (what the colors say) are the three switches of the map (src/app/atlas.js).
 (function (root) {
   "use strict";
 
@@ -14,11 +16,39 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ lens: "overview", form: "", q: "", sel: "", focus: "", depth: "1", check: "", story: "", step: "0", color: "", size: "", group: "", off: "", hide: "", inside: "" });
-  const FORMS = Object.freeze(["2d", "diagram", "3d"]);
-  const COLORS = Object.freeze(["type", "namespace", "app", "level", "findings"]);
-  const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]);
-  const GROUPS = Object.freeze(["namespace", "app", "kind", "none"]);
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "" });
+  // What a status says about a node: the classes of each, in the order of the legend.
+  const STATUS_CLASSES = {
+    changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
+    guides: [["documented", "documented by a guide", "#7C3AED"], ["reached", "reached by a guide", "#009E73"], ["partly", "partly reached", "#B7791F"], ["unreached", "no guide reaches it", NEUTRAL]],
+    permissions: [["permitted", "in a permission set", "#009E73"], ["partly", "partly permitted", "#B7791F"], ["unpermitted", "in no permission set", "#D55E00"], ["free", "needs no permission", NEUTRAL]],
+    cohesion: [["high", "holds together: 1.5 relations inside per object, or more", "#009E73"], ["medium", "holds: about one relation inside per object", "#0072B2"], ["low", "loose: fewer relations inside than objects", "#D55E00"], ["single", "one object, or none", NEUTRAL]],
+    propagation: [["wide", "a change reaches more than 10 % of the objects", "#D55E00"], ["medium", "a change reaches 1 to 10 %", "#B7791F"], ["narrow", "a change reaches under 1 %", "#009E73"], ["none", "nothing depends on it", NEUTRAL]],
+    coupling: [["stable", "stable: much depends on it", "#0072B2"], ["balanced", "balanced", "#009E73"], ["unstable", "unstable: it depends on much", "#D55E00"], ["isolated", "no relation", NEUTRAL]]
+  };
+  // The AL types a permission set can permit.
+  const PERMITTED_TYPES = new Set(["table", "codeunit", "page", "report", "query", "xmlport"]);
+  const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
+  // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
+  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
+  const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]);
+  // What holds nodes together on the map: where they are, what they are, or what their relations say.
+  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
+  // The numbers of an app or a namespace, the same for each, so two of them compare.
+  // What a procedure does, as columns of the list inside an object: the kinds of relation each column tells.
+  const MEMBER_COLUMNS = Object.freeze([
+    { key: "reads", title: "Reads", kinds: ["reads", "source"] },
+    { key: "writes", title: "Writes", kinds: ["writes"] },
+    { key: "calls", title: "Calls", kinds: ["calls", "runs", "starts", "uses"] },
+    { key: "raises", title: "Raises", kinds: ["publishes"] }
+  ]);
+  const HOLDER_METRICS = Object.freeze([
+    { key: "usedBy", title: "Used by", text: (value) => String(value) },
+    { key: "uses", title: "Uses", text: (value) => String(value) },
+    { key: "instability", title: "Instability", text: (value) => (value < 0 ? "" : value.toFixed(2)) },
+    { key: "cohesion", title: "Cohesion", text: (value) => (value < 0 ? "" : value.toFixed(2)) },
+    { key: "propagation", title: "Propagation", text: (value) => `${(value * 100).toFixed(1)} %` }
+  ]);
 
   // What an app and a namespace hold: the objects that name them.
   const HOLDERS = {
@@ -26,19 +56,217 @@
     module: (node, holder) => node.namespace === holder.label && (!holder.app || node.app === holder.app)
   };
 
-  // The overview reads from left to right: the screens, the logic behind them, and the data.
+  // The overview reads from left to right in ArchiMate elements (src/archimate.js): the
+  // application interfaces, the application components behind them, and the data objects.
   // Each is a column; what is in none of them is not in the overview.
   const FLOW = [
-    { key: "screens", title: "Screens", one: "screen", of: (node) => node.kind === "object" && ["page", "pageextension", "pagecustomization", "report", "reportextension", "requestpage"].includes(node.type) },
-    { key: "logic", title: "Logic", one: "logic object", of: (node) => node.kind === "object" && ["codeunit", "query", "xmlport", "interface"].includes(node.type) },
-    { key: "data", title: "Data", one: "table", of: (node) => node.kind === "object" && ["table", "tableextension"].includes(node.type) }
+    { key: "interface", title: "Application Interfaces", one: "application interface", of: (node) => node.kind === "object" && node.element === "ApplicationInterface" },
+    { key: "component", title: "Application Components", one: "application component", of: (node) => node.kind === "object" && node.element === "ApplicationComponent" },
+    { key: "data", title: "Data Objects", one: "data object", of: (node) => node.kind === "object" && node.element === "DataObject" }
   ];
+  // What is used serves what uses it: an ArchiMate Serving relationship, drawn from the user.
+  const USES = Object.freeze({ kind: "uses", relationship: "Serving", reversed: true });
   /** Above this many objects the overview shows areas (namespaces or apps) in place of single objects. */
   const FLOW_OBJECTS = 48;
   /** A column of the overview holds at most this many areas; the smallest are one box. */
   const FLOW_AREAS = 12;
 
   const list = (value) => new Set(value ? String(value).split("|") : []);
+
+  // ---------------------------------------------------------------- filters
+  // One filter for the page, `bca view`, and .bca.json. In a state it is these keys:
+  //   in         the scope: apps, namespaces, and objects by selector ("!" in front: not these)
+  //   only       elements and relationships by name, ArchiMate or AL ("!" in front: not these)
+  //   state      the worst finding of a node: error, warning, info, none
+  //   focus, depth, direction, path   a node and what is near it, where it leads, or the way to another
+  //   dim        what the filter leaves out steps back instead of going away
+  //   filter     a filter of .bca.json by its name; a key of the state wins over it
+  const FILTER_KEYS = Object.freeze(["in", "only", "state", "focus", "depth", "direction", "path", "dim"]);
+  const DIRECTIONS = Object.freeze(["both", "in", "out"]);
+  // What `state` filters by: the worst finding of a node, how a guide reaches it, or whether a permission set permits it.
+  // A rule of the check is a state too, by its name: the nodes it has a finding on.
+  const STATES = Object.freeze(["error", "warning", "info", "none", "documented", "reached", "unreached", "permitted", "unpermitted", "new", "changed", "removed", "affected"]);
+  const SEVERITIES = Object.freeze(STATES.slice(0, 4));
+  const STATE_GROUPS = { documented: "guides", reached: "guides", unreached: "guides", permitted: "permissions", unpermitted: "permissions", new: "changes", changed: "changes", removed: "changes", affected: "changes" };
+  /** The states a filter names, by what they ask: { severity, guides, permissions, rules }; what is no state is left out. */
+  function statesOf(atlas, value) {
+    const asked = { severity: [], guides: [], permissions: [], changes: [], rules: [], all: [] };
+    for (const item of list(value)) {
+      const rule = !STATES.includes(item) && atlas.nodes.some((node) => node.kind === "rule" && node.label === item);
+      if (!rule && !STATES.includes(item)) continue;
+      asked[rule ? "rules" : STATE_GROUPS[item] ?? "severity"].push(item);
+      asked.all.push(item);
+    }
+    return asked;
+  }
+  const plain = (value) => String(value ?? "").toLowerCase().replace(/[\s_-]+/gu, "");
+  const glob = (pattern) => new RegExp(`^${String(pattern).trim().replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*")}$`, "iu");
+  const split = (value) => {
+    const include = [];
+    const exclude = [];
+    for (const item of list(value)) (item.startsWith("!") ? exclude : include).push(item.replace(/^!/u, "").trim());
+    return { include: include.filter(Boolean), exclude: exclude.filter(Boolean) };
+  };
+  const joined = ({ include = [], exclude = [] } = {}) => [...include, ...exclude.map((item) => `!${item}`)].join("|");
+
+  /** The node a filter names: its id, `type:name`, or its name; own objects first. */
+  function nodeOf(atlas, found, selector) {
+    if (!selector) return undefined;
+    if (found.position.has(selector)) return atlas.nodes[found.position.get(selector)];
+    const [type, name] = /^[a-z]+:(?!:)/iu.test(selector) ? selector.split(/:(.*)/su, 2) : [undefined, selector];
+    const wanted = plain(name);
+    const hits = atlas.nodes.filter((node) => (!type || plain(kindOf(node)) === plain(type)) && (plain(node.label) === wanted || String(node.objectId ?? "") === name));
+    return hits.find(({ external }) => !external) ?? hits[0];
+  }
+  /** How a node is named in a filter that is kept: `type:name`, which stays the same when the source changes. */
+  const selectorOf = (node) => `${kindOf(node)}:${node.label}`;
+
+  /** A filter of .bca.json as the keys of a state. */
+  function filterState(atlas, found, saved = {}) {
+    const focus = saved.focus ?? {};
+    return {
+      in: joined(saved.scope),
+      only: [joined(saved.elements), joined(saved.relationships)].filter(Boolean).join("|"),
+      state: (saved.state ?? []).join("|"),
+      focus: nodeOf(atlas, found, focus.node)?.id ?? "",
+      depth: focus.depth ? String(focus.depth) : "",
+      direction: focus.direction ?? "",
+      path: nodeOf(atlas, found, focus.path)?.id ?? "",
+      dim: saved.mode === "dim" ? "1" : ""
+    };
+  }
+  /** The filter of a state as .bca.json keeps it: only what is set. */
+  function savedFilter(atlas, found, state) {
+    const now = effective(atlas, found, state);
+    const names = split(now.only);
+    const isRelation = (name) => atlas.relations.some((relation) => plain(relation.kind) === plain(name) || plain(relation.relationship) === plain(name));
+    const part = (lists, keep) => {
+      const made = Object.fromEntries(Object.entries(lists).map(([key, items]) => [key, items.filter(keep)]).filter(([, items]) => items.length));
+      return Object.keys(made).length ? made : undefined;
+    };
+    const node = (id) => (found.position.has(id) ? selectorOf(atlas.nodes[found.position.get(id)]) : undefined);
+    const focus = now.focus && node(now.focus) ? Object.fromEntries(Object.entries({
+      node: node(now.focus),
+      depth: Number(now.depth) > 1 ? Number(now.depth) : undefined,
+      direction: DIRECTIONS.includes(now.direction) && now.direction !== "both" ? now.direction : undefined,
+      path: node(now.path)
+    }).filter(([, value]) => value !== undefined)) : undefined;
+    return Object.fromEntries(Object.entries({
+      scope: part(split(now.in), () => true),
+      elements: part(names, (name) => !isRelation(name)),
+      relationships: part(names, isRelation),
+      state: statesOf(atlas, now.state).all.length ? statesOf(atlas, now.state).all : undefined,
+      focus,
+      mode: now.dim ? "dim" : undefined
+    }).filter(([, value]) => value !== undefined));
+  }
+  /** The state with its named filter resolved: what the scene is built from. */
+  function effective(atlas, found, state) {
+    const saved = state.filter && atlas.filters?.[state.filter];
+    if (!saved) return state;
+    const base = filterState(atlas, found, saved);
+    const merged = { ...state };
+    for (const key of FILTER_KEYS) if (!state[key] || (key === "depth" && state.depth === DEFAULTS.depth && base.depth)) merged[key] = base[key] || state[key];
+    return merged;
+  }
+  /** Whether a state filters at all: then the page says so above the map. */
+  const filtered = (state) => Boolean(state.filter || state.in || state.only || state.state || state.focus || state.hide || state.off);
+
+  /**
+   * What a filter lets through, by position in the atlas.
+   * @returns { nodes: Uint8Array, kind: (relation) => boolean } or undefined when nothing is filtered
+   */
+  function masks(atlas, found, state, inner = []) {
+    const scope = split(state.in);
+    const names = split(state.only);
+    const asked = statesOf(atlas, state.state);
+    const states = asked.all;
+    // Inside an object there are relations the map of the objects does not have (a procedure calls another).
+    const isRelation = (name) => [...atlas.relations, ...inner].some((relation) => plain(relation.kind) === plain(name) || plain(relation.relationship) === plain(name));
+    const elements = { include: names.include.filter((name) => !isRelation(name)).map(plain), exclude: names.exclude.filter((name) => !isRelation(name)).map(plain) };
+    const relations = { include: names.include.filter(isRelation).map(plain), exclude: names.exclude.filter(isRelation).map(plain) };
+    const scoped = scope.include.length || scope.exclude.length;
+    const typed = elements.include.length || elements.exclude.length;
+    const related = relations.include.length || relations.exclude.length;
+    // What is gone since the state compared with is on the map only where the changes are asked for.
+    const ghosts = Boolean(atlas.changes?.counts.removed) && state.status !== "changes" && !asked.changes.includes("removed");
+    if (!scoped && !typed && !states.length && !related && !ghosts) return undefined;
+
+    // A selector names an app (app:), a namespace with what is below it (namespace:), an object (type:name), or any of them by name.
+    const matcher = (selector) => {
+      const [prefix, rest] = /^[a-z]+:(?!:)/iu.test(selector) ? selector.split(/:(.*)/su, 2) : [undefined, selector];
+      const test = glob(rest);
+      const below = glob(`${rest}.*`);
+      const app = (node) => test.test(node.kind === "app" ? node.label : node.app ?? "");
+      const namespace = (node) => {
+        const name = node.kind === "module" ? node.label : node.namespace ?? "";
+        return test.test(name) || below.test(name);
+      };
+      if (prefix && plain(prefix) === "app") return app;
+      if (prefix && plain(prefix) === "namespace") return namespace;
+      // module: one namespace, without what is below it.
+      if (prefix && plain(prefix) === "module") return (node) => test.test(node.kind === "module" ? node.label : node.namespace ?? "");
+      if (prefix) return (node) => plain(kindOf(node)) === plain(prefix) && (test.test(node.label) || String(node.objectId ?? "") === rest);
+      return (node) => app(node) || namespace(node) || test.test(node.label) || node.id === selector;
+    };
+    const included = scope.include.map(matcher);
+    const excluded = scope.exclude.map(matcher);
+    const inScope = (node) => (!included.length || included.some((match) => match(node))) && !excluded.some((match) => match(node));
+    const names_ = (node) => [node.element, node.type, node.kind].filter(Boolean).map(plain);
+    const isElement = (node) => {
+      const own = names_(node);
+      return (!elements.include.length || elements.include.some((name) => own.includes(name))) && !elements.exclude.some((name) => own.includes(name));
+    };
+    // One of each kind of state that is asked for: its worst finding, its rule, its reach, its permission.
+    const inState = (at) => {
+      if (!states.length) return true;
+      if (asked.severity.length && !asked.severity.includes(found.worst(at) ?? "none")) return false;
+      if (asked.rules.length && !found.findingsOf.get(at)?.some(({ rule }) => asked.rules.includes(rule))) return false;
+      if (asked.changes.length && !asked.changes.includes(atlas.nodes[at].change)) return false;
+      for (const status of ["guides", "permissions"]) {
+        if (asked[status].length && (atlas.nodes[at].external || !asked[status].includes(objectStatus(atlas, found, at, status)))) return false;
+      }
+      return true;
+    };
+
+    const nodes = new Uint8Array(atlas.nodes.length);
+    if (!scoped && !typed && !states.length) nodes.fill(1);
+    else {
+      // The objects first; an object of the scope draws in what is next to it and is no object (a user guide).
+      const inside = new Uint8Array(atlas.nodes.length);
+      atlas.nodes.forEach((node, at) => {
+        if (node.kind !== "object") return;
+        inside[at] = inScope(node) ? 1 : 0;
+        nodes[at] = inside[at] && isElement(node) && inState(at) ? 1 : 0;
+      });
+      const near = new Uint8Array(atlas.nodes.length);
+      for (const [from, to] of atlas.edges) {
+        if (inside[from]) near[to] = 1;
+        if (inside[to]) near[from] = 1;
+      }
+      const holds = { app: new Uint8Array(atlas.nodes.length), module: new Uint8Array(atlas.nodes.length) };
+      const empty = { app: new Uint8Array(atlas.nodes.length).fill(1), module: new Uint8Array(atlas.nodes.length).fill(1) };
+      for (const key of ["app", "module"]) {
+        found.holderOf[key].forEach((holder, object) => {
+          if (holder === undefined || holder < 0) return;
+          empty[key][holder] = 0;
+          if (nodes[object]) holds[key][holder] = 1;
+        });
+      }
+      atlas.nodes.forEach((node, at) => {
+        if (node.kind === "object") return;
+        // An app or a namespace is in with one of its objects; one without objects (an app that is only depended on) by its name.
+        if (node.kind === "app" || node.kind === "module") nodes[at] = holds[node.kind][at] || (empty[node.kind][at] && !typed && !states.length && inScope(node)) ? 1 : 0;
+        else nodes[at] = isElement(node) && inState(at) && (!scoped || near[at] || (included.length > 0 && inScope(node))) ? 1 : 0;
+      });
+    }
+    if (ghosts) atlas.nodes.forEach((node, at) => { if (node.removed) nodes[at] = 0; });
+    const kind = (relation) => {
+      const own = [plain(relation.kind), plain(relation.relationship)];
+      return (!relations.include.length || relations.include.some((name) => own.includes(name))) && !relations.exclude.some((name) => own.includes(name));
+    };
+    return { nodes, kind: related ? kind : () => true, element: isElement, typed: Boolean(typed), related: Boolean(related), filters: Boolean(scoped || typed || states.length || related) };
+  }
   const kindOf = (node) => (node.kind === "object" || node.kind === "member" ? node.type : node.kind);
   const fmtCount = (value) => Number(value).toLocaleString("en-US");
 
@@ -54,35 +282,580 @@
       for (const finding of findingsOf.get(at) ?? []) if (!found || RANK[finding.severity] > RANK[found]) found = finding.severity;
       return found;
     };
-    return { position, findingsOf, worst };
+    // The app and the namespace of each object, as nodes of the atlas.
+    const holderNodes = { app: new Map(), module: new Map() };
+    atlas.nodes.forEach((node, at) => {
+      if (node.kind === "app") holderNodes.app.set(node.label, at);
+      if (node.kind === "module") holderNodes.module.set(`${node.app ?? ""}\n${node.label}`, at);
+    });
+    const holderOf = {
+      app: atlas.nodes.map((node) => (node.kind === "object" ? holderNodes.app.get(node.app) ?? -1 : -1)),
+      module: atlas.nodes.map((node) => (node.kind === "object" && !node.external && !node.removed ? holderNodes.module.get(`${node.app ?? ""}\n${node.namespace}`) ?? holderNodes.module.get(`\n${node.namespace}`) ?? -1 : -1))
+    };
+    let facts;
+    /** What the statuses need of each node: who documents and reaches it, and who permits it. Computed once. */
+    const status = () => {
+      if (facts) return facts;
+      const documents = atlas.relations.findIndex(({ kind }) => kind === "documents");
+      const permits = atlas.relations.findIndex(({ kind }) => kind === "permits");
+      const documented = new Uint8Array(atlas.nodes.length);
+      const reached = new Uint8Array(atlas.nodes.length);
+      const permitted = new Uint8Array(atlas.nodes.length);
+      const out = atlas.nodes.map(() => []);
+      for (const [from, to, relation] of atlas.edges) {
+        if (relation === documents) documented[to] = 1;
+        else if (relation === permits) permitted[to] = 1;
+        else if (atlas.nodes[from].kind === "object" && atlas.nodes[to].kind === "object") out[from].push(to);
+      }
+      // What a documented page uses, and what that uses, is reached by its guide.
+      const open = [];
+      documented.forEach((yes, at) => { if (yes) { reached[at] = 1; open.push(at); } });
+      while (open.length) {
+        for (const next of out[open.pop()]) {
+          if (reached[next]) continue;
+          reached[next] = 1;
+          open.push(next);
+        }
+      }
+      facts = { documented, reached, permitted };
+      return facts;
+    };
+    let numbers;
+    /**
+     * The numbers of the apps and namespaces, and how far a change to each object reaches. Computed once.
+     * Counted over the objects of the source and every relation between objects:
+     *   usedBy       incoming coupling: objects outside that use an object inside
+     *   uses         outgoing coupling: objects outside that objects inside use
+     *   instability  uses / (usedBy + uses); -1 without a relation to the outside
+     *   cohesion     (relations inside + 1) / objects; -1 for fewer than two objects
+     *   propagation  the share of all objects a change to one object inside reaches, on average
+     * @returns { reach: Float32Array by node, app: Map(node => numbers), module: Map(node => numbers) }
+     */
+    const metrics = () => {
+      if (numbers) return numbers;
+      const count = atlas.nodes.length;
+      const isObject = atlas.nodes.map((node) => node.kind === "object");
+      const own = atlas.nodes.map((node) => node.kind === "object" && !node.external);
+      const out = atlas.nodes.map(() => []);
+      const seen = new Set();
+      for (const [from, to] of atlas.edges) {
+        if (from === to || !isObject[from] || !isObject[to] || seen.has(from * count + to)) continue;
+        seen.add(from * count + to);
+        out[from].push(to);
+      }
+      // What depends on an object, directly or through others: the circles first (Tarjan), then from the users down.
+      const order = new Int32Array(count).fill(-1);
+      const low = new Int32Array(count);
+      const part = new Int32Array(count).fill(-1);
+      const stack = [];
+      const onStack = new Uint8Array(count);
+      const parts = [];
+      let next = 0;
+      for (let root = 0; root < count; root++) {
+        if (order[root] >= 0 || !isObject[root]) continue;
+        const work = [[root, 0]];
+        order[root] = low[root] = next++;
+        stack.push(root);
+        onStack[root] = 1;
+        while (work.length) {
+          const frame = work[work.length - 1];
+          const [node] = frame;
+          if (frame[1] < out[node].length) {
+            const to = out[node][frame[1]++];
+            if (order[to] < 0) {
+              order[to] = low[to] = next++;
+              stack.push(to);
+              onStack[to] = 1;
+              work.push([to, 0]);
+            } else if (onStack[to]) low[node] = Math.min(low[node], order[to]);
+          } else {
+            work.pop();
+            if (work.length) low[work[work.length - 1][0]] = Math.min(low[work[work.length - 1][0]], low[node]);
+            if (low[node] === order[node]) {
+              const members = [];
+              for (;;) {
+                const member = stack.pop();
+                onStack[member] = 0;
+                part[member] = parts.length;
+                members.push(member);
+                if (member === node) break;
+              }
+              parts.push(members);
+            }
+          }
+        }
+      }
+      // Tarjan closes what is used before what uses it: walked backwards, every user is done before what it uses.
+      const words = Math.ceil(parts.length / 32) || 1;
+      const users = parts.map(() => undefined);
+      const reach = new Float32Array(count);
+      const total = own.filter(Boolean).length;
+      const ownIn = parts.map((members) => members.filter((member) => own[member]).length);
+      for (let at = parts.length - 1; at >= 0; at--) {
+        const mine = users[at] ?? new Uint32Array(words);
+        mine[at >> 5] |= 1 << (at & 31);
+        let reached = 0;
+        for (let word = 0; word < words; word++) {
+          let bits = mine[word];
+          while (bits) {
+            const bit = 31 - Math.clz32(bits & -bits);
+            reached += ownIn[word * 32 + bit];
+            bits &= bits - 1;
+          }
+        }
+        for (const member of parts[at]) {
+          if (own[member]) reach[member] = total > 1 ? (reached - 1) / (total - 1) : 0;
+          for (const to of out[member]) {
+            if (part[to] === at) continue;
+            const theirs = users[part[to]] ??= new Uint32Array(words);
+            for (let word = 0; word < words; word++) theirs[word] |= mine[word];
+          }
+        }
+        users[at] = undefined;
+      }
+      const holders = {};
+      for (const key of ["app", "module"]) {
+        const facts = new Map();
+        const of = (holder) => facts.get(holder) ?? facts.set(holder, { objects: 0, inside: 0, from: new Set(), to: new Set(), reach: 0 }).get(holder);
+        const holderAt = holderOf[key];
+        holderAt.forEach((holder, object) => {
+          if (holder === undefined || holder < 0 || !own[object]) return;
+          const entry = of(holder);
+          entry.objects++;
+          entry.reach += reach[object];
+        });
+        for (let from = 0; from < count; from++) {
+          for (const to of out[from]) {
+            const [a, b] = [own[from] ? holderAt[from] : -1, own[to] ? holderAt[to] : -1];
+            if (a >= 0 && a === b) of(a).inside++;
+            else {
+              if (a >= 0) of(a).to.add(to);
+              if (b >= 0) of(b).from.add(from);
+            }
+          }
+        }
+        holders[key] = new Map([...facts].map(([holder, entry]) => [holder, {
+          objects: entry.objects,
+          usedBy: entry.from.size,
+          uses: entry.to.size,
+          instability: entry.from.size + entry.to.size ? entry.to.size / (entry.from.size + entry.to.size) : -1,
+          cohesion: entry.objects > 1 ? (entry.inside + 1) / entry.objects : -1,
+          propagation: entry.objects ? entry.reach / entry.objects : 0
+        }]));
+      }
+      numbers = { reach, ...holders };
+      return numbers;
+    };
+    return { position, findingsOf, worst, holderOf, status, metrics };
+  }
+
+  /** The numbers of a node that is an app or a namespace, or nothing. */
+  const holderMetrics = (found, node, at) => (at >= 0 && (node.kind === "app" || node.kind === "module") ? found.metrics()[node.kind].get(at) : undefined);
+  /** The numbers of a node as the inspector shows them: [[label, text]]. */
+  function numbersOf(found, node, at) {
+    const holder = holderMetrics(found, node, at);
+    if (holder) return HOLDER_METRICS.filter(({ key, text }) => text(holder[key])).map(({ key, title, text }) => [title, key === "usedBy" || key === "uses" ? `${text(holder[key])} objects outside` : text(holder[key])]);
+    return at >= 0 && node.kind === "object" && !node.external ? [["Propagation", `${(found.metrics().reach[at] * 100).toFixed(1)} % of the objects depend on it`]] : [];
+  }
+  /** The class of a node for the statuses that are counted: cohesion (of its namespace, for an object) and propagation. */
+  function metricStatus(atlas, found, node, at, status) {
+    const numbers = found.metrics();
+    const members = Array.isArray(node.objects) ? node.objects : undefined;
+    if (status === "propagation") {
+      const share = members ? members.reduce((sum, object) => sum + numbers.reach[object], 0) / (members.length || 1) : holderMetrics(found, node, at)?.propagation ?? (at >= 0 && node.kind === "object" && !node.external ? numbers.reach[at] : -1);
+      return share < 0 ? "none" : share > 0.1 ? "wide" : share >= 0.01 ? "medium" : share > 0 ? "narrow" : "none";
+    }
+    const holder = holderMetrics(found, node, at) ?? (at >= 0 && node.kind === "object" && !node.external ? numbers.module.get(found.holderOf.module[at]) : members?.length ? numbers.module.get(found.holderOf.module[members[0]]) : undefined);
+    const cohesion = holder?.cohesion ?? -1;
+    return cohesion < 0 ? "single" : cohesion >= 1.5 ? "high" : cohesion >= 1 ? "medium" : "low";
+  }
+
+  /**
+   * Groups the relations of a scene say: the circles (nodes that reach each other), or the communities
+   * (nodes with more relations to each other than to the rest, by modularity).
+   * @returns the name of the group per node
+   */
+  function relationGroups(labels, edges, by) {
+    const count = labels.length;
+    if (by === "cycle") {
+      const out = labels.map(() => []);
+      for (const [from, to] of edges) if (from !== to) out[from].push(to);
+      const order = new Int32Array(count).fill(-1);
+      const low = new Int32Array(count);
+      const onStack = new Uint8Array(count);
+      const stack = [];
+      const names = labels.map(() => "No cycle");
+      const circles = [];
+      let next = 0;
+      for (let root = 0; root < count; root++) {
+        if (order[root] >= 0) continue;
+        const work = [[root, 0]];
+        order[root] = low[root] = next++;
+        stack.push(root);
+        onStack[root] = 1;
+        while (work.length) {
+          const frame = work[work.length - 1];
+          const [node] = frame;
+          if (frame[1] < out[node].length) {
+            const to = out[node][frame[1]++];
+            if (order[to] < 0) {
+              order[to] = low[to] = next++;
+              stack.push(to);
+              onStack[to] = 1;
+              work.push([to, 0]);
+            } else if (onStack[to]) low[node] = Math.min(low[node], order[to]);
+          } else {
+            work.pop();
+            if (work.length) low[work[work.length - 1][0]] = Math.min(low[work[work.length - 1][0]], low[node]);
+            if (low[node] !== order[node]) continue;
+            const members = [];
+            for (;;) {
+              const member = stack.pop();
+              onStack[member] = 0;
+              members.push(member);
+              if (member === node) break;
+            }
+            if (members.length > 1) circles.push(members);
+          }
+        }
+      }
+      // The largest circle first; each is named by the node in it that comes first by name.
+      circles.sort((a, b) => b.length - a.length);
+      circles.forEach((members, at) => {
+        const first = members.map((member) => labels[member]).sort((a, b) => a.localeCompare(b))[0];
+        for (const member of members) names[member] = `Cycle ${at + 1}: ${first} and ${members.length - 1} more`;
+      });
+      return names;
+    }
+    // Communities: every node moves to the neighbors it gains the most modularity with, until none moves.
+    const weightOf = labels.map(() => new Map());
+    const degree = new Float64Array(count);
+    let total = 0;
+    for (const [from, to, , weight = 1] of edges) {
+      if (from === to) continue;
+      weightOf[from].set(to, (weightOf[from].get(to) ?? 0) + weight);
+      weightOf[to].set(from, (weightOf[to].get(from) ?? 0) + weight);
+      degree[from] += weight;
+      degree[to] += weight;
+      total += weight;
+    }
+    // Louvain: the moves, then every community as one node, and the moves again, until nothing moves.
+    const community = Int32Array.from(labels, (_, at) => at);
+    let links = weightOf;
+    let weights = degree;
+    let owner = Int32Array.from(labels, (_, at) => at);
+    for (let level = 0; level < 12 && total; level++) {
+      const size = links.length;
+      const home = Int32Array.from({ length: size }, (_, at) => at);
+      const sum = Float64Array.from(weights);
+      let changed = false;
+      for (let round = 0, moved = true; moved && round < 20; round++) {
+        moved = false;
+        for (let node = 0; node < size; node++) {
+          if (!weights[node]) continue;
+          const near = new Map();
+          for (const [other, weight] of links[node]) if (other !== node) near.set(home[other], (near.get(home[other]) ?? 0) + weight);
+          const from = home[node];
+          sum[from] -= weights[node];
+          let best = from;
+          let gain = (near.get(from) ?? 0) - (sum[from] * weights[node]) / (2 * total);
+          for (const [candidate, weight] of [...near].sort((x, y) => x[0] - y[0])) {
+            const value = weight - (sum[candidate] * weights[node]) / (2 * total);
+            if (value > gain + 1e-12) {
+              gain = value;
+              best = candidate;
+            }
+          }
+          sum[best] += weights[node];
+          if (best !== from) {
+            home[node] = best;
+            moved = true;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+      // The communities become the nodes of the next round.
+      const number = new Map();
+      for (let node = 0; node < size; node++) if (!number.has(home[node])) number.set(home[node], number.size);
+      const nextLinks = Array.from({ length: number.size }, () => new Map());
+      const nextWeights = new Float64Array(number.size);
+      for (let node = 0; node < size; node++) {
+        const mine = number.get(home[node]);
+        nextWeights[mine] += weights[node];
+        for (const [other, weight] of links[node]) {
+          const theirs = number.get(home[other]);
+          nextLinks[mine].set(theirs, (nextLinks[mine].get(theirs) ?? 0) + weight);
+        }
+      }
+      owner = owner.map((at) => number.get(home[at]));
+      links = nextLinks;
+      weights = nextWeights;
+    }
+    owner.forEach((id, node) => { community[node] = id; });
+    const members = new Map();
+    community.forEach((id, node) => (members.get(id) ?? members.set(id, []).get(id)).push(node));
+    const names = labels.map(() => "No relation");
+    for (const nodes of members.values()) {
+      if (nodes.length < 2) {
+        if (degree[nodes[0]]) names[nodes[0]] = `Alone: ${labels[nodes[0]]}`;
+        continue;
+      }
+      // A community is named by its most connected node.
+      const hub = nodes.reduce((best, node) => (degree[node] > degree[best] || (degree[node] === degree[best] && labels[node].localeCompare(labels[best]) < 0) ? node : best));
+      for (const node of nodes) names[node] = `Around ${labels[hub]}`;
+    }
+    return names;
+  }
+
+  /** The class of one object for a status that is read from the atlas: its key in STATUS_CLASSES. */
+  function objectStatus(atlas, found, at, status) {
+    const node = atlas.nodes[at];
+    if (status === "changes") return node.change ?? "same";
+    const facts = found.status();
+    if (status === "guides") return node.kind === "guide" || facts.documented[at] ? "documented" : facts.reached[at] ? "reached" : "unreached";
+    if (node.kind !== "object" || node.external || !PERMITTED_TYPES.has(node.type)) return "free";
+    return facts.permitted[at] ? "permitted" : "unpermitted";
+  }
+  /** The class of what holds objects (an app, a namespace, an area): all, some, or none of them. */
+  function holderStatus(atlas, found, members, status) {
+    const counts = new Map();
+    for (const at of members) {
+      const key = objectStatus(atlas, found, at, status);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    // What holds something that changed has changed; else it is affected where one of its objects is.
+    if (status === "changes") return counts.get("new") || counts.get("changed") || counts.get("removed") ? "changed" : counts.get("affected") ? "affected" : "same";
+    const [good, bad] = status === "guides" ? [(counts.get("documented") ?? 0) + (counts.get("reached") ?? 0), counts.get("unreached") ?? 0] : [counts.get("permitted") ?? 0, counts.get("unpermitted") ?? 0];
+    if (!good && !bad) return status === "guides" ? "unreached" : "free";
+    return !bad ? (status === "guides" ? "reached" : "permitted") : good ? "partly" : status === "guides" ? "unreached" : "unpermitted";
   }
 
   /** The class a node falls into for a color mode: { key, label, color }. */
-  function classOf(atlas, found, node, at, mode) {
-    if (mode === "level") return { key: node.level ?? "none", label: node.level ?? "no level", color: atlas.levels[node.level] ?? NEUTRAL };
-    if (mode === "findings" || mode === "severity") {
+  function classOf(atlas, found, node, at, mode, coupling) {
+    if (STATUS_CLASSES[mode]) {
+      let key;
+      if (mode === "coupling") key = coupling;
+      else if (mode === "cohesion" || mode === "propagation") key = metricStatus(atlas, found, node, at, mode);
+      else if (node.kind === "object" || node.kind === "guide") key = at >= 0 ? objectStatus(atlas, found, at, mode) : "free";
+      else key = holderStatus(atlas, found, Array.isArray(node.objects) ? node.objects : (HOLDERS[node.kind] && at >= 0 ? found.holderOf[node.kind].flatMap((holder, object) => (holder === at ? [object] : [])) : []), mode);
+      const [, label, color] = STATUS_CLASSES[mode].find(([id]) => id === key);
+      return { key, label, color };
+    }
+    if (mode === "visibility") return { key: node.level ?? "none", label: node.level ?? "no level", color: atlas.visibility[node.level] ?? NEUTRAL };
+    if (mode === "health") {
       const severity = node.kind === "rule" ? node.severity : at >= 0 ? found.worst(at) : undefined;
       return { key: severity ?? "none", label: severity ?? "no finding", color: SEVERITY[severity] ?? NEUTRAL };
-    }
-    if (["namespace", "app"].includes(mode)) {
-      // A namespace of another app is not one of this workspace.
-      const value = node.external && mode === "namespace" ? undefined : node[mode] ?? (node.kind === "module" && mode === "namespace" ? node.label : undefined);
-      return { key: value ?? "none", label: value ?? (node.external ? "other apps" : `no ${mode}`), color: undefined };
     }
     if (node.kind === "area") return { key: node.column, label: `${node.column}, by area`, color: node.color };
     if (node.external) return { key: "external", label: "other apps", color: node.color };
     return { key: kindOf(node), label: node.kind === "object" || node.kind === "member" ? node.type : (KIND_NAMES[node.kind] ?? node.kind).toLowerCase(), color: node.color };
   }
 
+  // The tiles of Start when .bca.json names none, and what each is read from.
+  const TILES = Object.freeze({
+    health: { title: "State", source: "From the rules of bca check and `check` in .bca.json" },
+    todo: { title: "What to do now", source: "From the findings of bca check, the most severe rule first" },
+    guides: { title: "Documentation from tests", source: "From the AL UI tests and their documentation tags (bca docs)" },
+    map: { title: "The map", source: "From the AL source and app.json" },
+    permissions: { title: "Permissions", source: "From the permission sets of the AL source" },
+    changes: { title: "Changes", source: "From Git: the working copy against `--against` or `sources.git.against` in .bca.json" },
+    sources: { title: "Read from", source: "From `sources` in .bca.json" },
+    metrics: { title: "Numbers", source: "Counted in the AL source" }
+  });
+  const DASHBOARD = Object.freeze([{ tile: "health" }, { tile: "todo" }, { tile: "guides" }, { tile: "permissions" }, { tile: "map", size: "wide" }, { tile: "metrics" }, { tile: "sources" }]);
+  /**
+   * Start: the tiles of the project in the order of `dashboard` in .bca.json, and behind every number
+   * the state of the page that shows its nodes (`go`).
+   * @returns [{ tile, title, size, source, filter?, ...facts }]: a fact is { count, go } or a list of { title, count, go }
+   */
+  function dashboard(atlas, found) {
+    const MAP = { area: "map", level: "objects", viewpoint: "layered" };
+    const own = atlas.nodes.flatMap((node, at) => (node.kind === "object" && !node.external && !node.removed ? [at] : []));
+    const has = (id, list) => list.some((item) => item.id === id);
+    const size = (view) => {
+      const shows = scene(atlas, found, { ...DEFAULTS, ...view });
+      return { nodes: shows.entries.length, relations: shows.edges.length };
+    };
+    const story = (id) => (atlas.stories.some((entry) => entry.id === id) ? { area: "map", story: id, step: "0" } : undefined);
+    const counted = (status) => {
+      const counts = {};
+      for (const at of own) {
+        const key = objectStatus(atlas, found, at, status);
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+      return counts;
+    };
+    const facts = {
+      health() {
+        // A finding without a node (one of the project) is shown where the findings are told step by step.
+        const severities = ["error", "warning", "info"].map((severity) => {
+          const findings = atlas.findings.filter((finding) => finding.severity === severity);
+          const onNode = findings.some((finding) => finding.nodes.some((at) => atlas.nodes[at].kind !== "rule"));
+          return { id: severity, title: severity, count: findings.length, go: findings.length ? (onNode ? { ...MAP, status: "health", state: severity } : story("fix")) : undefined };
+        });
+        return { passed: atlas.summary.health.passed, failOn: atlas.summary.health.failOn ?? "error", severities, story: story("fix"), go: { ...MAP, status: "health" } };
+      },
+      todo() {
+        const rank = { error: 3, warning: 2, info: 1 };
+        const rules = new Map();
+        for (const finding of atlas.findings) {
+          const rule = rules.get(finding.rule) ?? rules.set(finding.rule, { id: finding.rule, title: finding.rule, severity: finding.severity, count: 0, onNode: false, fix: finding.fix }).get(finding.rule);
+          rule.count++;
+          if (rank[finding.severity] > rank[rule.severity]) rule.severity = finding.severity;
+          if (finding.nodes.some((at) => atlas.nodes[at].kind !== "rule")) rule.onNode = true;
+        }
+        const sorted = [...rules.values()].sort((a, b) => rank[b.severity] - rank[a.severity] || b.count - a.count || a.title.localeCompare(b.title));
+        return { rules: sorted.map(({ onNode, ...rule }) => ({ ...rule, go: onNode ? { ...MAP, status: "health", state: rule.id } : story("fix") })), story: story("fix") };
+      },
+      guides() {
+        const guides = atlas.nodes.filter((node) => node.kind === "guide").length;
+        const counts = counted("guides");
+        const process = has("process", atlas.viewpoints);
+        return {
+          guides: { count: guides, go: guides ? { ...MAP, viewpoint: process ? "process" : "layered", only: process ? "" : "guide" } : undefined },
+          objects: own.length,
+          reach: guides ? ["documented", "reached", "unreached"].map((key) => ({ id: key, title: STATUS_CLASSES.guides.find(([id]) => id === key)[1], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "guides", state: key } : undefined })) : [],
+          stories: atlas.stories.filter((entry) => entry.kind === "journey").map((entry) => ({ id: entry.id, title: entry.title, count: entry.steps.length, go: story(entry.id) }))
+        };
+      },
+      permissions() {
+        const sets = own.filter((at) => atlas.nodes[at].type === "permissionset").length;
+        const counts = counted("permissions");
+        const organization = has("organization", atlas.viewpoints);
+        return {
+          sets: { count: sets, go: sets ? { ...MAP, viewpoint: organization ? "organization" : "layered", only: organization ? "" : "permissionset" } : undefined },
+          needing: (counts.permitted ?? 0) + (counts.unpermitted ?? 0),
+          classes: ["permitted", "unpermitted"].map((key) => ({ id: key, title: STATUS_CLASSES.permissions.find(([id]) => id === key)[1], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "permissions", state: key } : undefined }))
+        };
+      },
+      map({ filter }) {
+        const named = filter && atlas.filters?.[filter] ? { filter } : {};
+        const way = (item, view) => ({ id: item.id, title: item.title, summary: item.summary, ...size({ ...view, ...named }), go: { area: "map", ...view, ...named } });
+        return {
+          filter: named.filter,
+          levels: atlas.levels.filter(({ id }) => id !== "procedures").map((level) => way(level, { level: level.id, viewpoint: "layered" })),
+          viewpoints: atlas.viewpoints.filter(({ id }) => id !== "layered").map((viewpoint) => way(viewpoint, { level: "objects", viewpoint: viewpoint.id })),
+          filters: named.filter ? [] : Object.keys(atlas.filters ?? {}).map((name) => ({ id: name, title: name, ...size({ level: "objects", filter: name }), go: { ...MAP, filter: name } })),
+          stories: atlas.stories.filter((entry) => entry.kind !== "journey" && entry.id !== "fix").map((entry) => ({ id: entry.id, title: entry.title, summary: entry.summary, count: entry.steps.length, go: story(entry.id) }))
+        };
+      },
+      metrics() {
+        const types = new Map();
+        for (const at of own) types.set(atlas.nodes[at].type, (types.get(atlas.nodes[at].type) ?? 0) + 1);
+        const level = (id) => (has(id, atlas.levels) ? { area: "map", level: id, viewpoint: "layered" } : undefined);
+        return {
+          totals: [
+            { id: "apps", title: "apps", count: atlas.nodes.filter((node) => node.kind === "app" && !node.external).length, go: level("apps") },
+            { id: "modules", title: "namespaces", count: atlas.nodes.filter((node) => node.kind === "module").length, go: level("modules") },
+            { id: "objects", title: "objects", count: own.length, go: MAP },
+            { id: "relations", title: "relations", count: atlas.summary.relations, go: { ...MAP, form: "list", sort: "in" } }
+          ],
+          types: [...types].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([type, count]) => ({ id: type, title: type, count, go: { ...MAP, only: type } }))
+        };
+      },
+      sources: () => ({ sources: atlas.sources, go: { area: "setup" } }),
+      // A comparison comes from Git: until one is set there is nothing to count.
+      changes() {
+        const changes = atlas.changes;
+        if (!changes) return {};
+        const WORDS = { new: "new", changed: "changed", removed: "removed", affected: "affected" };
+        // The objects; the user guides are told on their own.
+        const counts = {};
+        for (const node of atlas.nodes) if (node.kind === "object" && node.change) counts[node.change] = (counts[node.change] ?? 0) + 1;
+        return {
+          against: changes.against,
+          commit: changes.commit,
+          classes: Object.keys(WORDS).map((key) => ({ id: key, title: WORDS[key], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "changes", state: key } : undefined })),
+          guides: changes.guides.map((title) => ({ id: title, title, go: { ...MAP, status: "changes", viewpoint: has("process", atlas.viewpoints) ? "process" : "layered", q: title } })),
+          hot: own.filter((at) => atlas.nodes[at].commits > 1).sort((a, b) => atlas.nodes[b].commits - atlas.nodes[a].commits || atlas.nodes[a].label.localeCompare(atlas.nodes[b].label)).slice(0, 5)
+            .map((at) => ({ id: atlas.nodes[at].id, title: atlas.nodes[at].label, count: atlas.nodes[at].commits, go: { ...MAP, sel: atlas.nodes[at].id } })),
+          go: { ...MAP, status: "changes" }
+        };
+      }
+    };
+    // A comparison is told first when there is one, unless .bca.json places the tiles.
+    const tiles = atlas.dashboard?.length ? atlas.dashboard : atlas.changes ? [DASHBOARD[0], { tile: "changes" }, ...DASHBOARD.slice(1)] : DASHBOARD;
+    return tiles.filter(({ tile }) => facts[tile]).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
+  }
+
+  /**
+   * What a combination of the switches shows: the level and the viewpoint as one definition.
+   * @param level the level to resolve for, when what is gone into decides it
+   * @returns { id, level, viewpoint, status, title, summary, reads, kinds, relations, connected?, types?, from?, holders?, flow?, form?, group }
+   */
+  function viewOf(atlas, state, level = state.level) {
+    const at = atlas.levels.find(({ id }) => id === level) ?? atlas.levels[0];
+    const viewpoint = atlas.viewpoints.find(({ id }) => id === state.viewpoint) ?? atlas.viewpoints[0];
+    const status = atlas.statuses.find(({ id }) => id === state.status);
+    const layered = viewpoint.id === "layered";
+    const base = {
+      id: `${at.id}/${viewpoint.id}`,
+      level: at,
+      viewpoint,
+      status,
+      title: layered ? at.title : at.id === "objects" ? viewpoint.title : `${at.title}: ${viewpoint.title}`,
+      summary: layered ? at.summary : at.id === "objects" ? viewpoint.summary : `${viewpoint.summary} Seen on the level of the ${at.title.toLowerCase()}.`,
+      reads: layered ? at.reads : viewpoint.reads,
+      form: at.id === "objects" && viewpoint.form ? viewpoint.form : at.form
+    };
+    if (at.id === "landscape") return { ...base, flow: true, kinds: ["object"], relations: viewpoint.relations, group: "kind" };
+    if (at.kinds && layered) return { ...base, kinds: at.kinds, relations: at.relations, group: at.group };
+    // The apps or the namespaces, connected by what their objects do with each other in this viewpoint.
+    if (at.kinds) return { ...base, kinds: at.kinds, holders: at.kinds[0], relations: viewpoint.relations, group: at.group };
+    return { ...base, kinds: ["object", ...(viewpoint.kinds ?? [])], relations: viewpoint.relations, connected: !layered, types: viewpoint.types, from: viewpoint.from, group: "namespace" };
+  }
+
+  /** The level the view is on: what is gone into decides it before the switch does. */
+  function levelOf(atlas, found, state) {
+    const inner = state.inside && found.position.has(state.inside) ? atlas.nodes[found.position.get(state.inside)] : undefined;
+    if (inner?.kind === "object") return "procedures";
+    if (inner && HOLDERS[inner.kind] && state.level !== "landscape") return "objects";
+    return atlas.levels.some(({ id }) => id === state.level && id !== "procedures") ? state.level : atlas.levels[0].id;
+  }
+
   /**
    * The part of the atlas a state asks for, as the graph draws it.
    * @param found index(atlas)
    * @param within the inside of state.inside (createInside in src/app/atlas.js), when the state opens an object
-   * @returns { key, lens, title, summary, within, entries: [{ node, at }], place, nodes: [{ label, group, color }],
+   * @returns { key, view, title, summary, within, entries: [{ node, at }], place, nodes: [{ label, group, color }],
    *   classOf, classes: [{ key, label, color, count }], edges: [[from, to, kind, weight]], kinds, groups }
    */
-  function scene(atlas, found, state, within) {
-    const lens = atlas.lenses.find(({ id }) => id === state.lens) ?? atlas.lenses[0];
+  // What a map draws at most when .bca.json names no map.maxNodes.
+  const MAX_NODES = 2000;
+  const STANDS = { modules: ["namespace", "namespaces"], apps: ["app", "apps"] };
+  /**
+   * The scene, and with `max` never more nodes than the map draws (map.maxNodes of .bca.json, with `max: true`).
+   * Above it a group stands for its nodes: the namespaces for the objects, then the apps. Where no group can
+   * (a focus, the inside of a namespace), the most connected nodes stay. `most` of the result says so:
+   * { nodes: what there was, max, by: "modules" | "apps" | undefined }, and the summary names the next step.
+   */
+  function scene(atlas, found, given, within, { max } = {}) {
+    const full = sceneOf(atlas, found, given, within);
+    const limit = max === true ? Number(atlas.map?.maxNodes) || MAX_NODES : Number(max) || 0;
+    if (!limit || full.entries.length <= limit) return full;
+    const count = fmtCount(full.entries.length);
+    const told = (shown, by, text) => ({ ...shown, key: `${shown.key}\nmost:${limit}:${by ?? ""}`, summary: `${text} ${shown.summary}`, most: { nodes: full.entries.length, max: limit, by } });
+    const state = effective(atlas, found, given);
+    if (!full.within && !full.flow && !state.focus) {
+      for (const level of { objects: ["modules", "apps"], modules: ["apps"] }[state.level] ?? []) {
+        if (!atlas.levels.some(({ id }) => id === level)) continue;
+        const stood = sceneOf(atlas, found, { ...given, level, inside: "" });
+        if (!stood.entries.length || stood.entries.length > limit) continue;
+        return told(stood, level, `${count} nodes are more than the map draws (map.maxNodes: ${fmtCount(limit)}), so each ${STANDS[level][0]} stands for its objects. Open ${level === "apps" ? "an app" : "a namespace"}, or set a filter, to see single objects.`);
+      }
+    }
+    return told(sceneOf(atlas, found, given, within, { most: limit }), undefined, `The ${fmtCount(limit)} most connected of ${count} nodes (map.maxNodes). Set a filter or a focus to see the others.`);
+  }
+  function sceneOf(atlas, found, given, within, { most } = {}) {
+    const state = effective(atlas, found, given);
+    const resolved = viewOf(atlas, state, levelOf(atlas, found, state));
+    // The filter: what it lets through of the atlas. Dimmed, everything stays and what is out steps back.
+    const mask = masks(atlas, found, state, within?.relations);
+    // What is gone is never dimmed: it is out.
+    const hides = mask && (!state.dim || !mask.filters);
+    const ok = (at) => !hides || Boolean(mask.nodes[at]);
+    const shows = mask ? { ...resolved, relations: resolved.relations.filter((kind) => mask.kind(atlas.relations.find((relation) => relation.kind === kind) ?? { kind })) } : resolved;
     const { position } = found;
     const entries = [];
     const place = new Map();
@@ -103,8 +876,8 @@
       return kindIndex.get(relation.kind);
     };
     let links = [];
-    let title = lens.title;
-    let summary = lens.summary;
+    let title = shows.title;
+    let summary = shows.summary;
     const opened = within && state.inside && position.has(state.inside);
     // An app or a namespace that is gone into: its objects.
     const holder = !opened && state.inside && position.has(state.inside) ? atlas.nodes[position.get(state.inside)] : undefined;
@@ -112,13 +885,14 @@
     // What the overview adds to a node: its column, and its place in it.
     const ranks = new Map();
     let columns;
-    if (lens.flow && !opened) {
+    if (shows.flow && !opened) {
       const inside = holds ? (node) => holds(node, holder) : undefined;
       if (holds) {
         title = holder.label;
-        summary = `How the ${(KIND_NAMES[holder.kind] ?? holder.kind).toLowerCase()} ${holder.label} works, from left to right: its screens, its logic, and its data.`;
+        summary = `How the ${(KIND_NAMES[holder.kind] ?? holder.kind).toLowerCase()} ${holder.label} works, from left to right: its application interfaces, its application components, and its data objects.`;
       }
       const column = atlas.nodes.map((node) => (node.test ? -1 : FLOW.findIndex(({ of }) => of(node))));
+      if (hides) column.forEach((_, at) => { if (!mask.nodes[at]) column[at] = -1; });
       // In a holder: its objects.
       if (inside) atlas.nodes.forEach((node, at) => { if (column[at] >= 0 && (node.external || !inside(node))) column[at] = -1; });
       const objects = column.filter((at) => at >= 0).length;
@@ -148,10 +922,14 @@
           const key = `area::${FLOW[column[at]].key}::${name}`;
           if (!areas.has(key)) {
             const real = name && atlas.nodes.find((candidate) => candidate.kind === holderKind && candidate.label === (by === "namespace" ? node.namespace : name) && (by !== "namespace" || !candidate.app || candidate.app === node.app));
-            areas.set(key, { id: key, kind: "area", column: FLOW[column[at]].key, area: name, label: "", color: node.color, holder: real?.id, count: 0, members: [] });
+            const made = { id: key, kind: "area", element: "Grouping", layer: "Other", aspect: "Composite", column: FLOW[column[at]].key, area: name, label: "", color: node.color, holder: real?.id, count: 0, members: [] };
+            // The objects an area stands for, for what a status says about it; not a fact of the node.
+            Object.defineProperty(made, "objects", { value: [], enumerable: false });
+            areas.set(key, made);
           }
           const area = areas.get(key);
           area.count++;
+          area.objects.push(at);
           if (area.members.length < 6) area.members.push(node.label);
           return area;
         };
@@ -163,15 +941,14 @@
             const at = FLOW.findIndex(({ key }) => key === area.column);
             const what = `${fmtCount(area.count)} ${FLOW[at].one}${area.count === 1 ? "" : "s"}`;
             area.label = `${area.area || `${fmtCount(others[at])} more areas`} · ${fmtCount(area.count)}`;
-            // An area that is no app or namespace leads to the lens that lists what it holds, one by one.
+            // An area that is no app or namespace leads to the level that lists what it holds, one by one.
             if (!area.holder) area.leadsTo = area.area === "Other apps" ? "apps" : by === "app" ? "apps" : "modules";
             area.about = `${what} ${area.area ? `of ${area.area}` : `of ${fmtCount(others[at])} smaller areas`}: ${area.members.join(", ")}${area.count > area.members.length ? `, and ${fmtCount(area.count - area.members.length)} more` : ""}.`;
           }
         };
       }
       // Relations between columns, each once, from the left column to the right.
-      const system = atlas.lenses.find(({ id }) => id === "system");
-      const between = new Set(system?.relations ?? []);
+      const between = new Set(shows.relations);
       const weights = new Map();
       const flows = new Map();
       const add = (from, to, kind, weight) => {
@@ -210,21 +987,20 @@
         enter(shown, shown === node ? at : -1);
       });
       finish();
-      if (flows.size) kindAt({ kind: "uses" });
+      if (flows.size) kindAt({ ...USES });
       for (const [key, [a, b, kind]] of flows) {
         if (!place.has(unit(a).id) || !place.has(unit(b).id)) continue;
-        links.push([place.get(unit(a).id), place.get(unit(b).id), kindAt({ kind }), weights.get(key)]);
+        links.push([place.get(unit(a).id), place.get(unit(b).id), kindAt({ ...USES, kind }), weights.get(key)]);
       }
       columns = FLOW.map(({ key, title: name }, rank) => ({ key, title: name, rank })).filter(({ rank }) => [...ranks.values()].includes(rank));
       for (const [id, at] of order) ranks.set(id, { rank: ranks.get(id), order: at });
     } else if (holds) {
       title = holder.label;
       summary = `The objects of the ${(KIND_NAMES[holder.kind] ?? holder.kind).toLowerCase()} ${holder.label}, and what they do with each other.`;
-      const system = atlas.lenses.find(({ id }) => id === "system") ?? lens;
-      const relations = new Set(system.relations);
-      const member = atlas.nodes.map((node) => node.kind === "object" && !node.external && holds(node, holder));
+      const relations = new Set(shows.relations);
+      const member = atlas.nodes.map((node, at) => node.kind === "object" && !node.external && holds(node, holder) && ok(at));
       atlas.nodes.forEach((node, at) => { if (member[at]) enter(node, at); });
-      for (const kind of system.relations) {
+      for (const kind of shows.relations) {
         const relation = atlas.relations.find((candidate) => candidate.kind === kind);
         if (relation && atlas.edges.some((edge) => atlas.relations[edge[2]] === relation && member[edge[0]] && member[edge[1]])) kindAt(relation);
       }
@@ -237,17 +1013,54 @@
       title = `Inside ${center.label}`;
       summary = "Its procedures, triggers, and events, and what each of them does with other objects.";
       enter(center, position.get(state.inside));
-      for (const node of within.nodes) enter(node, -1);
+      // A viewpoint other than Layered keeps its relationships, and the members that take part in them.
+      const wanted = shows.viewpoint.id === "layered" ? undefined : new Set(shows.relations);
+      const inner = new Map(within.nodes.map((node) => [node.id, node]));
+      // Every filter applies inside as well: a member by what it is, a relation by its kind, an object outside by all of them.
+      const member = (node) => !hides || mask.element(node);
+      const all = !wanted && !(hides && mask.related);
+      if (all) for (const node of within.nodes) if (member(node)) enter(node, -1);
       for (const [from, to, relation, weight] of within.edges) {
-        for (const id of [from, to]) if (!place.has(id) && position.has(id)) enter(atlas.nodes[position.get(id)], position.get(id));
+        const kind = within.relations[relation];
+        if (wanted && !wanted.has(kind.kind)) continue;
+        if (hides && !mask.kind(kind)) continue;
+        // What holds the members is no relation to filter by: it shows with all of them.
+        if (!all && kind.kind === "contains") continue;
+        if ([from, to].some((id) => (inner.has(id) ? !member(inner.get(id)) : id !== center.id && !(position.has(id) && ok(position.get(id)))))) continue;
+        for (const id of [from, to]) {
+          if (place.has(id)) continue;
+          if (inner.has(id)) enter(inner.get(id), -1);
+          else if (position.has(id) && ok(position.get(id))) enter(atlas.nodes[position.get(id)], position.get(id));
+        }
         if (place.has(from) && place.has(to)) links.push([place.get(from), place.get(to), kindAt(within.relations[relation]), weight]);
       }
+    } else if (shows.holders) {
+      // Apps or namespaces, and what their objects do with each other in this viewpoint.
+      const holderOf = found.holderOf[shows.holders];
+      const relations = new Set(shows.relations);
+      const sums = new Map();
+      for (const [from, to, relation, weight] of atlas.edges) {
+        const [a, b] = [holderOf[from], holderOf[to]];
+        if (a === undefined || b === undefined || a < 0 || b < 0 || a === b || !relations.has(atlas.relations[relation].kind) || !ok(from) || !ok(to)) continue;
+        const key = `${a}\n${b}\n${relation}`;
+        sums.set(key, (sums.get(key) ?? 0) + (weight ?? 1));
+      }
+      const touched = new Set([...sums.keys()].flatMap((key) => key.split("\n").slice(0, 2).map(Number)));
+      atlas.nodes.forEach((node, at) => { if (node.kind === shows.holders && (!node.external || touched.has(at)) && ok(at)) enter(node, at); });
+      for (const kind of shows.relations) {
+        const relation = atlas.relations.findIndex((candidate) => candidate.kind === kind);
+        if ([...sums.keys()].some((key) => Number(key.split("\n")[2]) === relation)) kindAt(atlas.relations[relation]);
+      }
+      links = [...sums].map(([key, weight]) => {
+        const [a, b, relation] = key.split("\n").map(Number);
+        return [place.get(atlas.nodes[a].id), place.get(atlas.nodes[b].id), kindAt(atlas.relations[relation]), weight];
+      });
     } else {
-      const wanted = new Set(lens.kinds);
-      const relations = new Set(lens.relations);
-      const from = lens.from && new Set(lens.from);
-      const types = new Set(lens.types ?? []);
-      const candidate = atlas.nodes.map((node) => wanted.has(node.kind));
+      const wanted = new Set(shows.kinds);
+      const relations = new Set(shows.relations);
+      const from = shows.from && new Set(shows.from);
+      const types = new Set(shows.types ?? []);
+      const candidate = atlas.nodes.map((node, at) => wanted.has(node.kind) && ok(at));
       const picked = [];
       const touched = new Set();
       for (const edge of atlas.edges) {
@@ -261,34 +1074,58 @@
       atlas.nodes.forEach((node, at) => {
         if (!candidate[at]) return;
         const always = node.kind !== "object" || (types.has(node.type) && !node.external);
-        if (lens.connected && !touched.has(at) && !always) return;
+        if (shows.connected && !touched.has(at) && !always) return;
         enter(node, at);
       });
-      // In the order of the lens, so the legend reads the same every time.
-      for (const kind of lens.relations) {
+      // In the order of the viewpoint, so the legend reads the same every time.
+      for (const kind of shows.relations) {
         const relation = atlas.relations.find((candidateRelation) => candidateRelation.kind === kind);
         if (relation && picked.some((edge) => atlas.relations[edge[2]] === relation)) kindAt(relation);
       }
       links = picked.map((edge) => [place.get(atlas.nodes[edge[0]].id), place.get(atlas.nodes[edge[1]].id), kindAt(atlas.relations[edge[2]]), edge[3]]);
     }
 
-    // Only a node and what is near it.
+    // Only a node and what is near it: on both sides, only what leads to it, or only what it leads to.
+    // With a path, the shortest ways from the node to another one.
     let keep;
     if (state.focus && place.has(state.focus)) {
-      keep = new Set([place.get(state.focus)]);
-      let rim = new Set(keep);
-      for (let depth = 0; depth < Math.max(1, Number(state.depth) || 1); depth++) {
-        const next = new Set();
-        for (const [from, to] of links) {
-          for (const [a, b] of [[from, to], [to, from]]) {
-            if (rim.has(a) && !keep.has(b)) {
-              keep.add(b);
-              next.add(b);
+      const start = place.get(state.focus);
+      const direction = DIRECTIONS.includes(state.direction) ? state.direction : "both";
+      // The steps from a set of nodes: forwards along the relations, backwards, or both.
+      const walk = (from, forwards, backwards, most = Infinity) => {
+        const distance = new Map([[from, 0]]);
+        let rim = [from];
+        for (let depth = 1; rim.length && depth <= most; depth++) {
+          const next = [];
+          for (const [a, b] of links) {
+            for (const [here, there, allowed] of [[a, b, forwards], [b, a, backwards]]) {
+              if (!allowed || !distance.has(here) || distance.get(here) !== depth - 1 || distance.has(there)) continue;
+              distance.set(there, depth);
+              next.push(there);
             }
           }
+          rim = next;
         }
-        rim = next;
+        return distance;
+      };
+      const out = direction !== "in";
+      const into = direction !== "out";
+      if (state.path && place.has(state.path) && state.path !== state.focus) {
+        const end = place.get(state.path);
+        const there = walk(start, out, into);
+        const back = walk(end, into, out);
+        keep = new Set([start, end]);
+        if (there.has(end)) for (const [at, steps] of there) if (back.has(at) && steps + back.get(at) === there.get(end)) keep.add(at);
+      } else keep = new Set(walk(start, out, into, Math.max(1, Number(state.depth) || 1)).keys());
+    }
+    // More than the map draws and no group to stand for them: the most connected stay.
+    if (most && (keep ? keep.size : entries.length) > most) {
+      const degree = new Uint32Array(entries.length);
+      for (const [from, to] of links) {
+        degree[from]++;
+        degree[to]++;
       }
+      keep = new Set([...(keep ?? entries.keys())].sort((a, b) => degree[b] - degree[a] || a - b).slice(0, most));
     }
     const renumber = new Map();
     const shownEntries = [];
@@ -300,18 +1137,43 @@
     const edges = links.filter(([from, to]) => renumber.has(from) && renumber.has(to)).map(([from, to, kind, weight]) => [renumber.get(from), renumber.get(to), kind, weight]);
 
     // Groups hold together; classes give the colors and the legend.
-    const groupBy = state.group || (opened ? "kind" : holds ? (holder.kind === "module" ? "kind" : "namespace") : lens.group);
+    const groupBy = state.group || (opened ? "kind" : holds ? (holder.kind === "module" ? "kind" : "namespace") : shows.group);
     // The overview groups by its columns, in their order.
     const byColumn = columns && !state.group;
     const columnOf = (node) => FLOW[ranks.get(node.id)?.rank ?? ranks.get(node.id)]?.title ?? "";
-    const groupOf = (node) => (byColumn ? columnOf(node) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
+    const titled = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
+    const related = groupBy === "cycle" || groupBy === "community" ? relationGroups(shownEntries.map(({ node }) => String(node.label)), edges, groupBy) : undefined;
+    const relatedOf = related && new Map(shownEntries.map(({ node }, at) => [node, related[at]]));
+    const groupOf = (node) => (byColumn ? columnOf(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
     const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? FLOW.findIndex(({ title: name }) => name === a) - FLOW.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
     const groupPosition = new Map(groups.map((group, at) => [group, at]));
-    const mode = state.color || (opened || holds ? "type" : lens.color);
+    // Grouped by app or namespace, a group has the numbers of the app or namespace it is.
+    const holderKind = !byColumn && groupBy === "app" ? "app" : !byColumn && groupBy === "namespace" ? "module" : undefined;
+    const groupMetrics = holderKind && shownEntries.some(({ node }) => node.kind === "object") ? groups.map((group) => {
+      const member = shownEntries.find(({ node, at }) => at >= 0 && node.kind === "object" && !node.external && String(groupOf(node)) === group);
+      return member ? found.metrics()[holderKind].get(found.holderOf[holderKind][member.at]) : undefined;
+    }) : undefined;
+    // The colors say what the status asks for; without one, what each node is.
+    const mode = shows.status?.id ?? "kind";
+    // Coupling: how much depends on a node (Ca) against how much it depends on (Ce), among what shows.
+    let coupling;
+    if (mode === "coupling") {
+      const into = new Uint32Array(shownEntries.length);
+      const out = new Uint32Array(shownEntries.length);
+      for (const [from, to, , weight] of edges) {
+        out[from] += weight ?? 1;
+        into[to] += weight ?? 1;
+      }
+      coupling = shownEntries.map((_, at) => {
+        const total = into[at] + out[at];
+        const instability = total ? out[at] / total : -1;
+        return instability < 0 ? "isolated" : instability < 1 / 3 ? "stable" : instability > 2 / 3 ? "unstable" : "balanced";
+      });
+    }
     const classes = new Map();
     const own = [];
-    const classed = shownEntries.map(({ node, at }) => {
-      const hit = classOf(atlas, found, node, at, mode);
+    const classed = shownEntries.map(({ node, at }, place) => {
+      const hit = classOf(atlas, found, node, at, mode, coupling?.[place]);
       const entry = classes.get(hit.key) ?? classes.set(hit.key, { ...hit, count: 0 }).get(hit.key);
       entry.count++;
       // A color of its own stays.
@@ -321,9 +1183,13 @@
     // Classes without a color of their own share the palette, in a fixed order.
     [...classes.values()].filter(({ color }) => !color).sort((a, b) => String(a.key).localeCompare(String(b.key)))
       .forEach((entry, at) => { entry.color = entry.key === "none" ? NEUTRAL : PALETTE[at % PALETTE.length]; });
+    // A status has its classes in a fixed order; the rest are the largest first.
+    const order = STATUS_CLASSES[mode]?.map(([key]) => key);
     return {
-      key: [opened || holds ? `inside:${state.inside}${columns ? ":flow" : ""}` : lens.id, state.focus, state.depth, groupBy].join("\n"),
-      lens,
+      key: [opened || holds ? `inside:${state.inside}${columns ? ":flow" : ""}:${shows.viewpoint.id}` : shows.id, state.focus, state.depth, groupBy, state.direction, state.path, state.dim ? "" : `${state.in}\n${state.only}\n${state.state}`, mask ? shows.relations.join() : ""].join("\n"),
+      // What a filter that dims leaves out: these nodes step back.
+      ...(mask && state.dim ? { dimmed: new Set(shownEntries.map(({ at }, index) => (at >= 0 && !mask.nodes[at] ? index : -1)).filter((index) => index >= 0)) } : {}),
+      view: shows,
       title,
       summary,
       within: Boolean(opened || holds),
@@ -338,10 +1204,11 @@
       // The overview: its columns, and relations that stay quiet until something is selected.
       ...(columns ? { flow: true, columns: columns.filter(({ rank }) => shownEntries.some(({ node }) => (ranks.get(node.id)?.rank ?? ranks.get(node.id)) === rank)) } : {}),
       classOf: classed,
-      classes: [...classes.values()].sort((a, b) => b.count - a.count),
+      classes: [...classes.values()].sort((a, b) => (order ? order.indexOf(a.key) - order.indexOf(b.key) : b.count - a.count)),
       edges,
       kinds,
-      groups
+      groups,
+      ...(groupMetrics ? { groupMetrics } : {})
     };
   }
 
@@ -374,6 +1241,8 @@
 
   /** A number per node to size it by, or nothing for the same size. */
   function sizeValues(view, found, by, degree) {
+    // Coupling reads best when what has many relations is large.
+    by ||= view.view.status?.id === "coupling" ? "relations" : "";
     if (!by) return undefined;
     const values = by === "relations" ? Array.from(degree)
       : by === "findings" ? view.entries.map(({ at }) => (at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0))
@@ -390,7 +1259,7 @@
   }
 
   /** The nodes that stand out: the step of a story, else what a search finds. A Set of indexes, or nothing. */
-  function highlight(atlas, view, state) {
+  function lights(atlas, view, state) {
     const story = atlas.stories.find(({ id }) => id === state.story);
     const step = story?.steps[Math.min(Number(state.step) || 0, story.steps.length - 1)];
     if (step) return new Set(step.nodes.map((at) => view.place.get(atlas.nodes[at]?.id)).filter((at) => at !== undefined));
@@ -399,6 +1268,14 @@
     // In the overview a selected node lights its way: what leads to it, and what it leads to.
     if (view.flow && state.sel && view.place.has(state.sel)) return pathOf(view, view.place.get(state.sel));
     return undefined;
+  }
+  /** What stands out, and what a filter that dims lets through of it. */
+  function highlight(atlas, view, state) {
+    const lit = lights(atlas, view, state);
+    if (!view.dimmed?.size) return lit;
+    const kept = new Set();
+    view.entries.forEach((_, at) => { if (!view.dimmed.has(at) && (!lit || lit.has(at))) kept.add(at); });
+    return kept;
   }
 
   /** The way of an object through the overview: what uses it and what it uses, all the way. */
@@ -450,17 +1327,103 @@
   const findingsIn = (found, entries) => [...new Set(entries.flatMap(({ at }) => (at >= 0 ? found.findingsOf.get(at) ?? [] : [])))]
     .sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0));
 
-  /** What a lens shows, what it is read from, and its findings. */
-  function lensMarkdown(atlas, found, view, flags) {
+  /** What a view shows, what it is read from, and its findings. */
+  function viewMarkdown(atlas, found, view, flags) {
     const entries = visibleEntries(view, flags);
     const findings = findingsIn(found, entries.filter(({ node }) => node.kind !== "member"));
     const grouped = view.groups.length > 1;
+    // What the status says about each node, when one is set.
+    const status = view.view.status;
+    const head = ["Node", "Kind", ...(grouped ? ["Group"] : []), ...(status ? [status.title] : []), "Relations"];
     return [
-      `# ${atlas.title}: ${view.title}`, "", view.summary, "", stamp(atlas), "",
-      `Read from ${view.lens.reads}.`, "",
-      `| Node | Kind | ${grouped ? "Group | " : ""}Relations |`, `| --- | --- | ${grouped ? "--- | " : ""}---: |`,
-      ...entries.map(({ node, index: at }) => `| ${String(node.label).replaceAll("|", "\\|")} | ${kindOf(node)} | ${grouped ? `${view.groups[view.nodes[at].group] || ""} | ` : ""}${flags.degree[at]} |`), "",
+      `# ${atlas.title}: ${status ? `${status.title}, ${view.title}` : view.title}`, "", status ? `${status.summary} ${view.summary}` : view.summary, "", stamp(atlas), "",
+      `Read from ${view.view.reads}.`, "",
+      `| ${head.join(" | ")} |`, `| ${head.map((name) => (name === "Relations" ? "---:" : "---")).join(" | ")} |`,
+      ...entries.map(({ node, index: at }) => `| ${[String(node.label).replaceAll("|", "\\|"), kindOf(node), ...(grouped ? [view.groups[view.nodes[at].group] || ""] : []), ...(status ? [view.classOf[at].label] : []), flags.degree[at]].join(" | ")} |`), "",
       ...(findings.length ? ["## Findings", "", ...findings.map((finding) => `- **${finding.severity}** \`${finding.rule}\`: ${finding.message}${finding.fix ? ` Fix: ${finding.fix}` : ""}`), ""] : [])
+    ].join("\n");
+  }
+
+  /**
+   * The view as a table: the same nodes as the graph, grouped like the map, sorted by a column.
+   * @param sort a key of SORTS (text from A to Z, numbers from the largest), with "-" in front for the other way round; without one, by name
+   * @returns { columns: [{ key, title, number? }], sort, descending, groups: [{ title, rows: [{ index, node, cells }] }] }
+   */
+  function table(found, view, flags, sort = "") {
+    const reversed = String(sort).startsWith("-");
+    const by = SORTS.includes(String(sort).replace(/^-/u, "")) ? String(sort).replace(/^-/u, "") : "name";
+    const status = view.view.status;
+    const into = new Uint32Array(view.entries.length);
+    const out = new Uint32Array(view.entries.length);
+    for (const [from, to] of visibleEdges(view, flags)) {
+      out[from]++;
+      into[to]++;
+    }
+    const columns = [
+      { key: "name", title: "Name" },
+      { key: "kind", title: "Kind" },
+      { key: "element", title: "Element" },
+      ...(status ? [{ key: "status", title: status.title }] : []),
+      { key: "in", title: "In", number: true },
+      { key: "out", title: "Out", number: true },
+      { key: "findings", title: "Findings", number: true },
+      // Apps and namespaces have their numbers as columns: two of them compare by the same ones.
+      ...(view.entries.some(({ node }) => node.kind === "app" || node.kind === "module") ? HOLDER_METRICS.map(({ key, title }) => ({ key, title, number: true, metric: true })) : [])
+    ];
+    const blank = Object.fromEntries(HOLDER_METRICS.map(({ key }) => [key, -1]));
+    // Inside an object: what each procedure reads, writes, calls, and raises, by name.
+    const members = view.entries.some(({ node }) => node.kind === "member");
+    const does = view.entries.map(() => ({ reads: [], writes: [], calls: [], raises: [] }));
+    if (members) {
+      columns.push(...MEMBER_COLUMNS.map(({ key, title }) => ({ key, title, does: true })));
+      for (const [from, to, kind] of visibleEdges(view, flags)) {
+        const column = MEMBER_COLUMNS.find(({ kinds }) => kinds.includes(view.kinds[kind].kind));
+        if (column && view.entries[from].node.kind === "member") does[from][column.key].push(String(view.entries[to].node.label));
+      }
+    }
+    const rows = visibleEntries(view, flags).map(({ node, at, index }) => ({
+      index,
+      node,
+      cells: {
+        name: String(node.label),
+        kind: kindOf(node),
+        element: String(node.element ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2"),
+        status: status ? view.classOf[index].label : "",
+        in: into[index],
+        out: out[index],
+        findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0,
+        ...(columns.some(({ metric }) => metric) ? holderMetrics(found, node, at) ?? blank : {}),
+        ...(members ? Object.fromEntries(MEMBER_COLUMNS.map(({ key }) => [key, [...new Set(does[index][key])].sort((a, b) => a.localeCompare(b)).join(", ")])) : {})
+      }
+    }));
+    const column = columns.find(({ key }) => key === by) ?? columns[0];
+    const descending = Boolean(column.number) !== reversed;
+    const order = (a, b) => (column.number ? a.cells[column.key] - b.cells[column.key] : String(a.cells[column.key]).localeCompare(String(b.cells[column.key]), undefined, { numeric: true }));
+    rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.name.localeCompare(b.cells.name, undefined, { numeric: true }));
+    const groups = view.groups.map((title, at) => ({ title, rows: [], ...(view.groupMetrics?.[at] ? { metrics: view.groupMetrics[at] } : {}) }));
+    for (const row of rows) groups[view.nodes[row.index].group].rows.push(row);
+    return { columns, sort: column.key, descending, groups: groups.filter(({ rows: members }) => members.length) };
+  }
+
+  /** A cell of the list as text: a number of an app or namespace in its form, the rest as it is. */
+  const cellText = (key, value) => HOLDER_METRICS.find((metric) => metric.key === key)?.text(value) ?? String(value);
+  /** The numbers of an app or a namespace in one line. */
+  const metricsText = (metrics) => HOLDER_METRICS.map(({ key, title, text }) => (text(metrics[key]) ? `${title.toLowerCase()} ${text(metrics[key])}` : "")).filter(Boolean).join(", ");
+
+  /** The list as text: what the view is, then a table per group. */
+  function listMarkdown(atlas, found, view, flags, sort) {
+    const { columns, groups } = table(found, view, flags, sort);
+    const status = view.view.status;
+    const cell = (value) => String(value).replaceAll("|", "\\|");
+    return [
+      `# ${atlas.title}: ${status ? `${status.title}, ${view.title}` : view.title}`, "", status ? `${status.summary} ${view.summary}` : view.summary, "", stamp(atlas), "",
+      `Read from ${view.view.reads}.`, "",
+      ...groups.flatMap(({ title, rows, metrics }) => [
+        ...(groups.length > 1 || title ? [`## ${title || "No group"}`, ""] : []),
+        ...(metrics ? [`${metricsText(metrics)}.`, ""] : []),
+        `| ${columns.map(({ title: name }) => name).join(" | ")} |`, `| ${columns.map(({ number }) => (number ? "---:" : "---")).join(" | ")} |`,
+        ...rows.map(({ cells }) => `| ${columns.map(({ key }) => cell(cellText(key, cells[key]))).join(" | ")} |`), ""
+      ])
     ].join("\n");
   }
 
@@ -475,17 +1438,18 @@
 
   /** One row per relation. */
   function relationsCsv(view, flags) {
-    return csv([["from", "to", "kind", "weight"], ...visibleEdges(view, flags).map(([from, to, kind, weight]) => [view.entries[from].node.label, view.entries[to].node.label, view.kinds[kind].kind, weight])]);
+    return csv([["from", "to", "kind", "relationship", "weight"], ...visibleEdges(view, flags).map(([from, to, kind, weight]) => [view.entries[from].node.label, view.entries[to].node.label, view.kinds[kind].kind, [view.kinds[kind].relationship, view.kinds[kind].access].filter(Boolean).join(" "), weight])]);
   }
 
   /** The scene as data: nodes with their facts and findings, and relations by node id. */
   function sceneData(atlas, found, view, flags) {
     return {
-      // The shapes of the JSON the view writes are in schemas/output.schema.json.
       schema: "bc-atlas.view/1",
       generator: `BC Atlas ${atlas.version}`,
       project: atlas.title,
-      lens: view.lens.id,
+      level: view.view.level.id,
+      viewpoint: view.view.viewpoint.id,
+      status: view.view.status?.id,
       title: view.title,
       summary: view.summary,
       sources: Object.fromEntries(atlas.sources),
@@ -496,51 +1460,53 @@
         relations: flags.degree[place],
         findings: at >= 0 ? found.findingsOf.get(at)?.map(({ severity, rule, message, fix }) => ({ severity, rule, message, fix })) : undefined
       })),
-      relations: visibleEdges(view, flags).map(([from, to, kind, weight]) => ({ from: view.entries[from].node.id, to: view.entries[to].node.id, kind: view.kinds[kind].kind, weight }))
+      relations: visibleEdges(view, flags).map(([from, to, kind, weight]) => ({ from: view.entries[from].node.id, to: view.entries[to].node.id, kind: view.kinds[kind].kind, relationship: view.kinds[kind].relationship, access: view.kinds[kind].access, reversed: view.kinds[kind].reversed, weight }))
     };
   }
 
   /**
    * Where going into a node leads: an object opens to its procedures; an app or a
-   * namespace to its objects; anything else to itself and what is near it, in the lens it lives in.
+   * namespace to its objects; anything else to itself and what is near it, on the level it lives on.
    * @returns the change of state, or nothing for a node that has no inside (a procedure: its source)
    */
   function into(atlas, node, state) {
     if (node.kind === "member") return undefined;
     if (node.kind === "area") {
       if (node.holder) return node.holder !== state.inside ? { inside: node.holder, focus: "", sel: "", story: "" } : undefined;
-      const lens = atlas.lenses.find(({ id }) => id === node.leadsTo) ?? atlas.lenses.find(({ id }) => id === "system");
-      return lens ? { lens: lens.id, inside: "", focus: "", depth: "1", sel: "", story: "" } : undefined;
+      const level = atlas.levels.find(({ id }) => id === node.leadsTo) ?? atlas.levels.find(({ id }) => id === "objects");
+      return level ? { level: level.id, inside: "", focus: "", depth: "1", sel: "", story: "" } : undefined;
     }
     if ((node.kind === "object" && !node.external) || HOLDERS[node.kind]) {
       return node.id === state.inside ? undefined : { inside: node.id, focus: "", sel: node.id, story: "" };
     }
-    const home = atlas.lenses.find(({ id, kinds }) => id === state.lens && kinds.includes(node.kind))
-      // An object of another app: the lens with every relation shows what is next to it.
-      ?? (node.kind === "object" ? atlas.lenses.find(({ id }) => id === "system") : undefined)
-      ?? atlas.lenses.find(({ kinds }) => kinds[0] === node.kind)
-      ?? atlas.lenses.find(({ kinds }) => kinds.includes(node.kind));
-    return { lens: home?.id ?? state.lens, inside: "", focus: node.id, depth: "1", sel: node.id, story: "" };
+    // A guide lives next to the pages it documents; an app on the level of the apps;
+    // an object of another app among the objects, with every relationship.
+    const home = node.kind === "guide" ? { level: "objects", viewpoint: "usage" }
+      : node.kind === "app" ? { level: "apps" }
+        : node.kind === "object" ? { level: "objects", viewpoint: "layered" } : {};
+    return { ...home, inside: "", focus: node.id, depth: "1", sel: node.id, story: "" };
   }
 
   /**
-   * The way to where the view is: the lens, then what was gone into, from the outside in.
-   * @returns [{ label, change }] where change is the state that leads there; the last is where the view is
+   * The viewpoints a node is in on the level of the objects, so the same node can be looked at from another side.
+   * @returns the viewpoints of the atlas that show the node, in their order
    */
-  /**
-   * The lenses a node is in, so the same node can be looked at from another side.
-   * @returns the lenses of the atlas that show the node, in their order
-   */
-  function lensesOf(atlas, found, id) {
-    found.inLens ??= new Map();
-    return atlas.lenses.filter((lens) => {
-      if (!found.inLens.has(lens.id)) found.inLens.set(lens.id, new Set(scene(atlas, found, { ...DEFAULTS, lens: lens.id }).place.keys()));
-      return found.inLens.get(lens.id).has(id);
+  function viewpointsOf(atlas, found, id) {
+    found.inViewpoint ??= new Map();
+    return atlas.viewpoints.filter((viewpoint) => {
+      if (!found.inViewpoint.has(viewpoint.id)) found.inViewpoint.set(viewpoint.id, new Set(scene(atlas, found, { ...DEFAULTS, level: "objects", viewpoint: viewpoint.id }).place.keys()));
+      return found.inViewpoint.get(viewpoint.id).has(id);
     });
   }
-  function trail(atlas, found, state) {
-    const lens = atlas.lenses.find(({ id }) => id === state.lens) ?? atlas.lenses[0];
-    const crumbs = [{ label: lens.title, change: { inside: "", focus: "", story: "" } }];
+
+  /**
+   * The way to where the view is: the level, then what was gone into, from the outside in.
+   * @returns [{ label, change }] where change is the state that leads there; the last is where the view is
+   */
+  function trail(atlas, found, given) {
+    const state = effective(atlas, found, given);
+    const level = atlas.levels.find(({ id }) => id === state.level) ?? atlas.levels[0];
+    const crumbs = [{ label: level.title, change: { inside: "", focus: "", story: "" } }];
     const node = (id) => (found.position.has(id) ? atlas.nodes[found.position.get(id)] : undefined);
     const inner = node(state.inside);
     if (inner) {
@@ -551,12 +1517,18 @@
     return crumbs;
   }
 
-  /** The form a state is drawn in: the one it names, else the one its lens reads best in. */
+  /** The form a state is drawn in: the one it names, else the one its level reads best in. */
   function formOf(atlas, state) {
     if (FORMS.includes(state.form)) return state.form;
-    const lens = atlas.lenses.find(({ id }) => id === state.lens) ?? atlas.lenses[0];
-    return FORMS.includes(lens?.form) ? lens.form : "2d";
+    const best = viewOf(atlas, state).form;
+    return FORMS.includes(best) && !state.inside ? best : "2d";
   }
+
+  /** Whether the findings show on the nodes: Check is on, or the status is Health. */
+  const checks = (state) => Boolean(state.check) || state.status === "health";
+
+  /** The state a story step, a page of the documentation, or --open asks for: the switches it names, the rest at their start. */
+  const viewState = (view = {}) => ({ level: view.level ?? DEFAULTS.level, viewpoint: view.viewpoint ?? DEFAULTS.viewpoint, status: view.status ?? DEFAULTS.status });
 
   /** The address of a state: only what differs from the start. */
   function stateHash(state) {
@@ -566,8 +1538,8 @@
   }
 
   root.BCA_SCENE = {
-    DEFAULTS, FORMS, COLORS, SIZES, GROUPS, SEVERITY, KIND_NAMES, formOf, pathOf,
-    index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, lensesOf,
-    storyMarkdown, documentation, lensMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
+    DEFAULTS, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
+    storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };
 })(globalThis);

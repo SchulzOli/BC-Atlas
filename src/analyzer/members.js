@@ -529,6 +529,45 @@ export function dataOperationRelations(members, object) {
   return relations;
 }
 
+// `Codeunit::"Name"`, `Page::Name`: the object an argument names.
+const OBJECT_ARGUMENT = /^\s*(codeunit|page|report|xmlport|query)\s*::\s*(?:"((?:""|[^"])*)"|([\w.]+))\s*$/iu;
+
+/**
+ * What a procedure runs and starts: `Codeunit.Run(Codeunit::X)`, `Page.RunModal(Page::X)`, and
+ * `Report.Run(Report::X)` run an object as a whole; `StartSession` and `TaskScheduler.CreateTask`
+ * start a codeunit in a session or a task of its own.
+ */
+export function runRelations(procedures) {
+  const relations = [];
+  const named = (argument, types) => {
+    const match = OBJECT_ARGUMENT.exec(argument ?? "");
+    return match && types.includes(match[1].toLowerCase()) ? { target: (match[2] ?? match[3]).replaceAll('""', '"'), targetType: match[1].toLowerCase() } : undefined;
+  };
+  for (const procedure of procedures) {
+    for (const call of procedure.calls ?? []) {
+      const name = call.name.toLowerCase();
+      const receiver = call.receiver?.toLowerCase();
+      let kind;
+      let targets = [];
+      if (["codeunit", "page", "report", "xmlport"].includes(receiver) && ["run", "runmodal", "execute", "print", "saveas"].includes(name)) {
+        kind = "runs";
+        targets = [named(call.arguments?.[0], [receiver])];
+      } else if (name === "startsession" && (!receiver || receiver === "session")) {
+        kind = "starts";
+        targets = (call.arguments ?? []).map((argument) => named(argument, ["codeunit"]));
+      } else if (name === "createtask" && receiver === "taskscheduler") {
+        // The codeunit to run, and the one that runs when it fails.
+        kind = "starts";
+        targets = (call.arguments ?? []).slice(0, 2).map((argument) => named(argument, ["codeunit"]));
+      }
+      for (const target of targets.filter(Boolean)) {
+        relations.push({ ...target, kind, operation: call.name, member: procedure.signature ?? procedure.name, sourceProcedure: procedure.signature ?? procedure.name, location: call.location });
+      }
+    }
+  }
+  return relations;
+}
+
 export function subscriberRelations(procedures) {
   const relations = [];
   for (const procedure of procedures) {

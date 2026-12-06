@@ -1,17 +1,22 @@
 // One analyzed AL project, shared by the VS Code extension (worker.js) and its
 // static export. The one view reads from here (atlas.js), so the app,
-// `bca check`, `bca layers`, and `bca export` always show the same.
-import { readFileSync } from "node:fs";
+// `bca check`, `bca docs`, and `bca export` always show the same.
+import { readFileSync, statSync } from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
+import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
+import { changedLines, setSetting } from "../config-edit.js";
+import { changeCounts } from "../git.js";
+import { earlier } from "../against.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 
 // Options that select what is analyzed; every page shares them.
-const SHARED = ["projectRoot", "config", "namespace", "type", "include", "exclude", "paths", "alSettings", "alEditorSettings"];
+const SHARED = ["against", "projectRoot", "config", "namespace", "type", "include", "exclude", "paths", "alSettings", "alEditorSettings"];
 
 const MAX_EVIDENCE = 3;
 // In an editor the parse cache is written after this many milliseconds without a new analysis: writing it took
@@ -67,7 +72,7 @@ export class Workspace {
   health() {
     return this.remember("health", async () => {
       const parseCache = await this.parseCache();
-      const result = await runHealthCheck(this.input, this.values, { parseCache, guideCorpus: (options) => this.guideCorpus(options) });
+      const result = await runHealthCheck(this.input, this.values, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
       this.scheduleSave(parseCache);
       return result;
     });
@@ -131,6 +136,100 @@ export class Workspace {
       sources: commonSources({ model, context }),
       config: context.config.path ? path.relative(this.input, context.config.path).replaceAll("\\", "/") || ".bca.json" : undefined
     };
+  }
+
+  /**
+   * Keeps a filter of the map under a name in .bca.json (`filters`), or removes it without a filter.
+   * The file is checked like any other time it is read; a project without one gets one.
+   * @returns { file, name, filters }: the file that was written, and the names it holds now
+   */
+  async saveFilter(name, filter) {
+    const title = String(name ?? "").trim();
+    if (!title) throw new Error("a filter needs a name");
+    const { context } = await this.model();
+    const folder = statSync(this.input).isDirectory() ? this.input : path.dirname(this.input);
+    const file = context.config.path ?? path.join(folder, CONFIG_FILE);
+    let settings = {};
+    try {
+      settings = parseConfig(await fs.readFile(file, "utf8"), file);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const filters = { ...(settings.filters ?? {}) };
+    if (filter === undefined || filter === null) delete filters[title];
+    else filters[title] = filter;
+    const next = { ...settings, filters };
+    if (!Object.keys(filters).length) delete next.filters;
+    const text = `${JSON.stringify(next, null, 2)}\n`;
+    // What is written is read again the same way: a filter the schema does not allow is not kept.
+    parseConfig(text, file);
+    await fs.writeFile(file, text);
+    this.reset();
+    return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, name: title, filters: Object.keys(filters) };
+  }
+
+  /**
+   * Changes one setting of .bca.json and leaves the rest of the file as it is. Without `write`
+   * nothing is written: the lines that would change come back, to show them first.
+   * @param setting the keys from the root, such as ["check", "severities", "high-fan-in"]
+   * @returns { file, lines: [{ line, before?, after? }], written }
+   */
+  async changeSetting(setting, value, { write = false } = {}) {
+    if (!Array.isArray(setting) || !setting.length || !setting.every((key) => typeof key === "string" && key)) throw new Error("a setting is named by its keys, such as [\"check\", \"failOn\"]");
+    const { context } = await this.model();
+    const folder = statSync(this.input).isDirectory() ? this.input : path.dirname(this.input);
+    const file = context.config.path ?? path.join(folder, CONFIG_FILE);
+    let before = "";
+    try {
+      before = await fs.readFile(file, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const after = setSetting(before, setting, value);
+    // What would be written is read like the file itself: a value the schema does not allow is not kept.
+    parseConfig(after, file);
+    const lines = changedLines(before, after);
+    if (write && lines.length) {
+      await fs.writeFile(file, after);
+      this.reset();
+    }
+    return { file: path.relative(this.input, file).replaceAll("\\", "/") || CONFIG_FILE, lines, written: Boolean(write && lines.length) };
+  }
+
+  /**
+   * What changed against another Git state: the files, and the project as it was there. The state is
+   * `--against`, else `sources.git.against` of .bca.json; without one there is nothing to compare.
+   * The earlier state is read into a temporary folder, analyzed, and the folder removed: nothing is kept.
+   * @returns { against, commit, files, counts, base: { nodes: Map(id => node), users: Map(id => [id]), findings: Set(key) } } or undefined
+   */
+  changes() {
+    return this.remember("changes", async () => {
+      const { options, context } = await this.model();
+      const source = options.sources?.git;
+      const against = this.values.against ?? (feeds(source, "view") ? source?.against : undefined);
+      // Without a state to compare with, Git still says how often each file changes, when it is a source.
+      if (!against) return source && feeds(source, "view") ? { counts: await changeCounts(options.projectRoot) } : undefined;
+      // The settings of today for both states: what differs is the source, not the rules.
+      const { against: _against, projectRoot, ...values } = this.values;
+      const config = context.config.path;
+      const state = await earlier(this.input, options.projectRoot, against, async (input, root) => {
+        // Only what the comparison asks: the objects, who uses whom, and the user guides. No atlas of its own.
+        const was = new Workspace(input, { ...values, ...(projectRoot ? { projectRoot: root } : {}), ...(config ? { config } : {}), against: "" }, { live: false });
+        // A file that did not change is parsed once for both states.
+        was.parsing = this.parseCache();
+        const [levels, guides] = await Promise.all([was.levels(), was.guides().catch(() => undefined)]);
+        const apps = new Map(levels.app.nodes.map(({ id, label }) => [id, label]));
+        const base = { nodes: new Map(), users: new Map() };
+        for (const node of levels.object.nodes) {
+          if (node.origin !== "workspace") continue;
+          base.nodes.set(node.id, { id: node.id, kind: "object", label: node.label, type: node.type, objectId: node.objectId, namespace: node.namespace, app: apps.get(node.app), file: node.file, line: node.line });
+        }
+        for (const guide of guides?.guides ?? []) base.nodes.set(`guide::${guide.id}`, { kind: "guide" });
+        for (const edge of levels.object.edges) (base.users.get(edge.target) ?? base.users.set(edge.target, []).get(edge.target)).push(edge.source);
+        return base;
+      });
+      return { ...state, base: state.base ?? { nodes: new Map(), users: new Map() }, counts: await changeCounts(options.projectRoot) };
+    });
   }
 
   async healthReport() {
@@ -227,7 +326,7 @@ export class Workspace {
     return (await this.objectIndex()).detail(id);
   }
 
-  /** Everything read from the source as one graph, with its lenses, findings, and stories (atlas.js). */
+  /** Everything read from the source as one graph, with its levels, viewpoints, statuses, findings, and stories (atlas.js). */
   atlas() {
     return this.remember("atlas", () => createAtlas(this));
   }
@@ -245,14 +344,14 @@ export class Workspace {
     return this.remember("guide-corpus", async () => {
       // A save reads again only the test files that changed; the folder is looked for once.
       this.testFiles ??= new Map();
-      const tests = options.docs?.tests ?? this.testsPath;
-      const found = await loadGuideCorpus(tests ? { ...options, docs: { ...options.docs, tests } } : options, { cache: this.testFiles });
+      const tests = options.sources?.uiTests?.path ?? this.testsPath;
+      const found = await loadGuideCorpus(tests ? { ...options, sources: { ...options.sources, uiTests: { ...options.sources?.uiTests, path: tests } } } : options, { cache: this.testFiles });
       if (found) this.testsPath = found.path;
       return found;
     });
   }
 
-  /** UI-test documentation: from .bca.json (docs.tests) or the folder with the most scenarios. */
+  /** UI-test documentation: from .bca.json (sources.uiTests.path) or the folder with the most scenarios. */
   docs() {
     return this.remember("docs", async () => {
       const { options } = await this.model();
@@ -266,6 +365,8 @@ export class Workspace {
   guides() {
     return this.remember("guides", async () => {
       const { model, options } = await this.model();
+      // A source feeds the tasks its `use` names (sources.uiTests.use in .bca.json).
+      if (!feeds(options.sources?.uiTests, "view")) return undefined;
       return linkGuides(model, await this.guideCorpus(options), options);
     });
   }

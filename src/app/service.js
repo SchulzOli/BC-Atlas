@@ -3,7 +3,6 @@
 // (worker.js), and tests call it directly. Every method takes one plain
 // object and returns JSON.
 
-import { LENSES } from "./atlas.js";
 
 export function createService(workspace) {
   const methods = {
@@ -16,8 +15,6 @@ export function createService(workspace) {
       return object;
     },
     atlas: () => workspace.atlas(),
-    // What the graph can show, without analyzing anything.
-    lenses: () => LENSES.map(({ id, title, summary }) => ({ id, title, summary })),
     inside: async ({ id } = {}) => {
       const inside = await workspace.inside(String(id ?? ""));
       if (!inside) throw new Error("object not found");
@@ -27,6 +24,10 @@ export function createService(workspace) {
       const docs = await workspace.docs();
       return docs ? { path: docs.path, scenarios: docs.scenarios } : { scenarios: 0 };
     },
+    // Keeps a filter of the map in .bca.json, or removes it (without `filter`).
+    saveFilter: ({ name, filter } = {}) => workspace.saveFilter(name, filter),
+    // Changes one setting of .bca.json; without `write` it only says which lines would change.
+    changeSetting: ({ setting, value, write } = {}) => workspace.changeSetting(setting, value, { write: write === true }),
     refresh: () => {
       workspace.reset();
       return { generation: workspace.generation, updatedAt: workspace.updatedAt };

@@ -6,6 +6,233 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
+
+### Added
+
+- **A large project stays readable.** A map never draws more nodes than
+  `map.maxNodes` (default 2,000): above it each namespace stands for its
+  objects, then each app, and where no group can the most connected nodes
+  stay. The map says so and names the next step. Pictures of `bca view`
+  keep to it; text, Markdown, and CSV list everything.
+- **A message with a next step for every empty or broken state:** no AL
+  objects in the folder (or none the filters leave), files with a syntax
+  error (the check names them, Start and `bca view` say that they show what
+  could be read), no UI tests, no Git repository or no such state to
+  compare with, and too many nodes.
+- **The model as an ArchiMate exchange file.** `bca export --format
+  archimate` (and `format` of the MCP tool) writes every app, namespace,
+  object, and user guide as an element and every relation as a relationship
+  in the ArchiMate Model Exchange File Format of the Open Group, valid
+  against its schema, with the apps and namespaces as the folders of the
+  model. A relation ArchiMate does not have between two elements (a data
+  object that is called) is an Association that says what it was; which
+  relationship is between which elements is the relationship table of
+  ArchiMate 3.2, Appendix B, compared pair by pair. See
+  [ArchiMate](./docs/archimate.md#the-exchange-file).
+- **Compare with Git.** `--against <ref>` on `bca view`, `bca check`, and
+  `bca export` (or `sources.git.against` in `.bca.json`) compares the
+  working copy with a branch, a tag, or a commit. The map has the status
+  `changes`: every object and user guide is new, changed, removed, or
+  affected (it uses what changed; a guide, when a page it shows did), and
+  the same words are states of a filter. Start has the tile `changes` with
+  the user guides to look at again, and `bca check --against main` reports
+  only the findings the working copy adds. With `sources.git` every object
+  has the number `commits` (how often its file changed), to size the map
+  by. Nothing is stored, and no author or commit message is read.
+- **`bca init`** writes the first `.bca.json` of a project, or rewrites an
+  older one in the sections of today (`--dry-run` shows it first).
+
+- **Three areas on every surface: Start, Map, and Setup.** Start says how
+  the project stands and leads into the map by level, by viewpoint, and by
+  story; Setup says what BC Atlas reads and what the words of the map mean.
+  The same page in VS Code, as an MCP App, and in an exported file.
+  **BC Atlas: Open Start** opens Start.
+- **Three switches for the map: level, viewpoint, and status.** The level
+  is how close (`landscape`, `apps`, `modules`, `objects`, `procedures`),
+  the viewpoint which elements and relationships show, by the ArchiMate
+  viewpoint (`layered`, `information`, `cooperation`, `structure`, `usage`,
+  `organization`), and the status what the colors say (`health`, `guides`,
+  `permissions`, `coupling`, `visibility`). Any viewpoint and any status on
+  any level: on the level of the apps or the modules a viewpoint sums up
+  the relations of the objects between their holders.
+- **A fourth form: the list.** Next to 2D, Diagram, and 3D, the map shows as
+  a table of the same nodes, grouped like the map, with the status and the
+  relations in and out as columns. A click on a column sorts by it; the
+  selection, the search, and what the legend hides are the same in every
+  form. `bca view --form list` writes it (`md`, `csv`, `json`, `text`),
+  sorted by `--sort`; the MCP tool takes `form: "list"` and `sort`.
+- **The viewpoint Business Process Cooperation** (`--viewpoint process`):
+  the user guides as business processes, which leads to which, and the pages
+  that serve them. A guide `triggers` the guide its `[NEXT]` names, and the
+  one a `[REQUIRES]` names triggers it. `bca docs` writes it as
+  `views/process.md`.
+- **The inside of an object says what each procedure does.** Every
+  statement of the object is read for it, so a procedure shows what it
+  reads, writes, calls, and raises, also where the map of the objects keeps
+  only a few statements as evidence. As a list the view has the columns
+  Reads, Writes, Calls, and Raises (`bca view --inside <object> --form
+  list`). Every filter applies inside as well: scope, state, elements
+  (`--only procedure`), and relationships (`--only writes`).
+- **One card for every element.** The card of a selected app, namespace,
+  object, procedure, or user guide has the same parts: what it is with its
+  ArchiMate element, its facts and numbers, its actions, its findings, and
+  its relations.
+- **Numbers for apps and namespaces.** Incoming and outgoing coupling
+  (used by, uses), instability, cohesion, and propagation, the same for
+  each, so two compare: as columns of the list on the levels of the apps
+  and the modules (`--sort instability`), on the group when objects are
+  grouped by app or namespace, in the card of a selected one, and as the
+  statuses `cohesion` and `propagation` next to `coupling`. Setup defines
+  each.
+- **More ways to group the map.** `--group` and View › Group take
+  `element` and `aspect` (ArchiMate), `cycle` (nodes that reach each
+  other), and `community` (computed from the relations by modularity,
+  named by the most connected node), next to `namespace`, `app`, and
+  `kind`.
+- **The relations `publishes`, `starts`, and `events` are produced.** An
+  object that raises an event of another object publishes it; inside an
+  object a procedure publishes the event it raises, and the event leads to
+  the objects that subscribe to it (`events`). `StartSession` and
+  `TaskScheduler.CreateTask` start a codeunit; `Codeunit.Run`,
+  `Page.Run`, `Page.RunModal`, and `Report.Run` with a named object run it
+  (`runs`). Inside an object the calls between its procedures show.
+- **Setup shows the check and the glossary, and writes `.bca.json`.**
+  Every rule of `bca check` with its definition, severity, threshold, and
+  findings; every level, viewpoint, status, and metric, and every ArchiMate
+  element and relationship in use, with what each is in AL. In VS Code the
+  severity of a rule, a threshold, and what the check fails on are
+  controls: the lines of `.bca.json` that change are shown first, then
+  written, and the rest of the file stays as it is. The MCP App and an
+  exported file show the same, read only. `important` of `.bca.json` marks
+  the terms that count in the project.
+- **Every rule of the check can be set by its name.** `check.severities`
+  takes any rule (`high-fan-in`, `orphan-objects`, `parse-error`, ...):
+  `off` takes its findings away, a level gives them that severity. The
+  report of `bca check` lists the rules with their severity (`rules`).
+- **Start is the dashboard of the project.** Its tiles are the state of
+  the check, what to do now (the rules with findings, the most severe
+  first), documentation from tests, permissions, the ways into the map, the
+  numbers of the project, and what is read. Tiles, order, and size come
+  from `dashboard` in `.bca.json` (the map tile can count and open through
+  a filter); every tile names its source, and every number is a way to the
+  nodes or findings behind it. `bca export` opens on Start unless `--open`
+  names a view.
+- **More states to filter by.** `--state`, `state` of a filter, and
+  `#state=` take the reach of the user guides (`documented`, `reached`,
+  `unreached`), the permission (`permitted`, `unpermitted`), and a rule of
+  the check by its name (the nodes it has a finding on), next to the worst
+  finding.
+- **Filters in one place.** One panel of the map holds every filter: the
+  scope (apps, namespaces, and objects, as a tree in a window of its own),
+  the focus with its depth, its direction, and the path to another node,
+  elements, relationships, and the state (the worst finding of a node). What
+  a filter leaves out goes away or steps back (dim). The active filters are
+  chips above the map; a click takes one away. A filter is kept under a name
+  in `.bca.json` (`filters`: `scope`, `elements`, `relationships`, `state`,
+  `focus`, `mode`), from the panel in VS Code or by hand; the panel and Start
+  list it, and an exported file takes it along (`#filter=<name>`).
+- **The same filters in `bca view` and the MCP tool**: `--in` (scope),
+  `--only` (elements and relationships, by ArchiMate or AL name),
+  `--state`, `--direction` and `--path` (with `--focus`), `--dim`, and
+  `--filter <name>`. A filter saved in VS Code gives the same nodes in
+  `bca view` and in the exported file.
+- **A new look.** The map fills the view and its controls float above it:
+  top left where it looks, top right how it is drawn, the selection on the
+  right, the legend and the zoom at the bottom. Light and dark; in VS Code
+  the colors and the font of the editor. The font is Hanken Grotesk
+  (SIL Open Font License), shipped in `vendor/fonts`.
+
+### Changed
+
+- **Breaking: the lenses are gone.** `bca view --lens` and `--color` are
+  replaced by `--level`, `--viewpoint`, and `--status`, and so are the
+  parameters of the MCP tool `bc_atlas_view`. Every lens is a combination
+  of the switches: `data` is `--level objects --viewpoint information`,
+  `health` is `--level objects --status health`; the whole table is in the
+  [CLI reference](./docs/cli-reference.md#from-lenses-to-switches).
+  `bca export --open` takes a level, a viewpoint, a status, a story, or a
+  user guide.
+- **Breaking: the address of the page.** The keys `lens` and `color` are
+  replaced by `area`, `level`, `viewpoint`, and `status`
+  (`#level=objects&viewpoint=information`). Links of earlier versions open
+  the landscape.
+- **Breaking: the pages of the documentation.** `bca docs` writes
+  `views/<id>.md` in place of `lenses/<id>.md`, one page per level,
+  viewpoint, and status, and the section of the README is `Views`. In
+  `.bca.json`, `docs.pages.lenses` and `docs.names.lenses` are
+  `docs.pages.views` and `docs.names.views`, and the kind of section
+  `lens` is `view`.
+- **Breaking: the rules of the health check are not nodes of the map.** A
+  finding shows as a ring on the nodes it is about (Check, or the status
+  Health); `bca check` lists the findings by rule.
+- **Pictures in the new colors.** `bca view -o picture.svg` and the
+  pictures of `bca docs` use the light and dark colors of the page.
+- **ArchiMate is the vocabulary.** Every node of the graph is an ArchiMate
+  element and carries `element`, `layer`, and `aspect`; every kind of
+  relation is an ArchiMate relationship and carries `relationship`, for
+  Access also `access`, and `reversed` where ArchiMate points the other way.
+  The mapping is in one file (`src/archimate.js`) and on one page
+  ([ArchiMate in BC Atlas](./docs/archimate.md)); a node or relation
+  without a name fails.
+- **Breaking: the overview reads in ArchiMate elements.** Its columns are
+  Application Interfaces, Application Components, and Data Objects, in place
+  of Screens, Logic, and Data. AL interfaces and XMLports are application
+  interfaces, queries are application components, and enums are data
+  objects and now part of the overview. Area ids are
+  `area::interface::…`, `area::component::…`, and `area::data::…`.
+- **Breaking: the relations table has a column more.** `bca view --format csv
+  --rows relations` writes `from,to,kind,relationship,weight`.
+- **Breaking: one file for every setting.** `.bca.json` has sections:
+  `sources` (`al`, `uiTests`, `project`, `git`, each with `use`: the tasks
+  it feeds), `check`, `forbiddenDependencies`, `elements`, `relationships`,
+  `important`, `map`, `filters`, `dashboard`, `docs`, and `export`. Older
+  keys moved without an alias: `paths`, `include`, `exclude`, `namespaces`,
+  `types` to `sources.al`; `al` to `sources.project`; `docs.tests` to
+  `sources.uiTests.path`; `layers` to `docs`. `bca init` rewrites a file.
+- **Breaking: the file is checked when it is read.** A key BC Atlas does not
+  know, or a value of the wrong kind, is an error that names the file and
+  the line, in every command.
+- The BCApps check also fails when a node or relation of BCApps has no
+  ArchiMate name.
+- **Breaking: four tasks, the same names everywhere.** Understand is `view`,
+  Check is `check`, Document is `docs`, Share is `export`.
+  - **CLI, six commands:** `view`, `check`, `docs`, `export`, `mcp`, `init`.
+    `bca docs` writes the one documentation of a project and takes over
+    `bca layers`: the pages of the system and, in `guides/`, the user guides
+    from the AL UI tests, linked to each other. Its default folder is
+    `docs/atlas`. `bca docs --check` replaces `docs validate` and
+    `layers --check`, `bca docs --list` replaces `docs list` and `docs show`,
+    and `bca docs tag` replaces `docs suggest`, `docs set`, `docs unset`
+    (`--set TAG=value`, `--unset TAG`), and `docs glossary` (`--tags`).
+  - **MCP, six tools:** `bc_atlas_view` (also the MCP App, and with `objects`
+    what `bc_atlas_inspect` returned), `bc_atlas_view_call` (the page of the
+    app), `bc_atlas_check`, `bc_atlas_docs` (`action`: write, check, list,
+    tag), `bc_atlas_export`, `bc_atlas_init`. Gone: `bc_atlas_app`,
+    `bc_atlas_app_call`, `bc_atlas_inspect`, `bc_atlas_capabilities`,
+    `bc_atlas_layers`, and the seven `bc_atlas_docs_*`.
+  - **VS Code, seven commands:** Open Start, Open Map, Run Check, Write
+    Documentation, Suggest Tags for UI Tests, Export…, Set Up….
+- A pipeline is three lines: `bca check`, `bca docs --check`, `bca export`
+  ([example](./examples/pipeline.yml)).
+
+### Fixed
+
+- **A documentation rule set alone:** `page-without-guide` or
+  `undocumented-ui-test` turned on by its name in `check.severities` now reads
+  the user guides; before, it only did with `check.documentation` set.
+
+### Removed
+
+- **The JSON output with a schema of our own:** `--format json` of `view`,
+  `check`, `docs`, `layers`, and `init`, `bca help --format json`,
+  `schemas/output.schema.json`, the JSON export of the view, and `atlas.json`
+  and `view.html` in the documentation folder. `bca check` writes text,
+  Markdown, and SARIF; `bca export` writes the view as one HTML file.
+- **Guide formats other than Markdown and HTML:** DITA, the Azure DevOps
+  test-case CSV, BPMN, and test-case documents (`--as testcase`).
+- **`bca docs automation`.**
+
 ## 0.29.0 - 2026-11-23
 
 One atlas: the architecture of the source and the user guides from its AL

@@ -63,42 +63,33 @@
     ],
     "commands": [
       {
-        "command": "bcAtlas.open",
-        "title": "Open",
+        "command": "bcAtlas.start",
+        "title": "Open Start",
         "category": "BC Atlas",
         "icon": "$(compass)"
       },
       {
-        "command": "bcAtlas.openLens",
-        "title": "Open a Lens…",
-        "category": "BC Atlas"
-      },
-      {
-        "command": "bcAtlas.showObject",
-        "title": "Show This Object",
-        "category": "BC Atlas"
-      },
-      {
-        "command": "bcAtlas.showObjectIn3D",
-        "title": "Show This Object in 3D",
-        "category": "BC Atlas"
-      },
-      {
-        "command": "bcAtlas.objectDiagram",
-        "title": "Show This Object from the Inside",
-        "category": "BC Atlas"
+        "command": "bcAtlas.map",
+        "title": "Open Map",
+        "category": "BC Atlas",
+        "icon": "$(type-hierarchy)"
       },
       {
         "command": "bcAtlas.check",
-        "title": "Run Health Check",
+        "title": "Run Check",
         "category": "BC Atlas",
         "icon": "$(pulse)"
       },
       {
-        "command": "bcAtlas.refresh",
-        "title": "Analyze Again",
+        "command": "bcAtlas.docs",
+        "title": "Write Documentation",
         "category": "BC Atlas",
-        "icon": "$(refresh)"
+        "icon": "$(book)"
+      },
+      {
+        "command": "bcAtlas.tag",
+        "title": "Suggest Tags for UI Tests",
+        "category": "BC Atlas"
       },
       {
         "command": "bcAtlas.export",
@@ -107,68 +98,35 @@
         "icon": "$(export)"
       },
       {
-        "command": "bcAtlas.generateDocs",
-        "title": "Generate Documentation from UI Tests…",
-        "category": "BC Atlas"
-      },
-      {
-        "command": "bcAtlas.selectProject",
-        "title": "Select Project…",
-        "category": "BC Atlas"
-      },
-      {
-        "command": "bcAtlas.showOutput",
-        "title": "Show Output",
-        "category": "BC Atlas"
+        "command": "bcAtlas.setup",
+        "title": "Set Up…",
+        "category": "BC Atlas",
+        "icon": "$(gear)"
       }
     ],
     "menus": {
-      "commandPalette": [
-        {
-          "command": "bcAtlas.showObject",
-          "when": "resourceExtname == .al"
-        },
-        {
-          "command": "bcAtlas.showObjectIn3D",
-          "when": "resourceExtname == .al"
-        },
-        {
-          "command": "bcAtlas.objectDiagram",
-          "when": "resourceExtname == .al"
-        }
-      ],
       "editor/context": [
         {
-          "command": "bcAtlas.showObject",
+          "command": "bcAtlas.map",
           "when": "resourceExtname == .al",
           "group": "navigation@90"
-        },
-        {
-          "command": "bcAtlas.showObjectIn3D",
-          "when": "resourceExtname == .al",
-          "group": "navigation@91"
-        },
-        {
-          "command": "bcAtlas.objectDiagram",
-          "when": "resourceExtname == .al",
-          "group": "navigation@92"
         }
       ],
       "editor/title": [
         {
-          "command": "bcAtlas.open",
+          "command": "bcAtlas.map",
           "when": "resourceExtname == .al",
           "group": "navigation"
         }
       ],
       "view/title": [
         {
-          "command": "bcAtlas.refresh",
+          "command": "bcAtlas.check",
           "when": "view == bcAtlas.pages",
           "group": "navigation@1"
         },
         {
-          "command": "bcAtlas.check",
+          "command": "bcAtlas.docs",
           "when": "view == bcAtlas.pages",
           "group": "navigation@2"
         },
@@ -178,14 +136,14 @@
           "group": "navigation@3"
         },
         {
-          "command": "bcAtlas.generateDocs",
+          "command": "bcAtlas.tag",
           "when": "view == bcAtlas.pages",
-          "group": "more@3"
+          "group": "more@1"
         },
         {
-          "command": "bcAtlas.selectProject",
+          "command": "bcAtlas.setup",
           "when": "view == bcAtlas.pages",
-          "group": "more@6"
+          "group": "more@2"
         }
       ]
     },
@@ -210,7 +168,7 @@
     "viewsWelcome": [
       {
         "view": "bcAtlas.pages",
-        "contents": "BC Atlas reads the AL source of this workspace and draws it as one graph: every object, what it does with the others, the findings, and the stories of the system.\n[Open BC Atlas](command:bcAtlas.open)\n[Open a Lens…](command:bcAtlas.openLens)\n[Run Health Check](command:bcAtlas.check)\n[Select Project](command:bcAtlas.selectProject)"
+        "contents": "BC Atlas reads the AL source of this workspace and draws it as one map: every object, what it does with the others, the findings, and the user guides.\n[Open Start](command:bcAtlas.start)\n[Open Map](command:bcAtlas.map)\n[Run Check](command:bcAtlas.check)\n[Write Documentation](command:bcAtlas.docs)\n[Suggest Tags for UI Tests](command:bcAtlas.tag)\n[Export…](command:bcAtlas.export)\n[Set Up…](command:bcAtlas.setup)"
       }
     ],
     "configuration": {

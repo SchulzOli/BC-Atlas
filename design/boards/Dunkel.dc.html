@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Dunkel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+.dz{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.dz h1{margin:0 0 8px;font-size:32px;font-weight:650}.dz h2{margin:0;font-size:22px;font-weight:650}
+.dz p{margin:0;font-size:15px;line-height:22px;color:#334155}
+.opt{display:flex;flex-direction:column;gap:12px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 32px}
+.m{--bg:#fff;--canvas:#f4f6fb;--panel:#fff;--ink:#0f172a;--mute:#64748b;--line:rgba(15,23,42,.12);--acc:#2f6fe0;--sel:rgba(47,111,224,.12);--seg:#eef1f7;--warn:#92400e;--warn-bg:rgba(180,83,9,.12);--dot:transparent;--hull:transparent;--hull-line:transparent;--ff:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+font-family:var(--ff);font-size:14px;color:var(--ink);background:var(--bg);border:1px solid rgba(15,23,42,.2);border-radius:12px;overflow:hidden}
+.m *{box-sizing:border-box}
+.m .ab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.m .logo{width:24px;height:24px;border-radius:6px;background:var(--acc);color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.m .pn{font-size:15px;font-weight:650}.m .sp{flex:1 1 10px}
+.m .sg{display:inline-flex;background:var(--seg);border-radius:8px;padding:3px;gap:2px}
+.m .sg span{padding:7px 13px;border-radius:6px;color:var(--mute)}
+.m .sg span.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.18)}
+.m .dd{border:1px solid var(--line);border-radius:8px;padding:7px 11px;color:var(--mute);white-space:nowrap}.m .dd b{color:var(--ink)}
+.m .grp{display:inline-flex;border:1px solid rgba(15,23,42,.22);border-radius:8px;overflow:hidden}.m .grp .dd{border:0;border-radius:0;border-left:1px solid var(--line)}.m .grp .dd:first-child{border-left:0}
+.m .fi{flex:0 1 220px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--mute)}
+.m .tx{padding:7px 8px}.m .bt{padding:7px 14px;border-radius:8px;background:var(--acc);color:#fff;font-weight:600}
+.m .sm{font-size:13px;color:var(--mute)}.m .lk{color:var(--acc);font-weight:600;font-size:13px}
+.m .ch{background:var(--sel);color:var(--acc);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.m .bd{display:flex;flex-wrap:wrap;background:var(--canvas);gap:16px;padding:16px}
+.m .side{flex:0 1 210px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.m .side .cnt{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.m .cv{flex:2 1 420px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;position:relative}
+.m .cv svg{display:block;width:100%;height:350px}.m .cv text{font-family:var(--ff);font-size:13px;fill:var(--ink)}
+.m .ins{flex:0 1 250px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.m .ins .h{font-size:18px;font-weight:650}
+.m .chip{align-self:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:2px 9px;font-size:13px;font-weight:600}
+.m .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);color:var(--mute)}.m .kv b{color:var(--ink);font-variant-numeric:tabular-nums}
+.m .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}.m .leg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.s1 .cv .leg{position:absolute;left:12px;top:10px}
+.s1 .ab{border-bottom-color:transparent;padding:10px 16px 4px}.s1 .ab+.ab{padding:4px 16px 10px;border-bottom:1px solid var(--line)}
+.s1 .dd{border-color:transparent;background:var(--seg)}
+.s1 .side,.s1 .ins{border:0;background:none;padding:6px 2px}.s1 .bd{gap:20px}
+.s1 .ch{background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:400}
+.s2 .stage,.s3 .stage{position:relative;background:var(--canvas)}
+.s2 .cv,.s3 .cv{border:0;border-radius:0;background:none}
+.s2 .cv svg,.s3 .cv svg{height:470px}
+.m .fl{position:absolute;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.m .tl{left:14px;top:14px}.m .tr{right:292px;top:68px}.m .ml{left:14px;top:70px}.m .bl{left:14px;bottom:14px}.m .br{right:292px;bottom:14px}.m .rr{right:14px;top:14px;bottom:14px}
+.m .fl .sg,.m .fl .pill,.m .fl .leg,.m .fl .ins{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,.10)}
+.m .fl .sg{padding:4px}.m .pill{display:inline-flex;padding:4px;gap:2px;align-items:center}.m .pill.col{flex-direction:column;align-items:flex-start;padding:8px;gap:6px}
+.m .fl .dd{border:0;padding:7px 10px}.m .fl .leg{padding:8px 12px}
+.m .fl .ins{width:264px;height:100%;border-radius:12px}
+.s3{--canvas:#edf1f9;--ink:#0b1b3a;--mute:#5a6b8c;--line:rgba(11,27,58,.12);--seg:#e6ebf6;--dot:rgba(11,27,58,.14);--hull:rgba(47,111,224,.05);--hull-line:rgba(47,111,224,.25);--ff:"Hanken Grotesk",system-ui,sans-serif}
+.s3 .logo{border-radius:50%;background:var(--ink)}.s3 .bt{background:var(--ink)}
+.s3 .pn{font-size:16px;font-weight:700;letter-spacing:-.01em}.s3 .ins .h{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.s3 .sg span.on{background:var(--ink);color:#fff;box-shadow:none}
+.s3.dk{--bg:#0e1730;--canvas:#0a1226;--panel:#152040;--ink:#eaf0ff;--mute:#9aa9cc;--line:rgba(154,169,204,.22);--acc:#7fb0ff;--sel:rgba(127,176,255,.18);--seg:#0e1730;--warn:#ffc27a;--warn-bg:rgba(255,194,122,.16);--dot:rgba(154,169,204,.18);--hull:rgba(127,176,255,.06);--hull-line:rgba(127,176,255,.3);border-color:#0e1730}
+.s3.dk .sg span.on,.s3.dk .bt,.s3.dk .logo{background:var(--acc);color:#0a1226}
+.tk{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 32px}
+.tk h3{margin:0 0 8px;font-size:15px;font-weight:650}
+.sw{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:#475569}.sw span{display:inline-flex;align-items:center;gap:6px}
+.sw i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(15,23,42,.18);display:inline-block}
+.ty div{display:flex;align-items:baseline;gap:12px;color:#0b1b3a;font-family:"Hanken Grotesk",system-ui,sans-serif}.ty small{font:13px system-ui,sans-serif;color:#64748b;min-width:92px}
+
+.dkp{--bg:#0e1730;--canvas:#0a1226;--panel:#152040;--ink:#eaf0ff;--mute:#9aa9cc;--line:rgba(154,169,204,.22);--acc:#7fb0ff;--sel:rgba(127,176,255,.18);
+background:var(--canvas);color:var(--ink);font-family:'Hanken Grotesk',system-ui,sans-serif;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px;font-size:14px}
+.dkp .cd{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.dkp h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--mute)}
+.dkp table{width:100%;border-collapse:collapse}
+.dkp th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+.dkp td{padding:9px 10px;border-top:1px solid var(--line);color:var(--ink);font-size:14px}
+.dkp td small{color:var(--mute);margin-left:8px}.dkp .n{text-align:right;font-variant-numeric:tabular-nums}
+.dkp tr.on td{background:var(--sel)}.dkp tr.gr td{background:#101a36;font-weight:650}
+.dkp .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.dkp .rw{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);color:var(--mute)}.dkp .rw b{color:var(--ink)}
+.dkp .pl{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.dkp .ok{background:rgba(111,207,151,.16);color:#8fe0b0}.dkp .wa{background:rgba(255,194,122,.16);color:#ffc27a}.dkp .er{background:rgba(255,138,128,.16);color:#ff9d94}.dkp .in{background:rgba(127,176,255,.16);color:#a9c9ff}
+.dkp code{background:#0e1730;color:var(--ink);border-radius:4px;padding:1px 5px;font-size:13px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pair div{border-radius:10px;padding:10px 12px;font-size:13px;border:1px solid rgba(11,27,58,.15)}
+</style>
+</helmet>
+<div class="dz" style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div><h1>Dunkel</h1><p style="max-width: 900px">Dieselbe Oberfläche mit eigenen Werten. Die Regeln bleiben: Tinte für Text und Knöpfe, eine Farbe für Auswahl, Farbe und Symbol je AL-Typ. Im Dunkeln sind die Farben der Elemente und Linien aufgehellt, damit sie auf dem tiefen Blau lesbar bleiben. BC Atlas folgt dem Thema von VS Code oder des Browsers; eine eigene Einstellung gibt es nicht.</p></div>
+<div class="m s3 dk">
+<div class="ab"><span class="logo">A</span><b class="pn">Purchasing Example</b><span class="sg"><span class="">Start</span><span class="on">Karte</span><span class="">Einrichten</span></span><span class="sp"></span><span class="fi">Suchen</span><span class="tx">Prüfen</span><span class="tx">Story</span><span class="bt">Exportieren</span></div>
+<div class="stage"><div class="cv"><svg role="img" aria-label="Kartenausschnitt des Purchasing-Beispiels" viewBox="-250 -85 1450 495" preserveAspectRatio="xMidYMid meet"><defs><pattern id="dg1" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--dot)"/></pattern></defs><rect x="-250" y="-85" width="1450" height="495" fill="url(#dg1)"/><rect x="60" y="30" width="680" height="300" rx="18" fill="var(--hull)" stroke="var(--hull-line)"/><text x="78" y="52" style="font-size:12px;font-weight:600;fill:var(--mute)">BCA.Example.Purchasing</text><path d="M150 95C275.0 95 275.0 70 400 70" fill="none" stroke="#9db4d0" stroke-width="2.4" opacity="1"/><path d="M150 95C395.0 95 395.0 120 640 120" fill="none" stroke="#f59a62" stroke-width="2.4" opacity="1"/><path d="M400 70C520.0 70 520.0 120 640 120" fill="none" stroke="#f59a62" stroke-width="1.6" opacity="0.35"/><path d="M400 185C520.0 185 520.0 120 640 120" fill="none" stroke="#6fb3f2" stroke-width="1.6" opacity="0.35"/><path d="M400 70L400 185" fill="none" stroke="#9db4d0" stroke-width="1.6" opacity="0.35"/><path d="M150 250C395.0 250 395.0 265 640 265" fill="none" stroke="#6fcf97" stroke-width="1.6" opacity="0.35"/><path d="M400 70C520.0 70 520.0 265 640 265" fill="none" stroke="#6fb3f2" stroke-width="1.6" opacity="0.35"/><path d="M400 300C520.0 300 520.0 120 640 120" fill="none" stroke="#b79bf7" stroke-width="1.6" opacity="0.35" stroke-dasharray="5 4"/><circle cx="150" cy="95" r="27" fill="var(--sel)" stroke="var(--acc)" stroke-width="2"/><g opacity="1"><rect x="131.25" y="80" width="37.5" height="30" rx="5.25" fill="#E5F6E8" stroke="#31783B" stroke-width="2" stroke-linejoin="round"/><path d="M131.25 89.0H168.75" stroke="#31783B" stroke-width="1.5"/><text x="150" y="131" text-anchor="middle" style="font-weight:650" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Requests</text></g><g opacity="0.55"><rect x="135.0" y="238" width="30.0" height="24" rx="4.199999999999999" fill="#E5F6E8" stroke="#31783B" stroke-width="2" stroke-linejoin="round"/><path d="M135.0 245.2H165.0" stroke="#31783B" stroke-width="1.5"/><text x="150" y="286" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Request Setup</text></g><g opacity="1"><polygon points="413.2,70.0 406.6,81.4 393.4,81.4 386.8,70.0 393.4,58.6 406.6,58.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/><text x="400" y="106" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Request Mgt.</text></g><g opacity="0.55"><polygon points="413.2,185.0 406.6,196.4 393.4,196.4 386.8,185.0 393.4,173.6 406.6,173.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/><text x="400" y="221" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Order Creation</text></g><g opacity="1"><rect x="628" y="108" width="24" height="24" rx="2" fill="#DCEBFF" stroke="#2362A2" stroke-width="2" stroke-linejoin="round"/><path d="M628 116.4H652M636.4 116.4V132" stroke="#2362A2" stroke-width="1.5" fill="none"/><text x="640" y="156" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Request</text></g><g opacity="0.55"><rect x="628" y="253" width="24" height="24" rx="2" fill="#DCEBFF" stroke="#2362A2" stroke-width="2" stroke-linejoin="round"/><path d="M628 261.4H652M636.4 261.4V277" stroke="#2362A2" stroke-width="1.5" fill="none"/><text x="640" y="301" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">Purchase Request Setup</text></g><g opacity="0.55"><path d="M400 286.8L412 292.8V301.2Q412 310.8 400 314.4Q388 310.8 388 301.2V292.8Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/><text x="400" y="336" text-anchor="middle" style="font-weight:400" stroke="var(--canvas)" stroke-width="4" paint-order="stroke">PR - APPROVE</text></g></svg></div>
+<div class="fl tl"><span class="sg"><span class="">Landschaft</span><span class="">Apps</span><span class="">Module</span><span class="on">Objekte</span><span class="">Prozeduren</span></span><span class="pill"><span class="dd">Viewpoint <b>Layered</b> ⌄</span><span class="dd">Status <b>Health</b> ⌄</span><span class="dd">Vergleich <b>main</b> ⌄</span></span></div>
+<div class="fl tr"><span class="sg"><span class="on">2D</span><span class="">Diagramm</span><span class="">3D</span><span class="">Liste</span></span></div>
+<div class="fl ml"><span class="pill col"><span class="dd"><b>Filter</b> 2 aktiv</span><span class="ch">Bereich: ohne Modul Test ✕</span><span class="ch">Element: ohne Business Role ✕</span></span></div>
+<div class="fl bl"><div class="leg"><span><i style="background: #9db4d0"></i>Triggering · calls</span><span><i style="background: #f59a62"></i>Access · writes</span><span><i style="background: #6fb3f2"></i>Access · reads</span><span><i style="background: #b79bf7"></i>Association · permits</span></div></div>
+<div class="fl br"><span class="pill"><span class="dd">−</span><span class="dd"><b>100 %</b></span><span class="dd">+</span><span class="dd">Einpassen</span></span></div>
+<div class="fl rr"><div class="ins"><span class="sm">Application Interface · Page 50210</span><b class="h">Purchase Requests</b><span class="chip">1 Hinweis · Seite schreibt direkt</span>
+<div class="kv"><span>Wird genutzt von</span><b>8</b></div><div class="kv"><span>Nutzt</span><b>5</b></div><div class="kv"><span>Guides</span><b>4</b></div><div class="kv"><span>Sichtbarkeit</span><b>public</b></div><span class="lk">Quelltext öffnen</span></div></div></div></div>
+<div class="dkp"><div class="tiles">
+<div class="cd"><h3>Zustand</h3><div class="rw"><span>Stabilität</span><span class="pl ok">in Ordnung</span></div><div class="rw"><span>Sicherheit</span><span class="pl ok">in Ordnung</span></div><div class="rw"><span>Qualität</span><span class="pl wa">1 Lücke</span></div></div>
+<div class="cd"><h3>Was jetzt zu tun ist</h3><span class="pl wa">Warnung</span><p style="color: var(--ink); margin: 8px 0">Seite 50213 Request Approval Entries wird in keinem Guide gezeigt.</p><code>src/PurchaseRequestPages.al:137</code></div>
+<div class="cd"><h3>Dokumentation aus Tests</h3><div class="rw"><span>UI-Tests dokumentiert</span><b>5 von 5</b></div><div class="rw"><span>Seiten mit Guide</span><b>2 von 3</b></div></div>
+<div class="cd"><h3>Befunde</h3><div class="rw"><span class="pl er">Fehler</span><b>0</b></div><div class="rw"><span class="pl wa">Warnung</span><b>1</b></div><div class="rw"><span class="pl in">Hinweis</span><b>7</b></div></div></div><div class="cd"><h3>Liste</h3><table><thead><tr><th>Element · AL-Typ</th><th class="n">Wird genutzt von</th><th class="n">Nutzt</th><th>Sichtbarkeit</th><th class="n">Guides</th></tr></thead><tbody>
+<tr class="gr"><td colspan="5">BCA.Example.Purchasing</td></tr>
+<tr><td><b>Purchase Request</b><small>Data Object · Table 50200</small></td><td class="n">13</td><td class="n">1</td><td>public</td><td class="n">–</td></tr>
+<tr class="on"><td><b>Purchase Requests</b><small>Application Interface · Page 50210</small></td><td class="n">8</td><td class="n">5</td><td>public</td><td class="n">4</td></tr>
+<tr><td><b>Purchase Request Mgt.</b><small>Application Component · Codeunit 50220</small></td><td class="n">5</td><td class="n">7</td><td>public</td><td class="n">–</td></tr></tbody></table></div></div>
+<section style="background: #fff; border: 1px solid rgba(11,27,58,.12); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px"><h2>Werte hell und dunkel</h2><div class="pair"><div style="background: #edf1f9; color: #0b1b3a"><b>Zeichenfläche</b><br>#edf1f9</div><div style="background: #0a1226; color: #eaf0ff; border-color: transparent"><b>Zeichenfläche</b><br>#0a1226</div><div style="background: #ffffff; color: #0b1b3a"><b>Fläche</b><br>#ffffff</div><div style="background: #152040; color: #eaf0ff; border-color: transparent"><b>Fläche</b><br>#152040</div><div style="background: #0b1b3a; color: #ffffff"><b>Text</b><br>#0b1b3a</div><div style="background: #eaf0ff; color: #0a1226; border-color: transparent"><b>Text</b><br>#eaf0ff</div><div style="background: #5a6b8c; color: #ffffff"><b>Nebentext</b><br>#5a6b8c</div><div style="background: #9aa9cc; color: #0a1226; border-color: transparent"><b>Nebentext</b><br>#9aa9cc</div><div style="background: #2f6fe0; color: #ffffff"><b>Auswahl</b><br>#2f6fe0</div><div style="background: #7fb0ff; color: #0a1226; border-color: transparent"><b>Auswahl</b><br>#7fb0ff</div><div style="background: #92400e; color: #ffffff"><b>Warnung</b><br>#92400e</div><div style="background: #ffc27a; color: #0a1226; border-color: transparent"><b>Warnung</b><br>#ffc27a</div></div><p>Hell steht links, dunkel rechts. Jedes Paar hält den Kontrast für Text ein; Befunde tragen immer ein Wort und nie nur Farbe. Die exportierte Datei bringt beide Fassungen mit.</p></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

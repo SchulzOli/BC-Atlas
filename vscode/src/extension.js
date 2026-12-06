@@ -137,7 +137,7 @@ async function updateProblems() {
 
 function updateStatus(current) {
   const { text, tooltip, tone } = logic.statusFor(current);
-  status.command = { command: "bcAtlas.open", title: "Open BC Atlas" };
+  status.command = { command: "bcAtlas.start", title: "Open BC Atlas" };
   status.text = text;
   status.tooltip = tooltip;
   status.backgroundColor = tone === "error" ? new vscode.ThemeColor("statusBarItem.errorBackground") : tone === "warning" ? new vscode.ThemeColor("statusBarItem.warningBackground") : undefined;
@@ -149,7 +149,7 @@ function updateStatus(current) {
 class AtlasPanel {
   static async show(context, hash = "#") {
     if (!engine) {
-      vscode.window.showWarningMessage("BC Atlas found no AL project (app.json) in this workspace. Open an AL project or choose one with \"BC Atlas: Select Project\".");
+      vscode.window.showWarningMessage("BC Atlas found no AL project (app.json) in this workspace. Open an AL project or choose one with \"BC Atlas: Set Up…\".");
       return;
     }
     if (panel) {
@@ -255,15 +255,6 @@ function currentObject() {
   return relative ? logic.objectAt(objects, relative, editor.selection.active.line) : undefined;
 }
 
-function withCurrentObject(context, toHash) {
-  const object = currentObject();
-  if (!object) {
-    vscode.window.showInformationMessage("Open an AL file of the analyzed project and place the cursor in an object.");
-    return undefined;
-  }
-  return AtlasPanel.show(context, toHash(object));
-}
-
 // ------------------------------------------------------------- CLI commands
 
 async function exportFiles() {
@@ -273,7 +264,7 @@ async function exportFiles() {
   const destination = picked.fsPath;
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `BC Atlas: writing ${target.label}…` }, () =>
-      runCli(logic.exportArgs(project, destination), { cwd: project, nodePath: config().get("nodePath") || undefined, log }));
+      cli(logic.exportArgs(project, destination)));
     const choice = await vscode.window.showInformationMessage(`BC Atlas wrote ${vscode.workspace.asRelativePath(destination)}.`, "Open");
     if (choice === "Open") vscode.env.openExternal(vscode.Uri.file(destination));
   } catch (error) {
@@ -281,39 +272,62 @@ async function exportFiles() {
   }
 }
 
-async function generateDocs() {
-  // Where the UI tests are: .bca.json (docs.tests) or the folder with the most scenarios.
-  const tests = (await engine?.request("docs").catch(() => undefined))?.path;
-  const folder = tests
-    ? path.join(overview.projectRoot, tests)
-    : (await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, defaultUri: vscode.Uri.file(project), openLabel: "Use these AL UI tests" }))?.[0]?.fsPath;
-  if (!folder) return;
-  const formats = await vscode.window.showQuickPick(["markdown", "html", "dita", "ado-csv", "bpmn"].map((label) => ({ label, picked: ["markdown", "html"].includes(label) })), { canPickMany: true, placeHolder: "Formats to write to docs/generated" });
-  if (!formats?.length) return;
-  const outputDir = path.join(project, "docs", "generated");
+const cli = (args) => runCli(args, { cwd: project, nodePath: config().get("nodePath") || undefined, log });
+
+/** Writes the one documentation of the project: the pages of the system and the user guides (bca docs). */
+async function writeDocs() {
   try {
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "BC Atlas: writing the guides…" }, () =>
-      runCli(["docs", "generate", folder, "--app", project, "--export", formats.map(({ label }) => label).join(","), "--output-dir", outputDir], { cwd: project, nodePath: config().get("nodePath") || undefined, log }));
-    vscode.window.showInformationMessage(`BC Atlas wrote the guides to ${vscode.workspace.asRelativePath(outputDir)}.`);
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "BC Atlas: writing the documentation…" }, () => cli(["docs", project]));
+    const choice = await vscode.window.showInformationMessage("BC Atlas wrote the documentation of the project.", "Show Output");
+    if (choice) output.show();
   } catch (error) {
-    vscode.window.showErrorMessage(`BC Atlas could not write the guides: ${error.message}`, "Show Output").then((choice) => choice && output.show());
+    vscode.window.showErrorMessage(`BC Atlas could not write the documentation: ${error.message}`, "Show Output").then((choice) => choice && output.show());
   }
 }
 
-async function selectProject(context) {
+/** Drafts the documentation tags of the UI tests that have none (bca docs tag), and writes them when asked. */
+async function suggestTags() {
+  // Where the UI tests are: .bca.json (sources.uiTests.path) or the folder with the most scenarios.
+  const tests = (await engine?.request("docs").catch(() => undefined))?.path;
+  const folder = tests
+    ? path.resolve(project, tests)
+    : (await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, defaultUri: vscode.Uri.file(project), openLabel: "Use these AL UI tests" }))?.[0]?.fsPath;
+  if (!folder) return;
+  try {
+    await cli(["docs", "tag", folder]);
+    output.show();
+    const choice = await vscode.window.showInformationMessage("BC Atlas drafted the tags of the UI tests without documentation; the Output shows them.", "Write Them into the AL Files");
+    if (choice) await cli(["docs", "tag", folder, "--write"]);
+  } catch (error) {
+    vscode.window.showErrorMessage(`BC Atlas could not draft the tags: ${error.message}`, "Show Output").then((choice) => choice && output.show());
+  }
+}
+
+/** Which project BC Atlas reads, and its settings: .bca.json, written by `bca init` when it is not there. */
+async function setUp(context) {
   const manifests = await vscode.workspace.findFiles("**/app.json", "**/{node_modules,.alpackages,.git}/**", 200);
   const folders = [...new Set([
     ...(vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath),
     ...manifests.map((uri) => path.dirname(uri.fsPath))
   ])];
-  const picked = await vscode.window.showQuickPick(folders.map((folder) => ({ label: vscode.workspace.asRelativePath(folder, true) || folder, detail: folder, folder })), {
-    placeHolder: "Which app or workspace should BC Atlas analyze? A folder above several apps analyzes them together."
-  });
-  if (!picked) return;
-  await context.workspaceState.update("bcAtlas.project", picked.folder);
-  project = picked.folder;
-  startEngine();
-  panel?.webview.dispose();
+  if (folders.length > 1 || !project) {
+    const picked = await vscode.window.showQuickPick(folders.map((folder) => ({ label: vscode.workspace.asRelativePath(folder, true) || folder, detail: folder, folder, picked: folder === project })), {
+      placeHolder: "Which app or workspace should BC Atlas read? A folder above several apps reads them together."
+    });
+    if (!picked) return;
+    if (picked.folder !== project) {
+      await context.workspaceState.update("bcAtlas.project", picked.folder);
+      project = picked.folder;
+      startEngine();
+      panel?.webview.dispose();
+    }
+  }
+  try {
+    await cli(["init", project]);
+    await vscode.window.showTextDocument(vscode.Uri.file(path.join(project, ".bca.json")));
+  } catch (error) {
+    vscode.window.showErrorMessage(`BC Atlas could not write .bca.json: ${error.message}`, "Show Output").then((choice) => choice && output.show());
+  }
 }
 
 // ---------------------------------------------------------------- activate
@@ -333,30 +347,26 @@ async function activate(context) {
   }
 
   const command = (id, handler) => context.subscriptions.push(vscode.commands.registerCommand(id, handler));
-  command("bcAtlas.open", (hash) => AtlasPanel.show(context, typeof hash === "string" ? hash : "#"));
-  command("bcAtlas.openLens", async () => {
-    if (!engine) return;
-    // What the graph can show, as the engine lists it.
-    const lenses = await engine.request("lenses");
-    const lens = await vscode.window.showQuickPick(lenses.map((item) => ({ label: item.title, detail: item.summary, id: item.id })), { placeHolder: "What should the graph show?" });
-    if (lens) AtlasPanel.show(context, logic.viewHash({ lens: lens.id }));
+  // Seven commands, named like the areas and the four tasks: start, map, check, docs (and tag), export, setup.
+  command("bcAtlas.start", (hash) => AtlasPanel.show(context, typeof hash === "string" ? hash : "#area=start"));
+  // The map: on the object at the cursor, when there is one.
+  command("bcAtlas.map", () => {
+    const object = currentObject();
+    return AtlasPanel.show(context, logic.viewHash(object ? { level: "objects", sel: object.id } : { level: "objects" }));
   });
+  // What a CodeLens opens; not a command of the palette.
   command("bcAtlas.openObject", (id) => AtlasPanel.show(context, logic.viewHash({ sel: id })));
-  command("bcAtlas.showObject", () => withCurrentObject(context, (object) => logic.viewHash({ sel: object.id })));
-  command("bcAtlas.showObjectIn3D", () => withCurrentObject(context, (object) => logic.viewHash({ form: "3d", focus: object.id, sel: object.id })));
-  command("bcAtlas.objectDiagram", () => withCurrentObject(context, (object) => logic.viewHash({ form: "diagram", inside: object.id, sel: object.id })));
   command("bcAtlas.check", async () => {
     if (!engine) return;
     await refresh();
     const health = await updateProblems();
     vscode.commands.executeCommand("workbench.actions.view.problems");
-    vscode.window.showInformationMessage(`BC Atlas health check ${health.passed ? "passed" : "failed"}: ${health.counts.error} error(s), ${health.counts.warning} warning(s), ${health.counts.info} info.`);
+    vscode.window.showInformationMessage(`BC Atlas check ${health.passed ? "passed" : "failed"}: ${health.counts.error} error(s), ${health.counts.warning} warning(s), ${health.counts.info} info.`);
   });
-  command("bcAtlas.refresh", () => refresh());
+  command("bcAtlas.docs", () => (engine ? writeDocs() : undefined));
+  command("bcAtlas.tag", () => (engine ? suggestTags() : undefined));
   command("bcAtlas.export", () => (engine ? exportFiles() : undefined));
-  command("bcAtlas.generateDocs", () => (engine ? generateDocs() : undefined));
-  command("bcAtlas.selectProject", () => selectProject(context));
-  command("bcAtlas.showOutput", () => output.show());
+  command("bcAtlas.setup", () => setUp(context));
 
   context.subscriptions.push(
     output,
@@ -424,7 +434,7 @@ async function activate(context) {
   if (!project) {
     status.text = "$(circle-slash) BC Atlas";
     status.tooltip = "No AL project (app.json) in this workspace";
-    status.command = "bcAtlas.selectProject";
+    status.command = "bcAtlas.setup";
     status.show();
     tree.refresh();
     return;

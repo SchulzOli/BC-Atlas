@@ -7,7 +7,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCaptionIndex, parseXliff } from "../src/docs/captions.js";
 import { exportDocumentation } from "../src/docs/export.js";
-import { renderAzureDevOpsCsv } from "../src/docs/render/csv.js";
 import { loadCorpus, scenarioSummary } from "../src/docs/model.js";
 import { linkMapScene } from "../src/docs/task.js";
 
@@ -154,8 +153,8 @@ test("parses XLIFF notes and resolves captions from pages, tables, parts, and ac
     const { root: htmlRoot, tests: htmlTests, output: htmlOutput } = fixture();
     try {
       writeFileSync(path.join(htmlTests, "WidgetUITests.Codeunit.al"), TESTS.replace("Widget numbering is set up.", "<script>alert(1)</script> exists."));
-      await exportDocumentation(await loadCorpus(htmlTests), { outputDirectory: htmlOutput, formats: ["html", "dita"] });
-      for (const file of ["index.html", "widget-create.dita"]) {
+      await exportDocumentation(await loadCorpus(htmlTests), { outputDirectory: htmlOutput, formats: ["html"] });
+      for (const file of ["index.html"]) {
         const content = readFileSync(path.join(htmlOutput, file), "utf8");
         assert.doesNotMatch(content, /<script>alert/u, `${file} escapes source text`);
         assert.match(content, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
@@ -223,7 +222,7 @@ test("exports guides with captions, step results, use cases, journey, and covera
     assert.match(useCase, /1\. \[Create a new Widget List\]\(\.\/widget-create\.md\)[\s\S]*2\. \[Archive a released widget\]/u,
       "prerequisites come first");
     assert.match(useCase, /!\[Widget lifecycle\]\(\.\/diagrams\/use-case-widget-lifecycle\.svg\)/u);
-    assert.doesNotMatch(useCase, /\.bpmn/u, "BPMN is linked only when exported");
+    assert.doesNotMatch(useCase, /\.bpmn/u);
     assert.match(guide, /## At a glance\n\n!\[Create a new Widget List\]\(\.\/diagrams\/widget-create\.svg\)/u);
     const map = linkMapScene(result.catalog);
     assert.deepEqual(map.edges.map(({ from, to, kind }) => [from, to, kind]),
@@ -236,102 +235,56 @@ test("exports guides with captions, step results, use cases, journey, and covera
   }
 });
 
-test("exports test cases as Markdown, HTML, DITA, and Azure DevOps CSV", async () => {
+test("exports all guides as one HTML page without external assets", async () => {
   const { root, app, tests, output } = fixture();
   try {
-    await exportDocumentation(await loadCorpus(tests), {
+    const result = await exportDocumentation(await loadCorpus(tests), {
       appRoot: app,
       outputDirectory: output,
-      formats: ["markdown", "html", "dita", "ado-csv"],
-      mode: "testcase"
+      formats: ["html"]
     });
-
-    const testCase = readFileSync(path.join(output, "widget-create.md"), "utf8");
-    assert.match(testCase, /^# Test case widget-create: Create a new Widget List$/mu);
-    assert.match(testCase, /^\| # \| Action \| Expected result \| Pass\/Fail \| Actual result \|$/mu);
-    assert.match(testCase, /^\| 1 \| Verify that the preconditions are met\. \| All preconditions are met\. \| ☐ \| \|$/mu);
-    assert.match(testCase, /\| The widget can be released\. \| ☐ \|/u);
-    assert.match(testCase, /^## Sign-off$/mu);
-
+    assert.deepEqual(result.files.map((file) => path.basename(file)), ["index.html"]);
     const html = readFileSync(path.join(output, "index.html"), "utf8");
     assert.match(html, /^<!doctype html>/u);
     assert.equal((html.match(/<article /gu) ?? []).length, 2);
     assert.match(html, /<b class="ui">Widget Code<\/b>/u);
     assert.match(html, /<svg/u, "journey diagram is inlined");
     assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="https?:/u, "no external assets");
-
-    const dita = readFileSync(path.join(output, "widget-create.dita"), "utf8");
-    assert.match(dita, /<!DOCTYPE task PUBLIC "-\/\/OASIS\/\/DTD DITA Task\/\/EN" "task.dtd">/u);
-    assert.match(dita, /<prereq>[\s\S]*<\/prereq>\s*<context>[\s\S]*<steps>[\s\S]*<\/steps>\s*<result>/u);
-    assert.match(dita, /<cmd>In the <uicontrol>Widget Code<\/uicontrol> field, enter a value, for example <userinput>W-1<\/userinput>\.<\/cmd><info><p>Specifies the unique widget code\.<\/p><\/info>/u);
-    assert.match(dita, /<stepresult><p>The widget can be released\.<\/p><\/stepresult>/u);
-    assert.match(dita, /<link href="widget-archive.dita" type="task" role="next">/u);
-    const map = readFileSync(path.join(output, "documentation.ditamap"), "utf8");
-    assert.match(map, /<topichead navtitle="Widget lifecycle">\s*<topicref href="widget-create.dita"/u);
-
-    const csv = readFileSync(path.join(output, "test-cases.csv"), "utf8");
-    const lines = csv.replace(/^﻿/u, "").trim().split("\r\n");
-    assert.equal(lines[0], "ID,Work Item Type,Title,Test Step,Step Action,Step Expected,Area Path,Assigned To,State,Tags");
-    assert.equal(lines[1], ",Test Case,Create a new Widget List,,,,,,Design,widget-lifecycle");
-    assert.match(lines[2], /^,,,1,Verify that the preconditions are met\.,All preconditions are met\./u);
-    assert.ok(lines.some((line) => line.includes("\"In the Widget Code field, enter a value, for example W-1.\"")));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("localizes wording and captions from the app's XLIFF", () => {
+test("localizes wording and captions from the app's XLIFF", async () => {
   const { root, app, tests, output } = fixture();
   try {
-    const result = spawnSync(process.execPath, [
-      cli, "docs", "generate", tests, "--app", app, "--language", "de-DE", "--output-dir", output
-    ], { encoding: "utf8", timeout: 120_000 });
-    assert.equal(result.status, 0, result.stderr);
+    const result = await exportDocumentation(await loadCorpus(tests), { appRoot: app, language: "de-DE", outputDirectory: output });
+    assert.deepEqual(result.warnings, []);
     const guide = readFileSync(path.join(output, "widget-create.md"), "utf8");
     assert.match(guide, /^# Create and release a widget$/mu, "titles keep the scenario language");
     assert.match(guide, /^## Voraussetzungen$/mu);
     assert.match(guide, /Geben Sie im Feld \*\*Widget-Code\*\* einen Wert ein, zum Beispiel \*\*W-1\*\*\./u);
     assert.match(guide, /Wählen Sie die Aktion \*\*Freigeben\*\*\./u);
 
-    const french = spawnSync(process.execPath, [
-      cli, "docs", "generate", tests, "--app", app, "--language", "fr-FR", "--output-dir", output
-    ], { encoding: "utf8", timeout: 120_000 });
-    assert.equal(french.status, 0, french.stderr);
-    assert.match(french.stderr, /no built-in wording for fr-FR/u);
-    assert.match(french.stderr, /no fr-FR XLIFF file/u);
+    const french = (await exportDocumentation(await loadCorpus(tests), { appRoot: app, language: "fr-FR", outputDirectory: output })).warnings.join("\n");
+    assert.match(french, /no built-in wording for fr-FR/u);
+    assert.match(french, /no fr-FR XLIFF file/u);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("docs generate validates export options", () => {
-  const { root, tests, output } = fixture();
+test("bca docs validates the formats of the guides", async () => {
+  const { root, app, tests, output } = fixture();
   try {
-    for (const args of [
-      ["--export", "pdf"],
-      ["--as", "manual"],
-      ["--id", "widget-create", "--export", "html"]
-    ]) {
-      const result = spawnSync(process.execPath, [cli, "docs", "generate", tests, "--output-dir", output, ...args], {
-        encoding: "utf8"
-      });
-      assert.equal(result.status, 2, `${args.join(" ")}: ${result.stderr}`);
+    for (const formats of ["pdf", "dita", "ado-csv", "bpmn"]) {
+      const result = spawnSync(process.execPath, [cli, "docs", app, "-o", output, "--formats", formats], { encoding: "utf8" });
+      assert.equal(result.status, 2, `${formats}: ${result.stderr}`);
+      await assert.rejects(exportDocumentation(await loadCorpus(tests), { outputDirectory: output, formats }), /markdown, html/u);
     }
-    const csv = spawnSync(process.execPath, [
-      cli, "docs", "generate", tests, "--export", "ado-csv", "--as", "testcase", "--output-dir", output, "--format", "json"
-    ], { encoding: "utf8" });
-    assert.equal(csv.status, 0, csv.stderr);
-    assert.deepEqual(JSON.parse(csv.stdout).map((file) => path.basename(file)), ["test-cases.csv"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("the test-case CSV keeps cells that look like formulas as text", () => {
-  const task = { title: "=HYPERLINK(\"http://x\")", features: ["+tag"], prereqs: [], steps: [{ cmd: ["@SUM(A1)"], expected: ["-1"] }], result: [], language: "en-US" };
-  const lines = renderAzureDevOpsCsv({ tasks: [task] }).replace(/^\uFEFF/u, "").trim().split("\r\n");
-  assert.equal(lines[1], `,Test Case,"'=HYPERLINK(""http://x"")",,,,,,Design,'+tag`);
-  assert.equal(lines[2], ",,,1,'@SUM(A1),'-1,,,,");
 });
 
 test("documents end-to-end journeys, indexes by feature and role, a support runbook, and what is not documented", async () => {
@@ -342,7 +295,7 @@ test("documents end-to-end journeys, indexes by feature and role, a support runb
   assert.deepEqual(scenarioSummary(corpus.scenarios[0]).features, ["warehouse-requests"], "docs list names the features of a scenario");
   const output = mkdtempSync(path.join(os.tmpdir(), "bca-docs-journey-"));
   try {
-    const { catalog } = await exportDocumentation(corpus, { outputDirectory: output, formats: "markdown,html,dita", appRoot: example });
+    const { catalog } = await exportDocumentation(corpus, { outputDirectory: output, formats: "markdown,html", appRoot: example });
     assert.deepEqual(catalog.journeys.map(({ id, tasks }) => [id, tasks.map((task) => task.id)]),
       [["journey-inbound-warehouse-request", ["warehouse-request-create", "warehouse-request-process"]]], "the stages in the order of their links");
     assert.deepEqual(catalog.byRole.map(({ name }) => name), ["Purchasing Agent", "Warehouse Worker"]);
@@ -374,10 +327,6 @@ test("documents end-to-end journeys, indexes by feature and role, a support runb
     assert.match(html, /<h2>Scenarios by role<\/h2>/u);
     assert.match(html, /<h3>What to monitor<\/h3>|<h4>What to monitor<\/h4>/u);
 
-    const dita = readFileSync(path.join(output, "warehouse-request-process.dita"), "utf8");
-    assert.match(dita, /<tasktroubleshooting>.*Troubleshooting.*How to recover.*<\/tasktroubleshooting>/u);
-    assert.match(dita, /<postreq>.*What to monitor.*<\/postreq>/u);
-    assert.match(readFileSync(path.join(output, "documentation.ditamap"), "utf8"), /navtitle="End-to-end journey: Inbound warehouse request"/u);
   } finally {
     rmSync(output, { recursive: true, force: true });
   }

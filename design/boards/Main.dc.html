@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas Karte – Diagramm, Ebene Apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px}
+.row span:first-child{color:#4a5a7a}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:right;padding:8px 10px;white-space:nowrap}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.note{margin:14px 0 0;font-size:13px;line-height:19px;color:#4a5a7a}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+/* kartezuerst */
+.mapc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;position:relative}
+.mapc img{mix-blend-mode:multiply;border-radius:12px}
+.zoomp{position:absolute;right:8px;bottom:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:12px;box-shadow:0 4px 16px rgba(11,27,58,.10);padding:4px;font-size:14px;color:#5a6b8c}
+.zoomp span{padding:7px 10px}.zoomp b{color:#0b1b3a}
+.vgl[aria-pressed="true"]{background:rgba(47,111,224,.12) !important;color:#1d4fb0}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">Contoso · multi-app</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="false">Start</button><button aria-pressed="true">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+</header>
+<div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<div class="seg" role="group" aria-label="Ebene"><button aria-pressed="false">Landschaft</button><button aria-pressed="true">Apps</button><button aria-pressed="false">Module</button><button aria-pressed="false">Objekte</button><button aria-pressed="false">Prozeduren</button></div>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Layered</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Status</span> <b>Health</b> ⌄</button>
+<button class="tb vgl" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main</b> ⌄</button>
+<span style="flex: 1 1 20px"></span>
+<div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="true">Diagramm</button><button aria-pressed="false">3D</button><button aria-pressed="false">Liste</button></div>
+</div>
+
+<div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span style="font-size: 13px; color: #5a6b8c">Filter</span><span style="font-size: 14px; color: #5a6b8c">Kein Filter aktiv</span>
+<span style="flex: 1 1 20px"></span><span style="font-size: 14px; color: #4a5a7a">3 Apps · 13 Objekte · 30 Beziehungen · 0 Fehler, 1 Warnung, 7 Hinweise</span>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px">Gespeicherte Filter ⌄</button>
+</div>
+<div style="padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<aside class="card" style="flex: 0 1 300px; padding: 16px 20px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px"><h2 style="margin: 0; font-size: 16px">Filter</h2><button class="tb" style="color: #2f6fe0; padding: 4px 0">Zurücksetzen</button></div>
+<fieldset class="fs"><legend>Bereich<b class="new">neu</b></legend>
+<p style="clear: both; font-size: 14px"><b>Ganzes Projekt · 3 Apps, 4 Module</b></p>
+<a href="FilterBereich.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 8px; box-sizing: border-box; border: 1px solid rgba(11,27,58,.22); border-radius: 8px; background: #ffffff; color: #0b1b3a; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v9h4M3 6h4"/><rect x="8" y="4" width="6" height="4" rx="1"/><rect x="8" y="9.5" width="6" height="4" rx="1"/></svg>Bereich wählen</a>
+</fieldset>
+<fieldset class="fs"><legend>Umfang<b class="new">neu</b></legend><p style="clear: both; font-size: 14px; color: #5a6b8c">Kein Fokus. Ein Knoten wird per Rechtsklick zum Fokus.</p><p style="font-size: 13px; color: #5a6b8c; margin: 6px 0 4px">Tiefe</p><div class="seg" role="group" aria-label="Tiefe" style="clear: both"><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">1</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">2</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">3</button><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">alle</button></div><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur der Pfad zwischen zwei Knoten<span></span></label></fieldset>
+<fieldset class="fs"><legend>Elemente · ArchiMate und AL-Typ</legend><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Application Component · codeunit<span>5</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Data Object · table<span>4</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Application Interface · page<span>2</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Application Interface · interface<span>1</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Business Role · permissionset<span>1</span></label></fieldset>
+
+<fieldset class="fs"><legend>Knoten nach Zustand<b class="new">neu</b></legend><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur mit Befund<span></span></label><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur ohne Guide<span></span></label><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur seit main geändert<span></span></label></fieldset>
+<fieldset class="fs"><legend>Beziehungen · ArchiMate und AL-Art</legend><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Serving · uses<span>10</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · reads<span>4</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Triggering · calls<span>4</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · writes<span>3</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Association · permits<span>3</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Association · relates<span>2</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · source<span>2</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Realization · implements<span>1</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Triggering · subscribes<span>1</span></label><p style="font-size: 13px; color: #5a6b8c; margin: 8px 0 4px; clear: both">Richtung<b class="new">neu</b></p><div class="seg" role="group" aria-label="Richtung" style="clear: both"><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">eingehend</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">ausgehend</button><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">beide</button></div><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur über Modulgrenzen<b class='new'>neu</b><span></span></label></fieldset>
+<fieldset class="fs"><legend>Gefiltertes<b class="new">neu</b></legend><div class="seg" role="group" aria-label="Gefiltertes" style="clear: both"><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">ausblenden</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">abdunkeln</button></div></fieldset>
+<div style="border-top: 1px solid rgba(11,27,58,.08); padding-top: 10px; clear: both"><button class="tb" style="border: 1px solid rgba(11,27,58,.22); border-radius: 8px; width: 100%">Als Filter speichern</button></div>
+</aside>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section class="card mapc" style="padding: 12px">
+<p class="lbl" style="padding: 8px 8px 0">Apps und was sie voneinander nutzen</p>
+<div style="overflow-x: auto">
+<div style="position: relative; width: 880px; height: 488px; margin: 0 auto">
+<svg role="img" aria-label="Von Contoso Integration zu Contoso Core, nicht in app.json deklariert" width="367" height="8" viewBox="0 0 367 8" preserveAspectRatio="none" style="position: absolute; left: 256px; top: 256px; width: 367px; height: 8px; overflow: visible; fill: none; stroke: #b45309; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 6"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#b45309" stroke="none" style="stroke: none; fill: #b45309; fill: context-stroke"/></marker></defs><path d="M 0 4 L 363 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+<svg aria-hidden="true" width="8" height="100" viewBox="0 0 8 100" preserveAspectRatio="none" style="position: absolute; left: 136px; top: 108px; width: 8px; height: 100px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M 4 0 L 4 100"></path></svg>
+<svg role="img" aria-label="Von Contoso Integration zu Contoso Sales, deklariert" width="183" height="8" viewBox="0 0 183 8" preserveAspectRatio="none" style="position: absolute; left: 140px; top: 104px; width: 183px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 0 4 L 179 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+<svg aria-hidden="true" width="184" height="8" viewBox="0 0 184 8" preserveAspectRatio="none" style="position: absolute; left: 556px; top: 104px; width: 184px; height: 8px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M 0 4 L 184 4"></path></svg>
+<svg role="img" aria-label="Von Contoso Sales zu Contoso Core, deklariert" width="8" height="99" viewBox="0 0 8 99" preserveAspectRatio="none" style="position: absolute; left: 736px; top: 108px; width: 8px; height: 99px; overflow: visible; fill: none; stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#94a3b8" stroke="none" style="stroke: none; fill: #94a3b8; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 95" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+<svg aria-hidden="true" width="8" height="100" viewBox="0 0 8 100" preserveAspectRatio="none" style="position: absolute; left: 136px; top: 312px; width: 8px; height: 100px; overflow: visible; fill: none; stroke: #b45309; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M 4 0 L 4 100"></path></svg>
+<svg role="img" aria-label="Von Contoso Integration zu einer nicht aufgelösten App" width="183" height="8" viewBox="0 0 183 8" preserveAspectRatio="none" style="position: absolute; left: 140px; top: 408px; width: 183px; height: 8px; overflow: visible; fill: none; stroke: #b45309; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 6"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#b45309" stroke="none" style="stroke: none; fill: #b45309; fill: context-stroke"/></marker></defs><path d="M 0 4 L 179 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+<div style="position: absolute; left: 24px; top: 208px; width: 232px; height: 104px; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid #b45309; border-left: 6px solid #b45309; border-radius: 10px; font-size: 14px; line-height: 21px; box-shadow: 0 0 0 3px rgba(47,111,224,.35)"><span><b style="font-size: 15px">Contoso Integration</b><br>2 Objekte · Instabilität 1,00<br><span style="color: #92400e">1 Warnung · 2 Hinweise</span></span></div>
+<div style="position: absolute; left: 324px; top: 56px; width: 232px; height: 104px; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid #15803d; border-left: 6px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 21px"><span><b style="font-size: 15px">Contoso Sales</b><br>4 Objekte · Instabilität 0,67<br><span style="color: #4a5a7a">1 Hinweis</span></span></div>
+<div style="position: absolute; left: 624px; top: 208px; width: 232px; height: 104px; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid #15803d; border-left: 6px solid #15803d; border-radius: 10px; font-size: 14px; line-height: 21px"><span><b style="font-size: 15px">Contoso Core</b><br>6 Objekte · Instabilität 0,00<br><span style="color: #4a5a7a">3 Hinweise</span></span></div>
+<div style="position: absolute; left: 324px; top: 360px; width: 232px; height: 104px; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; background: #ffffff; border: 1px solid #94a3b8; border-left: 6px solid #94a3b8; border-radius: 10px; font-size: 14px; line-height: 21px; border-style: dashed; border-left-style: solid"><span><b style="font-size: 15px">Nicht aufgelöst</b><br>1 Ziel außerhalb des Quelltexts<br><span style="color: #4a5a7a">Symbole fehlen</span></span></div>
+<div style="position: absolute; left: 365px; top: 232px; width: 150px; text-align: center; font-size: 13px; line-height: 16px; color: #92400e">nicht deklariert · 1</div>
+<div style="position: absolute; left: 177px; top: 80px; width: 110px; text-align: center; font-size: 13px; line-height: 16px; color: #4a5a7a">deklariert · 2</div>
+<div style="position: absolute; left: 593px; top: 80px; width: 110px; text-align: center; font-size: 13px; line-height: 16px; color: #4a5a7a">deklariert · 2</div>
+<div style="position: absolute; left: 167px; top: 424px; width: 130px; text-align: center; font-size: 13px; line-height: 16px; color: #92400e">nicht aufgelöst · 1</div>
+</div>
+</div>
+<div class="zoomp" role="group" aria-label="Zoom"><span>−</span><span><b>100 %</b></span><span>+</span><span>Einpassen</span></div></section>
+
+<aside class="card">
+<p class="lbl">Ausgewählt · App</p>
+<h2 style="margin: 6px 0 4px; font-size: 20px">Contoso Integration</h2>
+<p style="margin: 0 0 14px; font-size: 14px; color: #92400e; font-weight: 600">Warnung: nutzt Contoso Core, ohne es in app.json zu nennen</p>
+<div class="row"><span>Hängen von ihr ab (Ca)</span><b>0</b></div>
+<div class="row"><span>Sie hängt ab von (Ce)</span><b>4</b></div>
+<div class="row"><span>Instabilität Ce / (Ca + Ce)</span><b>1,00</b></div>
+<div class="row"><span>Kohäsion (innere Beziehungen je Objekt)</span><b>0,50</b></div>
+<div class="row"><span>Abstraktheit (Anteil Interfaces)</span><b>0,00</b></div>
+<div class="row"><span>Von Guides erreicht</span><b>0 von 2 Objekten</b></div>
+
+<p class="note">Lesart: reine Randkomponente. Sie darf sich oft ändern, weil nichts von ihr abhängt, aber kein Guide erreicht sie und greift an der deklarierten Grenze vorbei.</p>
+<p style="margin: 14px 0 0; font-size: 14px"><a href="#module">Auf Ebene Module öffnen</a> · <a href="#befund">integration/ItemSync.al:10</a></p>
+</aside>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px">
+
+<section class="card">
+<p class="lbl">Elemente · wer nutzt wen</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th>von ↓ nach →</th><th>Application Interface</th><th>Application Component</th><th>Data Object</th></tr></thead>
+<tbody>
+<tr><td><b>Application Interface</b> · Pages</td><td style="color: #5a6b8c">–</td><td>1</td><td style="background: rgba(180,83,9,.1); color: #92400e; font-weight: 600">2 direkt</td></tr>
+<tr><td><b>Application Component</b> · Codeunits</td><td>0</td><td style="color: #5a6b8c">4 intern</td><td>6</td></tr>
+<tr><td><b>Data Object</b> · Tabellen</td><td>0</td><td>0</td><td style="color: #5a6b8c">2 intern</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Keine Abhängigkeit zeigt nach oben. Zwei Seiten greifen an der Logik vorbei direkt auf Tabellen zu. Im Sinn von Model-View-Controller: Pages sind die View, Codeunits der Controller, Tabellen das Model.</p>
+</section>
+
+<section class="card">
+<p class="lbl">Apps als Dienste · Kopplung</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th>App</th><th>Objekte</th><th>Ca</th><th>Ce</th><th>Instabilität</th><th>Kohäsion</th></tr></thead>
+<tbody>
+<tr><td><b>Contoso Core</b></td><td>6</td><td>3</td><td>0</td><td>0,00</td><td>1,17</td></tr>
+<tr><td><b>Contoso Sales</b></td><td>4</td><td>1</td><td>2</td><td>0,67</td><td>1,75</td></tr>
+<tr><td><b>Contoso Integration</b></td><td>2</td><td>0</td><td>4</td><td>1,00</td><td>0,50</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Jede Abhängigkeit zeigt auf die stabilere App (Integration 1,00 → Sales 0,67 → Core 0,00). Das Stable-Dependencies-Prinzip hält; eine Regel kann den Build brechen, wenn es kippt.</p>
+</section>
+
+<section class="card">
+<p class="lbl">Projekte im Vergleich · Systemkennzahlen</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th>Projekt</th><th>Propagation Cost</th><th>Zyklen</th><th>Von Guides erreicht</th></tr></thead>
+<tbody>
+<tr><td><b>multi-app</b></td><td>33 %</td><td>0</td><td>0 von 13</td></tr>
+<tr><td><b>purchasing-app</b></td><td>32 %</td><td>0</td><td>8 von 16</td></tr>
+<tr><td><b>warehouse-app</b></td><td>41 %</td><td>0</td><td>4 von 9</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Propagation Cost: Anteil der Objekte, die eine Änderung im Mittel erreichen kann (transitive Hülle des Graphen). Von Guides erreicht: Objekte, die ein dokumentierter UI-Test über seine Seiten direkt oder indirekt berührt.</p>
+</section>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #4a5a7a">Entwurf mit Zahlen, die aus den Graphen der drei Beispielprojekte berechnet sind (bca view --lens system). Die Kennzahlen selbst gibt es in BC Atlas noch nicht; gestrichelte Felder brauchen eine neue Datenquelle.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, noop: () => {} };
+}
+}
+</script>
+</body>
+</html>

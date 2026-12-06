@@ -8,7 +8,7 @@ import path from "node:path";
 import { Parser } from "web-tree-sitter";
 import { loadProjectSymbols } from "./symbols.js";
 import { documentationComment, objectMetadata } from "./metadata.js";
-import { dataOperationRelations, helperDataOperationRelations, membersFor, subscriberRelations } from "./analyzer/members.js";
+import { dataOperationRelations, helperDataOperationRelations, membersFor, runRelations, subscriberRelations } from "./analyzer/members.js";
 import { referencesFor } from "./analyzer/references.js";
 import { EXTENSION_TARGET, fieldText, getLanguage, headerOf, locationFor, nodeText, objectType, preprocessorConditions, propertiesFor, propertyValue, splitConditions, walk } from "./analyzer/syntax.js";
 
@@ -90,6 +90,7 @@ async function objectsFromSource(source, file) {
       propertyValue(properties, "sourcetabletemporary") ?? "false"
     );
     relations.push(...subscriberRelations(members.procedures));
+    relations.push(...runRelations(members.procedures));
     const dataRelations = dataOperationRelations(members, {
       type,
       name,
@@ -300,7 +301,7 @@ export async function analyze(input, { parseCache, symbols: preloadedSymbols, fi
       diagnostics.push({
         severity: "error",
         code: "parse-error",
-        message: "tree-sitter reported one or more syntax errors",
+        message: "The file has a syntax error, so BC Atlas read only a part of it. Fix the syntax in the AL editor (the AL compiler names the line) and run again",
         file: reportedFile
       });
     }

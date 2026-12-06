@@ -6,6 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The health report as JSON: the CLI renders it as text, Markdown, or SARIF.
+const healthReport = fileURLToPath(new URL("./helpers/health.js", import.meta.url));
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(root, "src", "cli.js");
 
@@ -88,7 +91,7 @@ function check(settings) {
     writeFileSync(path.join(directory, "app.json"), JSON.stringify({ id: "00000000-0000-0000-0000-0000000000cc", name: "Quality", publisher: "Test", version: "1.0.0.0" }));
     writeFileSync(path.join(directory, "Quality.al"), SOURCE);
     if (settings) writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ check: settings }));
-    const result = spawnSync(process.execPath, [cli, "check", directory, "--format", "json"], { encoding: "utf8", env: { ...process.env, BCA_AL_COMPILER: "off" } });
+    const result = spawnSync(process.execPath, [healthReport, directory], { encoding: "utf8", env: { ...process.env, BCA_AL_COMPILER: "off" } });
     return JSON.parse(result.stdout);
   } finally {
     rmSync(directory, { recursive: true, force: true });

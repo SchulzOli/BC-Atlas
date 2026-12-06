@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas neu geordnet – Übersicht</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+
+<div>
+<p class="lbl">BC Atlas · Produktübersicht</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Vier Aufgaben, vier Einbindungen, ein Kern</h1>
+<p style="font-size: 15px">Jede Funktion gehört zu genau einer Aufgabe und heißt in jeder Einbindung gleich. Wer weiß, was er wissen will, weiß damit, was er aufruft.</p>
+</div>
+
+<div>
+<p class="lbl">Die vier Aufgaben</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 10px">
+<section class="card" style="border-top: 4px solid #2f6fe0"><p class="lbl">1 · Verstehen</p><p class="q">Wie hängt es zusammen?</p><p>Die Karte des Systems auf fünf Ebenen, von der Landschaft bis zur Prozedur.</p><p style="margin-top: 10px"><b>Wann:</b> vor einer Änderung, beim Einarbeiten, im Review.</p></section>
+<section class="card" style="border-top: 4px solid #15803d"><p class="lbl">2 · Prüfen</p><p class="q">Ist es in Ordnung?</p><p>Regeln und Schwellen für Stabilität, Sicherheit und Qualität, mit einem Ergebnis.</p><p style="margin-top: 10px"><b>Wann:</b> bei jedem Commit und vor jedem Merge.</p></section>
+<section class="card" style="border-top: 4px solid #b45309"><p class="lbl">3 · Dokumentieren</p><p class="q">Wo steht das?</p><p>Architekturseiten aus dem Code, Benutzer-Guides aus den UI-Tests, immer synchron.</p><p style="margin-top: 10px"><b>Wann:</b> mit jeder Änderung; die Pipeline prüft, dass es stimmt.</p></section>
+<section class="card" style="border-top: 4px solid #5a6b8c"><p class="lbl">4 · Weitergeben</p><p class="q">Wie steht das Produkt da?</p><p>Eine Datei ohne Installation: vorn Start, dahinter Karte und Guides.</p><p style="margin-top: 10px"><b>Wann:</b> Sprint-Review, Release, Übergabe an den Kunden.</p></section>
+</div>
+</div>
+
+<section class="card">
+<p class="lbl">Die vier Einbindungen · hart getrennt, gleiche Namen</p>
+<div style="overflow-x: auto; margin-top: 8px">
+<table style="min-width: 1040px">
+<thead><tr><th>Einbindung</th><th>Für wen</th><th>Verstehen</th><th>Prüfen</th><th>Dokumentieren</th><th>Weitergeben</th></tr></thead>
+<tbody>
+<tr><td><b>CLI</b><br><code>bca</code></td><td>Pipeline, Entwickler im Terminal</td><td><code>bca view</code><br>Text, Bild</td><td><code>bca check</code><br>Exit-Code, SARIF</td><td><code>bca docs</code><br><code>bca docs --check</code></td><td><code>bca export</code><br>HTML-Datei, ArchiMate-Austauschdatei</td></tr>
+<tr><td><b>VS Code Extension</b></td><td>Entwickler beim Schreiben</td><td>Karte folgt dem Editor, CodeLens am Objekt</td><td>Befunde im Problems-Panel</td><td>Tags am Test schreiben, Doku erzeugen</td><td>Export…</td></tr>
+<tr><td><b>MCP Server</b><br><code>bca mcp</code></td><td>KI-Agent des Entwicklers</td><td><code>bc_atlas_view</code></td><td><code>bc_atlas_check</code></td><td><code>bc_atlas_docs</code><br><code>bc_atlas_docs_edit</code></td><td>nicht angeboten</td></tr>
+<tr><td><b>MCP App</b></td><td>Product Owner im Chat</td><td>Karte im Gespräch, per Frage gesteuert</td><td>Start und Befunde in der Karte</td><td>Guides lesen; schreiben nur über den Server</td><td>Export aus der Karte</td></tr>
+<tr><td style="color: #4a5a7a"><b>Ergebnis: die exportierte Datei</b></td><td>Product Owner, Kunde</td><td>Karte lesen</td><td>Start lesen</td><td>Guides lesen</td><td>ist das Weitergegebene</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<div>
+<p class="lbl">Vier Einstiege · was jede Person als Erstes tut</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 10px">
+<section class="card"><h3>Pipeline</h3><p>Drei Schritte, mehr nicht:</p><p style="margin-top: 8px"><code>bca check --format sarif</code><br><code>bca docs --check</code><br><code>bca export -o atlas.html</code></p><p style="margin-top: 8px">Bricht bei Regelverstoß oder veralteter Doku. Legt die Datei als Artefakt ab.</p></section>
+<section class="card"><h3>Entwickler</h3><p>Öffnet <b>BC Atlas: Open</b> in VS Code. Die Karte zeigt das Objekt, das im Editor offen ist, mit seinen Befunden und Guides.</p><p style="margin-top: 8px">Sein Agent liest dasselbe über den MCP Server.</p></section>
+<section class="card"><h3>Product Owner</h3><p>Öffnet <b>atlas.html</b> aus dem letzten Lauf oder fragt im Chat. Sieht zuerst Start, dann je App, was dokumentiert ist.</p><p style="margin-top: 8px">Installiert nichts.</p></section>
+<section class="card"><h3>Kunde mit Quelltext</h3><p>Ein Befehl auf dem Quelltext:</p><p style="margin-top: 8px"><code>npx bc-atlas export</code></p><p style="margin-top: 8px">Die Datei öffnet auf Start: Stabilität, Sicherheit, Qualität je App, jeweils mit dem Beleg dahinter.</p></section>
+</div>
+</div>
+
+<section class="card" style="border-style: dashed">
+<p class="lbl">Was die vier Aufgaben nicht abdecken · Vorschlag</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px">
+<p><b>Einrichten.</b> Keine Aufgabe, aber die Voraussetzung für alle: Projekt wählen, Regeln, Schwellen, Elemente und Beziehungen festlegen. Heute von Hand in <code>.bca.json</code>; neu ein geführter Start mit <code>bca init</code>.</p>
+<p><b>Vergleichen · zuerst nur Git.</b> „Wird es besser oder schlechter?“ beantwortet <code>check --against</code> und <code>view --against</code> mit einem Branch, Commit oder Tag. BC Atlas speichert dabei keine eigene Historie; die Roadmap schließt künftig nur gespeicherte Historie aus. Referenzprojekt für große Bestände ist <code>microsoft/BCApps</code>.</p>
+<p><b>Laufzeitdaten · gestrichen.</b> Die Pipeline ist keine Quelle. Testergebnisse, Code Coverage und Analyzer-Berichte liest BC Atlas nicht. Ob Hilfstools wie <code>altool</code> später etwas beitragen, prüfen wir getrennt.</p>
+</div>
+</section>
+
+<section class="card">
+<p class="lbl">Regeln der Trennung</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px">
+<p><b>Ein Kern.</b> Analyse, Regeln und Doku liegen einmal im Kern, mit veröffentlichtem Schema. Keine Einbindung rechnet selbst.</p>
+<p><b>Dünne Einbindungen.</b> CLI, Extension, MCP Server und MCP App übersetzen nur: Argumente hinein, Ergebnis heraus. Keine ruft eine andere auf.</p>
+<p><b>Gleiche Namen.</b> view, check, docs, export heißen überall so und nehmen dieselben Optionen.</p>
+<p><b>Gleiche Antwort.</b> Derselbe Stand liefert in jeder Einbindung dieselben Zahlen und Befunde; ein Vertragstest sichert das.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

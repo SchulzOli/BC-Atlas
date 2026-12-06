@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Inspector und Innenansicht</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+/* kartezuerst */
+.mapc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;position:relative}
+.mapc img{mix-blend-mode:multiply;border-radius:12px}
+.zoomp{position:absolute;right:8px;bottom:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:12px;box-shadow:0 4px 16px rgba(11,27,58,.10);padding:4px;font-size:14px;color:#5a6b8c}
+.zoomp span{padding:7px 10px}.zoomp b{color:#0b1b3a}
+.vgl[aria-pressed="true"]{background:rgba(47,111,224,.12) !important;color:#1d4fb0}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">BC Atlas Warehouse Example</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="false">Start</button><button aria-pressed="true">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+</header><div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<div class="seg" role="group" aria-label="Ebene"><button aria-pressed="false">Landschaft</button><button aria-pressed="false">Apps</button><button aria-pressed="false">Module</button><button aria-pressed="false">Objekte</button><button aria-pressed="true">Prozeduren</button></div>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Layered</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Status</span> <b>Health</b> ⌄</button>
+<button class="tb vgl" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main</b> ⌄</button>
+<span style="flex: 1 1 20px"></span>
+<div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="true">Diagramm</button><button aria-pressed="false">3D</button><button aria-pressed="false">Liste</button></div>
+</div><div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)"><span style="font-size: 13px; color: #5a6b8c">Innenansicht</span><span class="act">Warehouse Processor <span aria-hidden="true">✕</span></span><button class="tb">← zurück zur Ebene Objekte</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start">
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card mapc"><div style="overflow-x: auto"><div style="position: relative; width: 980px; height: 470px">
+<div style="position: absolute; left: 290px; top: 20px; width: 400px; height: 430px; box-sizing: border-box; border: 2px solid #A96300; border-radius: 12px; background: #FFF0D6"></div>
+<p style="position: absolute; left: 304px; top: 28px; font-size: 13px; font-weight: 600; color: #0b1b3a">Codeunit 50101 Warehouse Processor</p>
+<div class="nd" style="left: 20px; top: 62px; width: 190px; height: 74px; border-color: #31783B; background: #E5F6E8"><b>Page Warehouse Requests</b><small>Aktion ProcessRequest</small></div>
+<div class="nd" style="left: 20px; top: 330px; width: 190px; height: 58px; border-color: #555555; background: #EEEEEE"><b>Enum Warehouse Handler</b><small>wählt die Implementierung</small></div>
+<div class="nd" style="left: 330px; top: 70px; width: 320px; height: 54px; border-color: #5a6b8c; background: #fff"><b>Process(var WarehouseRequest)</b><small>öffentlich · Zeile 42</small></div>
+<div class="nd" style="left: 330px; top: 160px; width: 320px; height: 54px; border-color: #5a6b8c; background: #fff"><b>Process()</b><small>öffentlich · Zeile 35</small></div>
+<div class="nd" style="left: 330px; top: 250px; width: 320px; height: 54px; border-color: #5a6b8c; background: #fff"><b>ValidateRequest(WarehouseRequest)</b><small>lokal · Zeile 50 · leer</small></div>
+<div class="nd" style="left: 330px; top: 360px; width: 320px; height: 54px; border-color: #77449A; background: #F5E5FF"><b>OnRequestProcessed()</b><small>Integration Event · Zeile 55</small></div>
+<div class="nd" style="left: 770px; top: 70px; width: 190px; height: 58px; border-color: #2362A2; background: #DCEBFF"><b>Table Warehouse Request</b><small>FindFirst · Validate · Modify</small></div>
+<div class="nd" style="left: 770px; top: 352px; width: 190px; height: 74px; border-color: #A96300; background: #FFF0D6"><b>Codeunit Warehouse Notifications</b><small>NotifyRequestProcessed</small></div>
+<svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M210 97L321.0 97.0" stroke="#4C78A8" stroke-width="2" fill="none"/><polygon points="330,97 321.0,92.5 321.0,101.5" fill="#4C78A8"/></svg><svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M210 359L281.0 359.0" stroke="#EA580C" stroke-width="2" fill="none"/><polygon points="290,359 281.0,354.5 281.0,363.5" fill="#EA580C"/></svg>
+<svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M650 105L761.0 105.0" stroke="#D55E00" stroke-width="2" fill="none"/><polygon points="770,105 761.0,100.5 761.0,109.5" fill="#D55E00"/></svg><svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M650 180L762.1 119.3" stroke="#0072B2" stroke-width="2" fill="none"/><polygon points="770,115 759.9,115.3 764.2,123.2" fill="#0072B2"/></svg>
+<svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M430 160L430.0 133.0" stroke="#4C78A8" stroke-width="2" fill="none"/><polygon points="430,124 425.5,133.0 434.5,133.0" fill="#4C78A8"/></svg><svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M560 124L560.0 241.0" stroke="#4C78A8" stroke-width="2" fill="none"/><polygon points="560,250 564.5,241.0 555.5,241.0" fill="#4C78A8"/></svg><svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M620 124L620.0 351.0" stroke="#A21CAF" stroke-width="2" fill="none"/><polygon points="620,360 624.5,351.0 615.5,351.0" fill="#A21CAF"/></svg>
+<svg aria-hidden="true" viewBox="0 0 980 470" style="position: absolute; left: 0; top: 0; width: 980px; height: 470px; pointer-events: none"><path d="M770 389L659.0 389.0" stroke="#A21CAF" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="650,389 659.0,393.5 659.0,384.5" fill="#A21CAF"/></svg>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: #33415f">
+<span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px solid #4C78A8; vertical-align: middle"></span> Triggering · calls</span><span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px solid #0072B2; vertical-align: middle"></span> Access · reads</span><span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px solid #D55E00; vertical-align: middle"></span> Access · writes</span><span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px solid #EA580C; vertical-align: middle"></span> Association · selects</span><span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px solid #A21CAF; vertical-align: middle"></span> Triggering · publishes</span><span><span aria-hidden="true" style="display: inline-block; width: 26px; border-top: 3px dashed #A21CAF; vertical-align: middle"></span> Triggering · subscribes</span></div><div class="zoomp" role="group" aria-label="Zoom"><span>−</span><span><b>100 %</b></span><span>+</span><span>Einpassen</span></div></section>
+<section class="card">
+<p class="lbl">Wie Inspector und Innenansicht zusammengehören</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Inspector = ein Knoten, auf jeder Ebene.</b> Ein Klick auf eine App, ein Modul, ein Objekt oder eine Prozedur öffnet rechts dieselbe Leiste mit den Kennzahlen dieser Ebene.</p><p><b>Innenansicht = Ebene Prozeduren für ein Objekt.</b> Sie ist kein eigener Modus mehr. Der Knopf im Inspector setzt Ebene auf Prozeduren und Bereich auf das Objekt.</p><p><b>Der Rand bleibt sichtbar.</b> Was von außen aufruft und was das Objekt außen berührt, steht links und rechts. So sieht man, welche Prozedur schreibt und welche ein Event auslöst.</p><p><b>Alle Filter gelten weiter.</b> Viewpoint, Status, Beziehungen und das Bereichsfenster wirken auch hier; Formen 2D, Diagramm und 3D ebenso.</p></div>
+</section>
+</div>
+<aside class="card" style="flex: 1 1 320px; max-width: 400px">
+<p class="lbl">Inspector</p>
+<h2 style="margin-top: 4px">Warehouse Processor</h2>
+<p>Application Component · Codeunit 50101 · <code>BCA.Example.Inventory</code></p>
+<div style="margin-top: 12px"><div class="row"><span>Sichtbarkeit</span><b>öffentlich · veröffentlicht ein Event</b></div><div class="row"><span>Wird bedient von</span><b>4 Objekten</b></div><div class="row"><span>Nutzt</span><b>2 Objekte</b></div><div class="row"><span>Zeilen</span><b>32</b></div><div class="row"><span>Prozeduren</span><b>3 und 1 Event</b></div><div class="row"><span>Komplexität</span><b>5</b></div><div class="row"><span>Erfüllt</span><b>Interface Handles Warehouse Activity</b></div><div class="row"><span>Berechtigt durch</span><b>WAREHOUSE PROCESS</b></div><div class="row"><span>Guides</span><b>2 zeigen dieses Objekt</b></div></div>
+<p class="lbl" style="margin-top: 16px">Befunde</p>
+<p style="margin-top: 6px"><span class="sev si_">INFO</span> 2 öffentliche Prozeduren ohne <code>///</code> summary: Process, Process</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button class="btn pri">Innenansicht</button><button class="btn">Quelltext · Inventory.al:28</button><button class="btn">Nur Nachbarn zeigen</button><button class="btn">Guides öffnen</button></div>
+<p class="srcl">Alle Werte stammen aus dem Beispiel <code>warehouse-app</code>. „Guides“ und das ArchiMate-Element sind neu im Inspector.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

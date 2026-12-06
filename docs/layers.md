@@ -1,13 +1,15 @@
-# Layered documentation, in sync with the source
+# The pages of the system, in sync with the source
 
-`bca layers` writes the documentation of a system in layers: from the whole
+`bca docs` writes the documentation of a system in layers: from the whole
 down to each procedure, one page per part, each with a picture and a sentence
 that says what it is. It is generated from the AL source alone, the same
 graph the [BC Atlas view](./vscode.md#the-bc-atlas-view) shows, and it is
 kept in sync: a run changes only the pages whose source changed.
 
 It documents the source as it is now, for a repository with one app or with
-many.
+many. The same run writes the
+[user guides from the AL UI tests](./al-ui-test-documentation.md) to
+`guides/` in the same folder; this page is about the pages of the system.
 
 It answers two questions, on two pages:
 
@@ -17,12 +19,14 @@ It answers two questions, on two pages:
 | How is it connected? | `architecture.md` |
 
 ```sh
-bca layers                      # docs/layers: the source as it is now
-bca layers --check              # in sync? fails when a run would change something
+bca docs                        # docs/atlas: the source as it is now
+bca docs --check                # in sync? fails when a run would change something
 ```
 
 The pages of the example with three apps are in
-[examples/layers](../examples/layers/README.md).
+[examples/docs/multi-app](../examples/docs/multi-app/README.md); the ones of
+the warehouse example, with its user guides, in
+[examples/docs/warehouse-app](../examples/docs/warehouse-app/README.md).
 
 ## How it is connected
 
@@ -40,7 +44,7 @@ The pages of the example with three apps are in
 
 | Layer | Page | Holds |
 | --- | --- | --- |
-| 0 System | `README.md` | What the system is in numbers, its picture, the way to every other layer, lenses, stories, findings, and what it was read from |
+| 0 System | `README.md` | What the system is in numbers, its picture, the way to every other layer, views, stories, findings, and what it was read from |
 | 1 Apps | `apps/<app>.md` | The objects of an app, the apps it depends on, and its namespaces |
 | 2 Namespaces | `namespaces/<name>.md` | The objects of a namespace and what it uses |
 | 3 Objects | `objects/<type>-<id>-<name>.md` | What an object is, its facts, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
@@ -50,11 +54,11 @@ Across the layers:
 
 | Page | Holds |
 | --- | --- |
-| `lenses/<lens>.md` | Each lens of the view as a page with its picture: data, calls, events, contracts, pages, permissions, visibility, findings |
+| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, organization), and every status (health, guides, permissions, coupling, visibility) |
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
 | `findings.md` | Everything the checks found, the most severe first, each linked to the objects it is about |
-| `atlas.json` | The graph itself: every node, relation, lens, finding, and story |
+| `guides/` | The [user guides](./al-ui-test-documentation.md) from the AL UI tests |
 | `layers.json` | What the folder holds, the numbers of the system, and the page of every object |
 
 Every page links one layer up and one layer down: an object names its app
@@ -62,27 +66,24 @@ and namespace; an app and a namespace list their objects; a procedure links
 to the objects it touches. Pictures are SVG diagrams, drawn by BC Atlas itself.
 
 **User guides.** The page of a page lists the user guides from the AL UI
-tests that show it, with the steps that happen there and who performs them.
-Once `bca docs generate` has written the guides (to `docs.outputDir`,
-default `docs/generated`), each is a link; and
-`bca docs generate --layers <folder>` (default `docs/layers`) links every
-guide back to the pages of the system it uses, through `layers.json`. Write the layers first, then the
-guides, then the layers again, and both sides link.
+tests that show it, with the steps that happen there and who performs them,
+each as a link into `guides/`. Every guide has an **In the system** section
+with links back to the pages of the system it uses.
 
 ## What is written, and how: the documentation profile
 
-Without settings, `bca layers` writes every page, every section, in English,
+Without settings, `bca docs` writes every page, every section, in English,
 under the names of the tables above. The profile changes that: the keys
-below, under `layers` in `.bca.json`. Settings that are not valid write
+below, under `docs` in `.bca.json`. Settings that are not valid write
 nothing; the error says what is wrong and what can be chosen.
 
 ```json
 {
-  "layers": {
-    "outputDir": "docs/layers",
-    "pages": { "stories": false, "lenses": ["data", "events"] },
+  "docs": {
+    "outputDir": "docs/atlas",
+    "pages": { "stories": false, "views": ["information", "cooperation"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
-    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Lenses"] },
+    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Views"] },
     "titles": { "Used by": "Who uses it", "README": "Our system" },
     "language": "de",
     "names": { "objects": "objekte/{type}/{name}.md", "readme": "index.md" },
@@ -103,12 +104,12 @@ nothing; the error says what is wrong and what can be chosen.
 | `language` | `de`: the fixed headings and labels in German |
 | `names` | The file name of each kind of page |
 | `templates` | A folder with your own layout per kind of page |
-| `profiles` | Named sets of these keys: `bca layers --profile management` |
+| `profiles` | Named sets of these keys: `bca docs --profile management` |
 
 ### Pages
 
 `pages` has one key per kind of page: `readme`, `architecture`, `findings`,
-`apps`, `namespaces`, `objects`, `lenses`, `stories`.
+`apps`, `namespaces`, `objects`, `views`, `stories`.
 
 - `false` leaves the kind out.
 - A list keeps the pages of the kind that match one entry: by name
@@ -117,7 +118,7 @@ nothing; the error says what is wrong and what can be chosen.
   The three kinds with one page take only `true` or `false`.
 
 A page that is not written is still named where it was linked, as text
-without a link. A lens or a story that is left out is also left out of the
+without a link. A view or a story that is left out is also left out of the
 lists of the first page.
 
 ### Scope
@@ -138,7 +139,7 @@ without a link. The first page says that the pages are about a part, and of
 what.
 
 The scope is about objects. The relations and the health in the first
-sentence, `findings.md`, the lenses, the stories, and `atlas.json` are the
+sentence, `findings.md`, the views, and the stories are the
 ones of the whole system; leave them out with `pages` when they do not fit.
 
 ### Sections
@@ -151,13 +152,13 @@ is an error that lists the ones it has:
 
 | Kind of page | Sections |
 | --- | --- |
-| `readme` | Start here, Layers, Apps, Namespaces, Lenses, Stories, Findings, Read from |
+| `readme` | Start here, Layers, Apps, Namespaces, Views, Stories, Findings, Read from |
 | `architecture` | Apps, Namespaces |
 | `findings` | Error, Warning, Info |
 | `app` | Namespaces, Depends on, Used by, Objects, Findings |
 | `namespace` | Depends on, Used by, Objects, Findings |
 | `object` | Inside, Uses, Used by, Findings |
-| `lens` | Findings |
+| `view` | Findings |
 | `story` | Its steps (`1. <title>`); `[]` leaves what stands above them |
 
 Sections are always named in English, as in this table, whatever `language`
@@ -185,7 +186,7 @@ page in German. `titles` goes over it.
 | --- | --- |
 | The titles of `architecture.md`, `findings.md`, and every section heading | The sentences made from the source: what a part is and holds, the numbers of the first page, the list under **Start here** |
 | Table headers, the names of the facts, the table of the layers | The message and fix of a finding |
-| The way up at the top of a page (`Ebene 2: Namespaces`) | The pages of lenses and stories, except their table headers and section headings |
+| The way up at the top of a page (`Ebene 2: Namespaces`) | The pages of views and stories, except their table headers and section headings |
 | The fixed sentences that explain a section, and the footer | Names from the source and its words: object types, relation kinds (`reads`, `writes`), severities |
 | The labels `Fix`, `On`, `Source` | |
 
@@ -200,7 +201,7 @@ pages. A pattern ends with `.md` and can hold folders.
 | `apps` | `apps/{name}.md` | `{name}` |
 | `namespaces` | `namespaces/{name}.md` | `{name}`, `{app}` |
 | `objects` | `objects/{type}-{id}-{name}.md` | `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}` |
-| `lenses`, `stories` | `lenses/{id}.md`, `stories/{id}.md` | `{id}`, `{name}` (the title) |
+| `views`, `stories` | `views/{id}.md`, `stories/{id}.md` | `{id}`, `{name}` (the title) |
 
 A value is written in lower case, with `-` for everything that is not a
 letter or a digit; a part that is empty (an object without a namespace) is
@@ -216,7 +217,7 @@ Two pages that would get one file are an error that names both; add
 
 `templates` is a folder, relative to the project, with a Markdown file per
 kind of page you want to lay out yourself: `readme.md`, `architecture.md`,
-`findings.md`, `app.md`, `namespace.md`, `object.md`, `lens.md`, `story.md`. A kind without a file is written as
+`findings.md`, `app.md`, `namespace.md`, `object.md`, `view.md`, `story.md`. A kind without a file is written as
 always; other files in the folder are ignored.
 
 ```markdown
@@ -267,15 +268,15 @@ A profile is a named set of the same keys, for another reader of the same
 system.
 
 ```sh
-bca layers --profile management
-bca layers --profile management --check
+bca docs --profile management
+bca docs --profile management --check
 ```
 
-- A key of the profile replaces the key of `layers` as a whole: a profile
-  with `pages` does not inherit single entries of `layers.pages`. A key it
-  does not set is the one of `layers`.
+- A key of the profile replaces the key of `docs` as a whole: a profile
+  with `pages` does not inherit single entries of `docs.pages`. A key it
+  does not set is the one of `docs`.
 - Every profile has a folder of its own: its `outputDir`, or
-  `<outputDir>-<name>` (here `docs/layers-management`) without one. Two
+  `<outputDir>-<name>` (here `docs/atlas-management`) without one. Two
   profiles with one folder are an error, because a run removes the pages it
   wrote before and no longer writes.
 - `layers.json` records the profile of its folder. A run with another
@@ -291,21 +292,20 @@ when they were written. So:
 - A run writes only the files whose content changed, and removes the ones it
   wrote before and no longer writes (an object that is gone loses its page).
   Files of yours in the folder stay.
-- `bca layers --check` writes nothing and fails (exit code 1) when a run
+- `bca docs --check` writes nothing and fails (exit code 1) when a run
   would change something. Use it in a pipeline to keep the pages from
   falling behind the source.
 
 ```json
 {
-  "layers": { "outputDir": "docs/layers", "pictures": "auto", "view": false }
+  "docs": { "outputDir": "docs/atlas", "pictures": "auto" }
 }
 ```
 
 | Setting | Default | Does |
 | --- | --- | --- |
-| `layers.outputDir` | `docs/layers` | The folder of the pages |
-| `layers.pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all) |
-| `layers.view` | `false` | Also write `view.html`, the BC Atlas view as one offline file |
+| `docs.outputDir` | `docs/atlas` | The folder of the documentation |
+| `docs.pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` (no pictures at all) |
 
 What is written, and how, is [the documentation profile](#what-is-written-and-how-the-documentation-profile).
 
@@ -313,7 +313,6 @@ What is written, and how, is [the documentation profile](#what-is-written-and-ho
 
 | You want | Use |
 | --- | --- |
-| The system explained layer by layer, in sync with the source | `bca layers` |
+| The system explained layer by layer, and the user guides, in sync with the source | `bca docs` |
 | One part of the graph as text, data, or a picture | [`bca view`](./cli-reference.md#view) |
 | The view itself as one file to share | `bca export` |
-| User guides from UI tests | [`bca docs`](./al-ui-test-documentation.md) |

@@ -17,44 +17,51 @@ editor's own Node.js runtime. Everything stays on your machine.
 
 ## First: how it works
 
-![The overview of the purchasing example: screens, logic, and data in three columns; a codeunit is selected, and its way from the screen to the tables is lit](marketing/screenshots/view.png)
+![The landscape of the purchasing example: application interfaces, application components, and data objects in three columns; a codeunit is selected, and its way from the page to the tables is lit](marketing/screenshots/view.png)
 
 The view opens on the **Overview**: how the app works, from left to right.
-The screens, the logic behind them, and the data. Lines stay quiet until you
+The application interfaces, the application components behind them, and the data objects. Lines stay quiet until you
 click something; then its way lights up, from the screen to the tables it
 ends in. A large project
 shows areas in place of single objects, and an area opens with a double
 click.
 
-## One view: a toolbar and the graph
+## Three areas: Start, Map, Setup
 
 The source code is the only fact. Everything BC Atlas reads from it is one
-graph, and the toolbar decides what you see of it:
+graph. **Start** says how the project stands and leads into the map,
+**Setup** says what is read and what the words mean, and the **Map** shows
+the graph. Three switches above the map decide what you see of it:
 
-- a **lens** shows a part: how it works, the system, the apps, the
-  namespaces, the data, the calls, the events, the contracts, the pages, the permissions, what is
-  public or internal, the findings;
-- **2D**, **Diagram**, or **3D** is the form, for any lens;
+- the **level** is how close you are: the landscape, the apps, the modules,
+  the objects, the procedures of one object;
+- the **viewpoint** is which elements and relationships show, by the names
+  of ArchiMate: layered (everything), information structure, application
+  cooperation, application structure, application usage, business process
+  cooperation (the user guides), organization;
+- the **status** is what the colors say: health, guide reach, permissions,
+  coupling, cohesion, propagation, or visibility;
+- **2D**, **Diagram**, **3D**, or **List** is the form, for any of them: the
+  list is a table of the same nodes, sortable by column;
 - **Find** lights up what you look for, **Check** puts the findings on the
   nodes they are about;
 - click a node for what it is, its findings with the fix, and its
   relations; **Go to source** opens its line;
-- double-click to go into it: an app or a namespace opens to its objects, an object to its procedures. A trail next to the lens says
-  where you are, and every part of it is one click back. Nothing jumps:
-  what stays in the picture stays where it is.
-
-There are no pages, no tabs, and no lists to learn.
+- double-click to go into it: an app or a namespace opens to its objects, an
+  object to its procedures. A trail next to the switches says where you are,
+  and every part of it is one click back. Nothing jumps: what stays in the
+  picture stays where it is.
 
 ## The same graph as a diagram, and in space
 
-![The Data lens as a diagram: tables on the right, the code that reads and writes them on the left](marketing/screenshots/diagram.png)
+![The information structure viewpoint as a diagram: tables on the right, the code that reads and writes them on the left](marketing/screenshots/diagram.png)
 
 A diagram puts the same nodes in layers, in the direction of their
 relations: who uses whom reads from left to right. In 3D, drag to turn the
 graph. The selection, the search, and what you hid in the legend stay when
 you switch.
 
-![The System lens in 3D with the findings as rings](marketing/screenshots/space.png)
+![The objects in 3D with the findings as rings](marketing/screenshots/space.png)
 
 ## Open an object
 
@@ -89,8 +96,8 @@ Press **Play** to demonstrate, **Markdown** to keep the story as a document.
 
 ## Everything you see, you can keep
 
-**Export** saves the picture (PNG, SVG), the graph (JSON), the nodes and
-relations (CSV), the lens and every story (Markdown), and a link to the view
+**Export** saves the picture (PNG, SVG), the nodes and
+relations (CSV), the view and every story (Markdown), and a link to the view
 as it is. **BC Atlas: Export…** writes the whole view as one offline HTML
 file for people without VS Code: a few hundred kilobytes for thousands of
 objects.
@@ -98,14 +105,14 @@ objects.
 ## For AI agents
 
 The extension registers the **BC Atlas MCP server**, so agents in VS Code, for
-example GitHub Copilot in agent mode, can check the health, read any lens or
-story of the view, fix a finding, and check again.
+example GitHub Copilot in agent mode, can check the health, read any level, viewpoint, status, or
+story of the map, fix a finding, and check again.
 
 ## Get started
 
 1. Install BC Atlas and open a folder with an `app.json` (or a folder above
    several apps).
-2. Click the BC Atlas icon in the activity bar, or run **BC Atlas: Open**.
+2. Click the BC Atlas icon in the activity bar, or run **BC Atlas: Open Start**.
 3. Choose **Story › What … is** for a first walk through the system.
 4. Turn on **Check** to see the findings on the graph. The Problems panel
    shows the same findings, and `bca check` gates on them in CI.
@@ -116,12 +123,13 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 
 | Command | Does |
 | --- | --- |
-| Open, Open a Lens… | Shows the view, or the view with one lens. |
-| Run Health Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
+| Open Start | Shows the view. |
+| Open Map | Shows the map, on the AL object at the cursor when there is one. |
+| Run Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
+| Write Documentation | Writes the pages of the system and the user guides from the AL UI tests (`bca docs`). |
+| Suggest Tags for UI Tests | Drafts the documentation tags of UI tests that have none (`bca docs tag`). |
 | Export… | Writes the view as one offline HTML file to share. |
-| Generate Documentation from UI Tests… | Markdown, HTML, DITA, Azure DevOps CSV, or BPMN from AL UI tests. |
-| Select Project… | Chooses the app, or a folder above several apps, to analyze. |
-| Analyze Again, Show Output | |
+| Set Up… | Chooses the app, or a folder above several apps, and opens `.bca.json`, the one file with every setting. |
 
 ## Settings
 
@@ -138,7 +146,7 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 
 The same engine is the `bc-atlas` npm package: `bca check` gates pull
 requests, `bca export` writes reports and the view as one file, and
-`bca layers --check` keeps the generated documentation in sync. See the [documentation](https://schulzoli.github.io/BC-Atlas/).
+`bca docs --check` keeps the generated documentation in sync. See the [documentation](https://schulzoli.github.io/BC-Atlas/).
 
 ## Privacy
 

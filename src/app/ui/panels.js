@@ -14,13 +14,13 @@
   const FACTS = [
     ["objectId", "ID"], ["namespace", "Namespace"], ["app", "App"], ["origin", "Origin"],
     ["publisher", "Publisher"], ["version", "Version"], ["access", "Access"], ["obsolete", "Obsolete"], ["severity", "Severity"],
-    ["objects", "Objects"], ["procedures", "Procedures"], ["lines", "Lines"], ["complexity", "Complexity"], ["uses", "Uses"], ["usedBy", "Used by"],
+    ["objects", "Objects"], ["procedures", "Procedures"], ["lines", "Lines"], ["complexity", "Complexity"], ["commits", "Commits"], ["change", "Against Git"], ["uses", "Uses"], ["usedBy", "Used by"],
     ["guides", "User guides"], ["document", "Document ID"], ["features", "Features"], ["journeys", "Journeys"], ["roles", "Roles"], ["permissions", "Permission sets"], ["actions", "Actions"],
     ["header", "Declaration"]
   ];
-  const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["objects", "Objects"], ["findings", "Findings"]];
+  const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["commits", "Commits"], ["objects", "Objects"], ["findings", "Findings"]];
 
-  /** The legend: what the lens shows, its kinds of node and relation to switch on and off. */
+  /** The legend: what shows, its classes of node and kinds of relation to switch on and off. */
   function legend(scene, { hidden, off, fold }) {
     const counts = new Map();
     for (const edge of scene.edges) counts.set(edge[2], (counts.get(edge[2]) ?? 0) + 1);
@@ -32,13 +32,15 @@
 
   /**
    * The inspector of the selected node: its facts, what can be done with it,
-   * the lenses it is in, its findings, and its relations.
+   * the viewpoints it is in, its findings, and its relations.
    */
-  function inspector({ scene, index, findings, off, kindNames, canOpen, sides, focus, live }) {
+  function inspector({ scene, index, findings, off, kindNames, canOpen, sides, focus, live, numbers = [] }) {
     const { node } = scene.entries[index];
     const facts = FACTS.filter(([key]) => node[key] !== undefined && node[key] !== "").map(([key, label]) => [label, node[key]]);
     if (node.level) facts.splice(3, 0, ["Visibility", `${node.level}${node.canBe ? `; can be ${node.canBe}` : ""}${node.why ? ` (${node.why})` : ""}`]);
     if (node.file) facts.push(["Source", `${node.file}${node.line ? `:${node.line}` : ""}`]);
+    // The numbers of an app or a namespace, and how far a change to an object reaches.
+    facts.push(...numbers);
     const out = new Map();
     const into = new Map();
     for (const [from, to, kind] of scene.edges) {
@@ -52,21 +54,22 @@
     const kind = node.kind === "object" || node.kind === "member" ? node.type : kindNames[node.kind] ?? node.kind;
     return `
       <header>
-        <div style="flex:1;min-width:0"><div class="kind"><i style="background:${esc(scene.nodes[index].color)}"></i>${esc(kind)}${node.external ? " · other app" : ""}</div><h2>${esc(node.label)}</h2></div>
+        <div style="flex:1;min-width:0"><div class="kind" data-part="kind"><i style="background:${esc(scene.nodes[index].color)}"></i>${esc(kind)}${node.external ? " · other app" : ""}${node.element ? ` <span class="element" title="The ArchiMate element: ${esc(node.layer)}, ${esc(node.aspect)}">${esc(String(node.element).replace(/([a-z])([A-Z])/gu, "$1 $2"))}</span>` : ""}</div><h2>${esc(node.label)}</h2></div>
         <button class="close" data-close aria-label="Close" title="Close (Esc)">×</button>
       </header>
       ${node.about || node.caption ? `<p class="about">${rich(node.about ?? node.caption)}</p>` : ""}
-      ${facts.length ? `<dl class="facts">${facts.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>` : ""}
-      <div class="actions">
+      ${facts.length ? `<dl class="facts" data-part="facts">${facts.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>` : ""}
+      <div class="actions" data-part="actions">
         ${canOpen ? `<button class="btn primary" data-act="inside" title="${node.kind === "object" ? "Its procedures and what each does" : "Its objects and what they do with each other"} (double click)">Open</button>` : ""}
         <button class="btn" data-act="focus">${focus === node.id ? "Show all" : "Neighbors"}</button>
         ${node.file ? `<button class="btn" data-act="source">${live ? "Go to source" : "Source"}</button>` : ""}
         <button class="btn" data-act="link">Link</button>
       </div>
-      ${sides.length ? `<h3>See in</h3><div class="chips sides">${sides.map((lens) => `<button class="chip" data-side="${esc(lens.id)}" title="${esc(lens.summary)}">${esc(lens.title)}</button>`).join("")}</div>` : ""}
+      ${sides.length ? `<h3>See in</h3><div class="chips sides">${sides.map((viewpoint) => `<button class="chip" data-side="${esc(viewpoint.id)}" title="${esc(viewpoint.summary)}">${esc(viewpoint.title)}</button>`).join("")}</div>` : ""}
       ${findings.length ? `<h3>${plural(findings.length, "finding")}</h3>${findings.slice(0, 20).map((finding) => `<div class="finding ${esc(finding.severity)}"><b>${esc(finding.severity)} · ${esc(finding.rule)}</b><p>${rich(finding.message)}</p>${finding.fix ? `<p class="fix">${rich(finding.fix)}</p>` : ""}</div>`).join("")}` : ""}
-      ${out.size ? `<h3>From here</h3><ul class="rows">${rows(out, "→")}</ul>` : ""}
-      ${into.size ? `<h3>To here</h3><ul class="rows">${rows(into, "←")}</ul>` : ""}`;
+      ${out.size ? `<h3>From here</h3><ul class="rows" data-part="relations">${rows(out, "→")}</ul>` : ""}
+      ${into.size ? `<h3>To here</h3><ul class="rows" data-part="relations">${rows(into, "←")}</ul>` : ""}
+      ${out.size || into.size ? "" : '<p class="about" data-part="relations">No relation in this view.</p>'}`;
   }
 
   /** The bar of a story: the step, where it is, and the controls. */
@@ -86,22 +89,56 @@
 
   // The menus of the toolbar, by the data-menu of their button.
   const menus = {
-    // The lenses by what they answer; each in one line, its full text on hover.
-    lens: ({ atlas, state }) => {
-      const sections = new Map();
-      for (const lens of atlas.lenses) (sections.get(lens.section ?? "More") ?? sections.set(lens.section ?? "More", []).get(lens.section ?? "More")).push(lens);
-      return [...sections].map(([section, lenses]) => `<h3>${esc(section)}</h3>${lenses.map((lens) =>
-        `<button class="item line" role="menuitem" data-set-lens="${esc(lens.id)}" title="${esc(lens.summary)}" ${lens.id === state.lens && !state.inside ? 'aria-current="true"' : ""}><b>${esc(lens.title)}</b><small>${esc(lens.hint ?? lens.summary)}</small></button>`).join("")}`).join("");
-    },
+    // The viewpoints by their ArchiMate names; each in one line, its full text on hover.
+    viewpoint: ({ atlas, state }) => `<h3>Viewpoint: which elements and relationships</h3>${atlas.viewpoints.map((viewpoint) =>
+      `<button class="item line" role="menuitemradio" data-set-viewpoint="${esc(viewpoint.id)}" title="${esc(viewpoint.summary)}" ${viewpoint.id === state.viewpoint ? 'aria-current="true"' : ""}><b>${esc(viewpoint.title)}</b><small>${esc(viewpoint.hint)}</small></button>`).join("")}`,
+    // What the colors say; none: what each node is.
+    status: ({ atlas, state }) => `<h3>Status: what the colors say</h3>${[{ id: "", title: "None", summary: "Each node in the color of what it is." }, ...atlas.statuses].map((status) =>
+      `<button class="item line" role="menuitemradio" data-set-status="${esc(status.id)}" title="${esc(status.summary)}" ${status.id === state.status ? 'aria-current="true"' : ""}><b>${esc(status.title)}</b><small>${esc(status.summary)}</small></button>`).join("")}`,
     story: ({ atlas, state }) => `${atlas.stories.map((story) => `<button class="item" role="menuitem" data-set-story="${esc(story.id)}" ${story.id === state.story ? 'aria-current="true"' : ""}><b>${esc(story.title)}</b><span>${plural(story.steps.length, "step")}</span><small>${esc(story.summary)}</small></button>`).join("")}
       <hr><p class="text" style="color:var(--muted);font-size:12.5px">A story is generated from the source. It explains, documents, tests, or demonstrates the system on the graph, and saves as Markdown.</p>`,
     view: ({ state }) => {
-      const colors = [["", "As the lens does"], ["type", "Type"], ["namespace", "Namespace"], ["app", "App"], ["level", "Visibility"], ["findings", "Findings"]];
-      const groups = [["", "As the lens does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["none", "Nothing"]];
+      const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
       const select = (name, options, value) => `<label class="field"><span>${name}</span><select data-view="${name.toLowerCase()}">${options.map(([key, label]) => `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
-      return `${select("Color", colors, state.color)}${select("Size", SIZES, state.size)}${select("Group", groups, state.group)}
+      return `${select("Group", groups, state.group)}${select("Size", SIZES, state.size)}
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
         <hr><div class="actions"><button class="btn" data-view-act="arrange">Arrange again</button><button class="btn" data-view-act="reset">Reset the view</button></div>`;
+    },
+    // One place for every filter: saved ones, the scope, the focus, elements, relationships, state, and hide or dim.
+    filter: ({ atlas, scene, state, now, names, live }) => {
+      const S = globalThis.BCA_SCENE;
+      const only = S.split(now.only);
+      const out = new Set(only.exclude.map((name) => name.toLowerCase()));
+      const asked = (now.state ?? "").split("|").filter((entry) => S.SEVERITIES.includes(entry));
+      const states = new Set(asked.length ? asked : S.SEVERITIES);
+      const scope = S.split(now.in);
+      const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
+      const chip = (attribute, key, label, off, color) => `<button class="chip ${off ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!off}" title="Show or leave out">${color ? `<i style="color:${esc(color)}"></i>` : ""}${esc(label)}</button>`;
+      const types = [...new Map(atlas.nodes.filter(({ kind }) => kind !== "rule").map((node) => [node.kind === "object" ? node.type : node.kind, node.color])).entries()].sort(([a], [b]) => a.localeCompare(b));
+      const relations = atlas.relations.filter(({ kind }) => !["error", "warning", "info"].includes(kind));
+      const saved = Object.keys(atlas.filters ?? {});
+      const direction = [["both", "Both sides"], ["in", "What leads to it"], ["out", "What it leads to"]];
+      return `
+        ${saved.length ? `<h3>Saved in .bca.json</h3>${saved.map((name) => `<div class="step"><button class="item" role="menuitemradio" data-filter-use="${esc(name)}" ${name === state.filter ? 'aria-current="true"' : ""}><b>${esc(name)}</b></button>${live ? `<button class="mini" data-filter-drop="${esc(name)}" title="Remove from .bca.json" aria-label="Remove ${esc(name)}">×</button>` : ""}</div>`).join("")}<hr>` : ""}
+        <h3>Scope</h3>
+        <p class="text">${scope.include.length || scope.exclude.length ? `${scope.include.length ? `Only ${esc(scope.include.map(short).join(", "))}` : "Everything"}${scope.exclude.length ? `, without ${esc(scope.exclude.map(short).join(", "))}` : ""}.` : "The whole project."}</p>
+        <div class="actions"><button class="btn" data-filter-act="scope">Choose apps, modules, objects…</button></div>
+        <h3>Focus</h3>
+        ${names.focus ? `<p class="text"><b>${esc(names.focus)}</b>${names.path ? ` to <b>${esc(names.path)}</b>: the shortest ways` : " and what is near it"}.</p>
+          ${names.path ? "" : `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3, 4].map((depth) => `<option ${String(depth) === String(now.depth) ? "selected" : ""}>${depth}</option>`).join("")}</select></label>`}
+          <label class="field"><span>Direction</span><select data-view="direction">${direction.map(([key, label]) => `<option value="${key === "both" ? "" : key}" ${(now.direction || "both") === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+          <div class="actions">${names.selected && !names.path ? `<button class="btn" data-filter-act="path">Path to ${esc(names.selected)}</button>` : ""}${names.path ? `<button class="btn" data-filter-act="nopath">Near it, not the path</button>` : ""}<button class="btn" data-filter-act="nofocus">Show all</button></div>`
+          : `<p class="text" style="color:var(--muted)">${names.selected ? "" : "Select a node first. "}Only a node and what is near it, where it leads, or the way to another node.</p>${names.selected ? `<div class="actions"><button class="btn" data-filter-act="focus">Focus on ${esc(names.selected)}</button></div>` : ""}`}
+        <h3>Elements</h3>
+        <div class="chips">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()), color)).join("")}</div>
+        <h3>Relationships</h3>
+        <div class="chips">${relations.map(({ kind, color }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()), color)).join("")}</div>
+        <h3>State</h3>
+        <div class="chips">${[["error", "with an error"], ["warning", "with a warning"], ["info", "with an info"], ["none", "without a finding"]].map(([key, label]) => chip("data-filter-state", key, label, !states.has(key))).join("")}</div>
+        <hr>
+        <label class="field wide"><span>What is left out</span><select data-view="dim"><option value="">goes away</option><option value="1" ${now.dim ? "selected" : ""}>steps back</option></select></label>
+        <label class="field wide"><span>Keep as</span><input type="text" id="filter-name" placeholder="a name" value="${esc(state.filter)}" autocomplete="off" spellcheck="false"></label>
+        <div class="actions"><button class="btn primary" data-filter-act="save" title="${live ? "Keeps the filter in .bca.json" : "Copies the filter for .bca.json: an exported file does not write"}">${live ? "Save in .bca.json" : "Copy for .bca.json"}</button><button class="btn" data-filter-act="reset">Reset</button></div>`;
     },
     export: ({ exports }) => exports.map(([id, title, text]) => `<button class="item" role="menuitem" data-export="${id}"><b>${title}</b><small>${text}</small></button>`).join(""),
     sync: ({ atlas, scene, live, snapshot }) => `
@@ -110,9 +147,202 @@
         : `Read on ${esc(new Date(snapshot.generatedAt).toLocaleString())} with BC Atlas ${esc(atlas.version)}. Run <code>bca export</code> again to bring it up to date.`}</p>
       <p class="text" style="color:var(--muted)">The source code is the only fact. Everything you see is generated from it.</p>
       <h3>Read from</h3>
-      <dl class="facts">${[["This lens", scene.lens.reads], ...atlas.sources].map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl>
+      <dl class="facts">${[["This view", scene.view.reads], ...atlas.sources].map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl>
       ${live ? `<div class="actions"><button class="btn" data-sync="refresh">Read the source again</button></div>` : ""}`
   };
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, menus };
+  /**
+   * The active filters, as chips above the map: each says what it does, and a click takes it away.
+   * @param parts [{ key, label, title }] from atlas.js
+   */
+  const chips = (parts) => parts.map(({ key, label, title }) => `<button class="chip" data-chip="${esc(key)}" title="${esc(title ?? "Remove this filter")}">${esc(label)}<span aria-hidden="true">×</span></button>`).join("");
+
+  /**
+   * The scope as a tree: the project, its apps, their namespaces, and their objects.
+   * @param tree [{ app, selector, count, modules: [{ name, selector, objects: [{ label, type, selector, checked }] }] }]
+   */
+  function scope(tree, title) {
+    const box = (selector, label, extra = "", checked = false) => `<label><input type="checkbox" data-scope="${esc(selector)}" ${checked ? "checked" : ""}> <span>${esc(label)}</span>${extra}</label>`;
+    return `
+      <form method="dialog">
+        <header><h2>Scope</h2><p>What of ${esc(title)} the map shows. Everything checked: the whole project.</p></header>
+        <div class="tree">
+          ${tree.map((app) => `<details open><summary>${box(app.selector, app.app, ` <small>${fmt(app.count)}</small>`)}</summary>
+            ${app.modules.map((module) => `<details><summary>${box(module.selector, module.name || "No namespace", ` <small>${fmt(module.objects.length)}</small>`)}</summary>
+              <div class="leaves">${module.objects.map((object) => box(object.selector, object.label, ` <small>${esc(object.type)}</small>`, object.checked)).join("")}</div></details>`).join("")}</details>`).join("")}
+        </div>
+        <footer><button class="btn" type="button" data-scope-act="all">Whole project</button><span class="spacer"></span><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="apply">Apply</button></footer>
+      </form>`;
+  }
+
+  /**
+   * The map as a list: a table of the same nodes, grouped like the map, sortable by column.
+   * @param table S.table(...); lit: the rows a search or a story step lights up; selected: the index of the selected node
+   */
+  function list(scene, table, { lit, selected }) {
+    const { columns, groups, sort, descending } = table;
+    const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
+    const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name"
+      ? `<th scope="row"><i style="background:${scene.nodes[index].color}"></i>${esc(cells.name)}</th>`
+      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
+    const S = globalThis.BCA_SCENE;
+    const body = groups.map(({ title, rows, metrics }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small>${metrics ? `<span class="metrics">${esc(S.metricsText(metrics))}</span>` : ""}</th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
+    return `<table>${head}${body}</table>`;
+  }
+
+  /**
+   * Start: the dashboard of the project. Every tile names its source, and every number is a way to
+   * the nodes or the findings behind it.
+   * @param tiles what BCA_SCENE.dashboard gives: the tiles of `dashboard` in .bca.json with their facts
+   */
+  function start({ atlas, tiles }) {
+    const { summary } = atlas;
+    const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
+    // A number with what it counts: a button when something is behind it.
+    const number = ({ count, title, go, id }, tone = "") => (go && count
+      ? `<button class="num ${tone}" ${to(go)} data-number="${esc(id ?? title)}" title="Show ${esc(title)} on the map"><b>${fmt(count)}</b><span>${esc(title)}</span></button>`
+      : `<span class="num none ${tone}" data-number="${esc(id ?? title)}"><b>${fmt(count)}</b><span>${esc(title)}</span></span>`);
+    const way = ({ go, title, summary: text, nodes, relations, count }, unit) => `<button class="way" ${to(go)}><b>${esc(title)}</b><span>${nodes === undefined ? plural(count, unit) : `${plural(nodes, "node")}, ${plural(relations, "relation")}`}</span>${text ? `<small>${esc(text)}</small>` : ""}</button>`;
+    const share = (part, whole) => (whole ? `${Math.round((part / whole) * 100)} %` : "");
+    const bar = (parts, whole) => (whole ? `<div class="bar" aria-hidden="true">${parts.map(({ id, count }) => `<i class="${esc(id)}" style="flex:${count}"></i>`).join("")}</div>` : "");
+    const body = {
+      health: (tile) => `
+        <p class="big">${tile.passed ? "Check passed" : "Check failed"}</p>
+        <div class="nums">${tile.severities.map((severity) => number({ ...severity, title: plural(severity.count, severity.id).replace(/^[\d.,\s]+/u, "") }, severity.id)).join("")}</div>
+        <p>It fails on ${esc(tile.failOn)}.</p>
+        <div class="actions"><button class="btn primary" ${to(tile.go)}>Show on the map</button></div>`,
+      todo: (tile) => (tile.rules.length ? `
+        <ol class="todo">${tile.rules.slice(0, tile.size === "wide" ? 12 : 6).map((rule) => `<li class="${esc(rule.severity)}"><button ${to(rule.go)} data-number="${esc(rule.id)}" title="Show the nodes of ${esc(rule.title)}"><b>${fmt(rule.count)}</b><span><code>${esc(rule.title)}</code>${rule.fix && rule.count === 1 ? `<small>${esc(rule.fix)}</small>` : ""}</span></button></li>`).join("")}</ol>
+        ${tile.rules.length > (tile.size === "wide" ? 12 : 6) ? `<p>And ${plural(tile.rules.length - (tile.size === "wide" ? 12 : 6), "more rule")}.</p>` : ""}
+        ${tile.story ? `<div class="actions"><button class="btn" ${to(tile.story)}>What to fix, step by step</button></div>` : ""}` : `<p class="big">Nothing to do</p><p>No rule of the check has a finding.</p>`),
+      guides: (tile) => (tile.guides.count ? `
+        <div class="nums">${number({ ...tile.guides, id: "guides", title: tile.guides.count === 1 ? "user guide" : "user guides" })}</div>
+        <p>Of ${plural(tile.objects, "object")}, the guides reach ${share(tile.reach[0].count + tile.reach[1].count, tile.objects)}.</p>
+        ${bar(tile.reach, tile.objects)}
+        <div class="nums small">${tile.reach.map((entry) => number(entry, entry.id)).join("")}</div>
+        ${tile.stories.map((story) => way(story, "step")).join("")}` : `<p class="big">No user guide yet</p><p>A guide is written from an AL UI test with documentation tags. <code>bca docs tag</code> drafts the tags of the tests that have none.</p>`),
+      permissions: (tile) => (tile.sets.count || tile.needing ? `
+        <div class="nums">${number({ ...tile.sets, id: "sets", title: tile.sets.count === 1 ? "permission set" : "permission sets" })}</div>
+        <p>${tile.needing ? `Of ${plural(tile.needing, "object")} that need a permission, ${share(tile.classes[0].count, tile.needing)} are in a permission set.` : "No object needs a permission."}</p>
+        ${bar(tile.classes, tile.needing)}
+        <div class="nums small">${tile.classes.map((entry) => number(entry, entry.id)).join("")}</div>` : `<p class="big">No permission set</p><p>The source has no object a permission set could permit.</p>`),
+      map: (tile) => `
+        ${tile.filter ? `<p>Through the filter <b>${esc(tile.filter)}</b> of .bca.json.</p>` : ""}
+        <div class="ways"><div><h3>By level</h3>${tile.levels.map((level) => way(level)).join("")}</div>
+        <div><h3>By viewpoint</h3>${tile.viewpoints.map((viewpoint) => way(viewpoint)).join("")}</div>
+        ${tile.filters.length || tile.stories.length ? `<div>${tile.stories.length ? `<h3>Stories</h3>${tile.stories.map((story) => way(story, "step")).join("")}` : ""}${tile.filters.length ? `<h3>Filters</h3>${tile.filters.map((filter) => way(filter)).join("")}` : ""}</div>` : ""}</div>`,
+      metrics: (tile) => `
+        <div class="nums">${tile.totals.map((total) => number({ ...total, title: total.count === 1 ? total.title.replace(/s$/u, "") : total.title })).join("")}</div>
+        <div class="nums small">${tile.types.map((type) => number(type)).join("")}</div>`,
+      sources: (tile) => `<dl class="facts">${tile.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl><div class="actions"><button class="btn" ${to(tile.go)}>Open Setup</button></div>`,
+      changes: (tile) => (tile.classes ? `
+        <p>The working copy against <b>${esc(tile.against)}</b> (${esc(tile.commit)}).</p>
+        <div class="nums">${tile.classes.map((entry) => number(entry, entry.id)).join("")}</div>
+        ${tile.guides.length ? `<h3>${plural(tile.guides.length, "user guide")} to look at again</h3><div class="ways"><div>${tile.guides.slice(0, 8).map((guide) => `<button class="way" ${to(guide.go)}><b>${esc(guide.title)}</b></button>`).join("")}</div></div>${tile.guides.length > 8 ? `<p>And ${fmt(tile.guides.length - 8)} more.</p>` : ""}` : `<p>No user guide shows a page that changed.</p>`}
+        ${tile.hot.length ? `<h3>Changes most often</h3><div class="nums small">${tile.hot.map((entry) => number(entry)).join("")}</div>` : ""}
+        <div class="actions"><button class="btn" ${to(tile.go)}>Open the changes</button></div>`
+        : `<p class="big">Nothing to compare with</p><p>Name a branch, tag, or commit: <code>--against main</code>, or <code>sources.git.against</code> in .bca.json.</p>`)
+    };
+    const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
+    return `
+      <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p></header>
+      ${atlas.unread?.length ? `<p class="notice" data-notice="unread"><b>${plural(atlas.unread.length, "file")} with a syntax error:</b> ${esc(atlas.unread.slice(0, 5).join(", "))}${atlas.unread.length > 5 ? `, and ${fmt(atlas.unread.length - 5)} more` : ""}. The map shows what could be read of ${atlas.unread.length === 1 ? "it" : "them"}; fix the syntax in the AL editor and the rest appears.</p>` : ""}
+      <div class="tiles">${tiles.map((tile) => `
+        <section class="tile ${tile.size === "wide" ? "wide" : ""}${tone(tile)}" data-tile="${esc(tile.tile)}">
+          <h2>${esc(tile.title)}</h2>${body[tile.tile](tile)}
+          <small class="source">${rich(tile.source)}</small>
+        </section>`).join("")}
+      </div>`;
+  }
+
+  /**
+   * Setup: what BC Atlas reads, every rule of the check with its definition, severity, and threshold,
+   * and what the words of the map mean. With `edit` (VS Code) the settings are controls that write .bca.json.
+   */
+  function setup({ atlas, live, edit }) {
+    const titled = (name) => name.replace(/([a-z])([A-Z])/gu, "$1 $2");
+    const counted = (items, key) => {
+      const counts = new Map();
+      for (const item of items) for (const name of [].concat(key(item))) counts.set(name, (counts.get(name) ?? 0) + 1);
+      return counts;
+    };
+    const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
+    const MAP = { area: "map", level: "objects", viewpoint: "layered" };
+    const important = new Set((atlas.important ?? []).map((name) => name.toLowerCase().replace(/[\s_-]+/gu, "")));
+    const marked = (...names) => (names.some((name) => important.has(String(name).toLowerCase().replace(/[\s_-]+/gu, ""))) ? ' class="important" title="Counts in this project (important in .bca.json)"' : "");
+    const setting = (path) => esc(JSON.stringify(path));
+    const { failOn, rules } = atlas.check;
+
+    // The check: what it fails on, and every rule.
+    const level = (rule) => (edit
+      ? `<select data-setting='${setting(rule.setting)}' aria-label="Severity of ${esc(rule.id)}">${[...(rule.default === "found" && !["error", "warning", "info", "off"].includes(rule.severity) ? [["found", "as found"]] : []), ["error", "error"], ["warning", "warning"], ["info", "info"], ["off", "off"]].map(([value, label]) => `<option value="${value}" ${value === rule.severity ? "selected" : ""}>${label}</option>`).join("")}</select>`
+      : `<span class="level ${esc(rule.severity)}">${rule.severity === "found" ? "as found" : esc(rule.severity)}</span>`);
+    const limit = (rule) => (!rule.threshold ? "" : edit
+      ? `<label class="limit">more than <input type="number" min="1" step="1" value="${rule.threshold.value}" data-setting='${setting(rule.threshold.setting)}' data-number aria-label="Limit of ${esc(rule.id)}"> ${esc(rule.threshold.unit)}</label>`
+      : `<span class="limit">more than <b>${fmt(rule.threshold.value)}</b> ${esc(rule.threshold.unit)}</span>`);
+    const findings = (rule) => (rule.findings
+      ? `<button class="link" ${to({ ...MAP, status: "health", state: rule.id })} title="Show the nodes on the map">${fmt(rule.findings)}</button>`
+      : rule.severity === "off" ? "" : "0");
+    const check = `
+      <section class="tile wide" data-tile="check"><h2>Check</h2>
+        <p>The rules of <code>bca check</code>. The check fails on ${edit
+    ? `<select data-setting='${setting(["check", "failOn"])}' aria-label="The check fails on">${["error", "warning", "info", "never"].map((value) => `<option ${value === failOn ? "selected" : ""}>${value}</option>`).join("")}</select>`
+    : `<b>${esc(failOn)}</b>`}${failOn === "never" ? "" : " and above"}. ${edit ? "A change is shown before it is written to <code>.bca.json</code>." : "The <code>check</code> section of <code>.bca.json</code> sets them."}</p>
+        <table class="rules"><thead><tr><th>Rule</th><th>What it finds</th><th>Severity</th><th class="number">Findings</th></tr></thead><tbody>${rules.map((rule) => `
+          <tr data-rule="${esc(rule.id)}" class="${rule.severity === "off" ? "off" : ""}"><th scope="row"><b>${esc(rule.title)}</b><code>${esc(rule.id)}</code></th>
+            <td>${rich(rule.definition)}${rule.threshold ? `<br>${limit(rule)}` : ""}${rule.needs ? `<br><small>Needs ${rich(`\`${rule.needs}\``)} in .bca.json.</small>` : ""}</td>
+            <td>${level(rule)}</td><td class="number">${findings(rule)}</td></tr>`).join("")}</tbody></table>
+        <small class="source">From <code>check</code> in .bca.json; what is not set there has its default</small>
+      </section>`;
+
+    // The glossary: every word of the map with what it means.
+    const words = (title, text, items, id) => `<section class="tile wide" data-tile="${id}"><h2>${title}</h2><p>${text}</p><dl class="facts">${items.map(({ id: key, title: name, summary: about }) => `<dt${marked(key, name)}>${esc(name)}</dt><dd>${esc(about)}</dd>`).join("")}</dl></section>`;
+    const nodes = counted(atlas.nodes, (node) => node.element);
+    const types = new Map();
+    for (const node of atlas.nodes) {
+      const type = node.kind === "object" ? node.type : node.kind;
+      const entry = types.get(type) ?? types.set(type, { element: node.element, count: 0 }).get(type);
+      entry.count++;
+    }
+    const elements = Object.entries(atlas.glossary.elements).map(([name, definition]) => {
+      const [layer, aspect] = [atlas.nodes.find((node) => node.element === name)?.layer, atlas.nodes.find((node) => node.element === name)?.aspect];
+      const own = [...types].filter(([, entry]) => entry.element === name).sort((a, b) => b[1].count - a[1].count);
+      return `<tr data-element="${esc(name)}"><th scope="row"${marked(name, titled(name))}>${esc(titled(name))}<small>${esc(layer)}, ${esc(aspect)}</small></th><td>${esc(definition)}
+        <dl class="in-al">${own.map(([type, entry]) => `<dt><button class="link" ${to({ ...MAP, only: type })} title="Show on the map">${esc(type)}</button> <small>${fmt(entry.count)}</small></dt><dd>${esc(atlas.glossary.types[type] ?? "")}</dd>`).join("")}</dl></td>
+        <td class="number"><button class="link" ${to({ ...MAP, only: name })} title="Show on the map">${fmt(nodes.get(name) ?? 0)}</button></td></tr>`;
+    });
+    const kinds = new Map();
+    for (const relation of atlas.relations) (kinds.get(relation.relationship) ?? kinds.set(relation.relationship, []).get(relation.relationship)).push(relation);
+    const relationships = Object.entries(atlas.glossary.relationships).map(([name, definition]) => `<tr data-relationship="${esc(name)}"><th scope="row"${marked(name)}>${esc(name)}</th><td>${esc(definition)}
+        <dl class="in-al">${(kinds.get(name) ?? []).map((relation) => `<dt><i class="line" style="color:${esc(relation.color)}"></i>${esc(relation.kind)}${relation.access ? ` <small>${esc(relation.access)}</small>` : ""}${relation.reversed ? " <small>reversed</small>" : ""}</dt><dd>${esc(atlas.glossary.relations[relation.kind] ?? "")}</dd>`).join("")}</dl></td></tr>`);
+
+    return `
+      <header><h1>Setup</h1><p>What BC Atlas reads for ${esc(atlas.title)}, what the check asks for, and what the words of the map mean. ${edit ? "Every setting of the project is in <code>.bca.json</code>; a change here is shown first and then written there." : live ? "Every setting of the project is in <code>.bca.json</code>." : "Every setting of the project is in <code>.bca.json</code>; this page shows them and changes nothing."}</p></header>
+      <div class="tiles">
+        <section class="tile wide" data-tile="sources"><h2>Read from</h2><dl class="facts">${atlas.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl></section>
+        ${check}
+        ${words("Levels", "How close the map is.", atlas.levels, "levels")}
+        ${words("Viewpoints", "Which elements and relationships show, by the name of the ArchiMate viewpoint.", atlas.viewpoints, "viewpoints")}
+        ${words("Statuses", "What the colors say, on every level and in every viewpoint.", atlas.statuses, "statuses")}
+        ${words("Metrics", "The numbers of a node: its size on the map, and the columns of the list.", atlas.glossary.metrics, "metrics")}
+        <section class="tile wide" data-tile="elements"><h2>Elements</h2><p>Every node is an ArchiMate element. What AL knows more exactly, such as table or codeunit, is a fact of the node.</p>
+          <table class="glossary"><thead><tr><th>Element</th><th>What it is, and what it is in AL</th><th class="number">Nodes</th></tr></thead><tbody>${elements.join("")}</tbody></table>
+          <small class="source">Elements of the ArchiMate specification; the mapping is docs/archimate.md</small></section>
+        <section class="tile wide" data-tile="relationships"><h2>Relationships</h2><p>Every relation is an ArchiMate relationship; its kind in AL stays next to it. Reversed: BC Atlas draws "A uses B", ArchiMate says "B serves A".</p>
+          <table class="glossary"><thead><tr><th>Relationship</th><th>What it says, and what it is in AL</th></tr></thead><tbody>${relationships.join("")}</tbody></table>
+          <small class="source">Relationships of the ArchiMate specification; the mapping is docs/archimate.md</small></section>
+      </div>`;
+  }
+
+  /** A change of .bca.json before it is written: the lines that go and the lines that come. */
+  function change({ file, lines }) {
+    return `
+      <form method="dialog">
+        <header><h2>Change ${esc(file)}</h2><p>${lines.length ? `${plural(lines.length, "line")} of the file ${lines.length === 1 ? "changes" : "change"}. Nothing else is touched.` : "The file already says this."}</p></header>
+        <div class="diff">${lines.map(({ line, before, after }) => `${before === undefined ? "" : `<div class="old"><span>${line}</span><code>- ${esc(before)}</code></div>`}${after === undefined ? "" : `<div class="new"><span>${line}</span><code>+ ${esc(after)}</code></div>`}`).join("")}</div>
+        <footer><span class="spacer"></span><button class="btn" value="cancel">Cancel</button>${lines.length ? '<button class="btn primary" value="write">Write</button>' : ""}</footer>
+      </form>`;
+  }
+
+  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, chips, scope, change, menus, start, setup };
 })();

@@ -156,7 +156,8 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   t.after(() => extension.deactivate());
   await extension.activate(context);
 
-  // Every command of the manifest is registered.
+  // Seven commands, named like the areas and the tasks; every one is registered.
+  assert.deepEqual(manifest.contributes.commands.map(({ command }) => command), ["bcAtlas.start", "bcAtlas.map", "bcAtlas.check", "bcAtlas.docs", "bcAtlas.tag", "bcAtlas.export", "bcAtlas.setup"]);
   for (const { command } of manifest.contributes.commands) assert.ok(registered.commands.has(command), `${command} is not registered`);
 
   // The first analysis fills the status bar, Problems, CodeLens, and the side bar.
@@ -179,30 +180,36 @@ test("the extension analyzes the workspace and fills the editor and the panel", 
   const [definition] = registered.mcp[0].provider.provideMcpServerDefinitions();
   assert.match(definition.args[0], /src[\\/]mcp\.js$/u);
 
-  // The panel shows the one view with a strict policy and answers its requests.
-  await registered.commands.get("bcAtlas.open")("#lens=modules");
+  // The panel shows the one page with a strict policy and answers its requests.
+  await registered.commands.get("bcAtlas.start")("#level=modules&viewpoint=information");
   const panel = registered.webviews[0];
   assert.match(panel.webview.html, /Content-Security-Policy" content="default-src 'none'/u);
   assert.match(panel.webview.html, /"mode":"vscode"/u);
-  assert.match(panel.webview.html, /history\.replaceState\(null, "", "#lens=modules"\)/u);
+  assert.match(panel.webview.html, /history\.replaceState\(null, "", "#level=modules&viewpoint=information"\)/u);
+  // The same page as the exported file: the three areas, and the three switches of the map.
+  for (const id of ["areas", "levels", "viewpoint-button", "status-button", "start", "setup"]) assert.ok(panel.webview.html.includes(`id="${id}"`), id);
   await panel.receive({ type: "request", id: 7, method: "atlas", params: {} });
   const response = panel.posted.find(({ id }) => id === 7);
-  assert.deepEqual(response.result.lenses.slice(0, 3).map(({ id }) => id), ["overview", "system", "apps"]);
+  assert.deepEqual(response.result.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
+  assert.deepEqual(response.result.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "organization"]);
+  assert.deepEqual(response.result.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
   assert.ok(response.result.stories.length > 0);
   await panel.receive({ type: "request", id: 8, method: "nope", params: {} });
   assert.match(panel.posted.find(({ id }) => id === 8).error, /unknown method/u);
   // What the view tells about its state needs no answer.
-  await panel.receive({ type: "state", lens: "modules" });
+  await panel.receive({ type: "state", area: "map", view: "the level Modules, the viewpoint Information Structure" });
 
-  // Commands about the object at the cursor navigate the panel.
+  // Start opens the area Start; the map opens on the map.
+  await registered.commands.get("bcAtlas.start")();
+  assert.equal(panel.posted.at(-1).hash, "#area=start");
+
+  // The map opens on the object at the cursor.
   vscode.window.activeTextEditor = {
     document: { uri: { fsPath: path.join(project, "integration", "ItemSync.al") } },
     selection: { active: { line: 8 } }
   };
-  await registered.commands.get("bcAtlas.showObjectIn3D")();
-  assert.match(panel.posted.at(-1).hash, /^#form=3d&focus=.+&sel=/u);
-  await registered.commands.get("bcAtlas.objectDiagram")();
-  assert.match(panel.posted.at(-1).hash, /^#form=diagram&inside=.+codeunit.+50201&sel=/u);
+  await registered.commands.get("bcAtlas.map")();
+  assert.match(panel.posted.at(-1).hash, /^#level=objects&sel=.+codeunit.+50201$/u);
 
   // The graph follows the editor: the object of the file that comes to the front is selected.
   registered.editorListeners[0]();

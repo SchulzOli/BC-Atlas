@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Prüfen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · Prüfen</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Prüfen: eine Befundliste, drei Ausgaben</h1>
+<p style="font-size: 15px"><code>bca check</code> liest die Quellen, wendet die Regeln aus <code>.bca.json</code> an und liefert überall dieselbe Liste: im Terminal, in der Pipeline und in der Oberfläche.</p>
+</div><div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch"><section class="card" style="flex: 1 1 560px"><p class="lbl">Im Terminal</p><div style="margin-top: 10px"><pre class="term" role="img" aria-label="Ausgabe von bca check für das Multi-App-Beispiel"><span class="d">$</span> <b>bca check</b>
+BC Atlas check - Contoso Core, Contoso Integration, Contoso Sales
+
+  Quellen        AL-Quelltext 5 Dateien · 3 app.json · .bca.json · Git main
+  Objekte        12   Beziehungen 26   Ungelöst 2   Zyklen 0
+
+Befunde
+  <span class="w">WARN</span>   undeclared-app-dependency   integration/ItemSync.al:10
+         Contoso Integration nutzt Contoso Core ohne Eintrag in app.json
+  <span class="i">INFO</span>   undocumented-public-api     6 Objekte, 6 Prozeduren ohne /// summary
+  <span class="i">INFO</span>   unresolved                  2 Verweise auf 1 Ziel außerhalb; .alpackages fehlt
+
+<span class="ok">Ergebnis: BESTANDEN</span> - 0 Fehler, 1 Warnung, 7 Hinweise (schlägt fehl ab: error)</pre></div><p class="srcl">Zahlen und Befunde sind die echte Ausgabe für <code>examples/multi-app</code>. Neu: die Zeile „Quellen“, die Regel-ID in jeder Zeile und gleiche Hinweise zusammengefasst.</p></section><section class="card" style="flex: 1 1 400px"><p class="lbl">In der Pipeline</p><div class="row"><span>Exit-Code 0</span><b>nichts erreicht die Schwelle</b></div><div class="row"><span>Exit-Code 1</span><b>mindestens ein Befund erreicht <code>failOn</code></b></div><div class="row"><span>Exit-Code 2</span><b>Aufruf oder Datei ist falsch</b></div><div class="row"><span><code>--format sarif</code></span><b>Befunde an der Zeile im Pull Request</b></div><div class="row"><span><code>--format markdown</code></span><b>Zusammenfassung im Lauf</b></div><div class="row"><span><code>--against main</code></span><b>nur Befunde, die neu sind</b></div><p class="srcl">Formate und Exit-Codes gibt es heute; <code>--format json</code> entfällt, SARIF ist das maschinenlesbare Format. <code>--against</code> ist neu und kommt mit Git.</p></section></div><section class="card">
+<p class="lbl">In der Oberfläche · Knopf „Check“ auf Karte und Start</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0"><div class="seg" role="group" aria-label="Schwere"><button aria-pressed="true">Alle 8</button><button aria-pressed="false">Fehler 0</button><button aria-pressed="false">Warnungen 1</button><button aria-pressed="false">Hinweise 7</button></div><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Regel</span> <b>alle</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Bereich</span> <b>ganzes Projekt</b> ⌄</button><button class="tb" aria-pressed="false" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px">Nur neu seit main</button></div><div style="overflow-x: auto"><table style="min-width: 1000px"><thead><tr><th>Schwere</th><th>Regel</th><th>Befund</th><th>Stelle</th><th>Knoten</th></tr></thead><tbody><tr><td><span class="sev sw_">WARN</span></td><td><code>undeclared-app-dependency</code></td><td>Contoso Integration nutzt Contoso Core ohne Eintrag in <code>app.json</code></td><td>integration/ItemSync.al:10</td><td>App Contoso Integration</td></tr><tr><td><span class="sev si_">INFO</span></td><td><code>undocumented-public-api</code></td><td>UnitPrice ohne <code>///</code> summary</td><td>core/Pricing.al:12</td><td>Codeunit CON Standard Pricing</td></tr><tr><td><span class="sev si_">INFO</span></td><td><code>undocumented-public-api</code></td><td>Calculate ohne <code>///</code> summary</td><td>core/Pricing.al:26</td><td>Codeunit CON Pricing Mgt.</td></tr><tr><td><span class="sev si_">INFO</span></td><td><code>undocumented-public-api</code></td><td>Recalculate ohne <code>///</code> summary</td><td>sales/Quotes.al:26</td><td>Codeunit CON Quote Mgt.</td></tr><tr><td><span class="sev si_">INFO</span></td><td><code>unresolved</code></td><td>2 Verweise auf 1 Ziel außerhalb des gelesenen Quelltexts</td><td>–</td><td>Table Customer</td></tr></tbody></table></div><p class="srcl">5 von 8 Zeilen gezeigt. Ein Klick auf die Zeile öffnet den Knoten auf der Karte, die Stelle öffnet den Quelltext, die Regel öffnet ihren Eintrag im Glossar. Dieselben Filter wie auf der Karte.</p>
+</section><section class="card">
+<p class="lbl">Was check liest · check ist ein Verbraucher der Quellen</p>
+<div style="overflow-x: auto"><table style="min-width: 1100px"><thead><tr><th>Quelle</th><th>Nutzt check für</th><th>Regeln</th><th>Ohne diese Quelle</th><th>Einstellbar</th></tr></thead><tbody><tr><td><b>AL-Quelltext</b></td><td>Objekte, Beziehungen, Rümpfe von Prozeduren</td><td><code>parse-error</code>, <code>dependency-cycle</code>, <code>high-fan-in</code>, <code>high-fan-out</code>, <code>forbidden-dependency</code>, <code>contract-fallback</code>, <code>context-responsibility</code>, <code>undocumented-public-api</code></td><td>kein check möglich</td><td>Pfade, Namespaces, Ausschlüsse</td></tr><tr><td><b>UI-Tests im Quelltext</b></td><td>Tags und TestPage-Aufrufe</td><td><code>page-without-guide</code>, <code>undocumented-ui-test</code></td><td>beide Regeln aus</td><td>Testordner; an oder aus</td></tr><tr><td><b>Projektdateien</b></td><td><code>app.json</code>, <code>.alpackages</code></td><td><code>undeclared-app-dependency</code>, <code>unresolved</code></td><td>Regeln aus; fremde Ziele bleiben ungelöst</td><td>Workspace-Datei, Symbolordner</td></tr><tr><td><b>Git</b></td><td>zwei Stände</td><td>keine eigene Regel; grenzt auf neue Befunde ein</td><td><code>--against</code> nicht verfügbar</td><td>Vergleichsstand, Standard <code>main</code></td></tr></tbody></table></div><p class="srcl">Jede Quelle lässt sich in <code>.bca.json</code> unter <code>sources</code> ein- und ausschalten und je Verbraucher zuordnen. Die Tabelle aller Verbraucher steht auf dem Artboard Datenquellen.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

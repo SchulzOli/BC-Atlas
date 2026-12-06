@@ -1,6 +1,6 @@
 // A part of the resolved model, sized for an agent's context: the objects a
 // selector names (the selectors of .bca.json), a page at a time, with the
-// relations that touch them. The MCP tool bc_atlas_inspect returns this; the
+// relations that touch them. The MCP tool bc_atlas_view returns this for `objects`; the
 // whole model of a large app does not fit a context.
 import { appKey } from "./graph/lenses/dependency.js";
 import { guidesByPage } from "./guides.js";

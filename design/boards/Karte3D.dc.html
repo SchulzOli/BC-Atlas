@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas Karte – 3D, Ebene Objekte</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+/* kartezuerst */
+.mapc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;position:relative}
+.mapc img{mix-blend-mode:multiply;border-radius:12px}
+.zoomp{position:absolute;right:8px;bottom:8px;display:inline-flex;gap:2px;background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:12px;box-shadow:0 4px 16px rgba(11,27,58,.10);padding:4px;font-size:14px;color:#5a6b8c}
+.zoomp span{padding:7px 10px}.zoomp b{color:#0b1b3a}
+.vgl[aria-pressed="true"]{background:rgba(47,111,224,.12) !important;color:#1d4fb0}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">BC Atlas Purchasing Example</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="false">Start</button><button aria-pressed="true">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+</header>
+<div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<div class="seg" role="group" aria-label="Ebene"><button aria-pressed="false">Landschaft</button><button aria-pressed="false">Apps</button><button aria-pressed="false">Module</button><button aria-pressed="true">Objekte</button><button aria-pressed="false">Prozeduren</button></div>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Layered</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Status</span> <b>Health</b> ⌄</button>
+<button class="tb vgl" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main</b> ⌄</button>
+<span style="flex: 1 1 20px"></span>
+<div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="false">Diagramm</button><button aria-pressed="true">3D</button><button aria-pressed="false">Liste</button></div>
+</div>
+<div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span style="font-size: 13px; color: #5a6b8c">Filter</span><span class="act">Fokus: Purchase Request <span aria-hidden="true">✕</span></span><span class="act">Tiefe 1 <span aria-hidden="true">✕</span></span>
+<span style="flex: 1 1 20px"></span><span style="font-size: 14px; color: #4a5a7a">11 von 16 Knoten · 31 von 53 Beziehungen</span>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px">Gespeicherte Filter ⌄</button>
+</div>
+<div style="padding: 20px 24px 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<aside class="card" style="flex: 0 1 300px; padding: 16px 20px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px"><h2 style="margin: 0; font-size: 16px">Filter</h2><button class="tb" style="color: #2f6fe0; padding: 4px 0">Zurücksetzen</button></div>
+<fieldset class="fs"><legend>Bereich<b class="new">neu</b></legend>
+<p style="clear: both; font-size: 14px"><b>Ganzes Projekt · 16 Objekte</b></p>
+<a href="FilterBereich.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 8px; box-sizing: border-box; border: 1px solid rgba(11,27,58,.22); border-radius: 8px; background: #ffffff; color: #0b1b3a; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v9h4M3 6h4"/><rect x="8" y="4" width="6" height="4" rx="1"/><rect x="8" y="9.5" width="6" height="4" rx="1"/></svg>Bereich wählen</a>
+</fieldset>
+<fieldset class="fs"><legend>Umfang<b class="new">neu</b></legend><p style="clear: both; font-size: 14px"><b>Purchase Request</b> und seine Nachbarn</p><p style="font-size: 13px; color: #5a6b8c; margin: 6px 0 4px">Tiefe</p><div class="seg" role="group" aria-label="Tiefe" style="clear: both"><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">1</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">2</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">3</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">alle</button></div><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur der Pfad zwischen zwei Knoten<span></span></label></fieldset>
+<fieldset class="fs"><legend>Elemente · ArchiMate und AL-Typ</legend><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Business Role · permissionset<span>5</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Application Component · codeunit<span>4</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Data Object · table<span>3</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Application Interface · page<span>3</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Data Object · enum<span>1</span></label></fieldset>
+
+<fieldset class="fs"><legend>Knoten nach Zustand<b class="new">neu</b></legend><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur mit Befund<span></span></label><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur ohne Guide<span></span></label><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur seit main geändert<span></span></label></fieldset>
+<fieldset class="fs"><legend>Beziehungen · ArchiMate und AL-Art</legend><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Serving · uses<span>14</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Association · permits<span>19</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · reads<span>5</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · writes<span>5</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Aggregation · includes<span>4</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Access · source<span>3</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Triggering · calls<span>2</span></label><label class="ck"><input type="checkbox" checked="{{ yes }}" onChange="{{ noop }}"> Triggering · subscribes<span>1</span></label><p style="font-size: 13px; color: #5a6b8c; margin: 8px 0 4px; clear: both">Richtung<b class="new">neu</b></p><div class="seg" role="group" aria-label="Richtung" style="clear: both"><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">eingehend</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">ausgehend</button><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">beide</button></div><label class="ck"><input type="checkbox" checked="{{ no }}" onChange="{{ noop }}"> Nur über Modulgrenzen<b class='new'>neu</b><span></span></label></fieldset>
+<fieldset class="fs"><legend>Gefiltertes<b class="new">neu</b></legend><div class="seg" role="group" aria-label="Gefiltertes" style="clear: both"><button aria-pressed="true" style="min-height: 36px; padding: 6px 12px">ausblenden</button><button aria-pressed="false" style="min-height: 36px; padding: 6px 12px">abdunkeln</button></div></fieldset>
+<div style="border-top: 1px solid rgba(11,27,58,.08); padding-top: 10px; clear: both"><button class="tb" style="border: 1px solid rgba(11,27,58,.22); border-radius: 8px; width: 100%">Als Filter speichern</button></div>
+</aside>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card mapc" style="padding: 16px; display: flex; justify-content: center"><img src="/_blob/5b18e38406aca0112a7dafdeb2a41c85" alt="3D-Graph um die Tabelle Purchase Request mit ihren direkten Nachbarn, von BC Atlas gerendert" style="max-width: 100%; max-height: 760px; height: auto; display: block"><div class="zoomp" role="group" aria-label="Zoom"><span>−</span><span><b>100 %</b></span><span>+</span><span>Einpassen</span></div></section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, noop: () => {} };
+}
+}
+</script>
+</body>
+</html>

@@ -4,7 +4,6 @@
 import { readFileSync } from "node:fs";
 import { label, phrase } from "../phrases.js";
 import { escapeXml, html } from "./format.js";
-import { testCaseRows } from "./markdown.js";
 import { hasRunbook, humanizeFeature, sameAsTitle } from "../task.js";
 
 const LINK_HEADINGS = { next: "heading.next", related: "heading.related", alternative: "heading.alternative" };
@@ -114,43 +113,21 @@ function guideBody(task) {
   return parts.join("\n");
 }
 
-function testCaseBody(task) {
-  const { language } = task;
-  const t = (key) => label(language, key);
-  const preconditions = task.prereqs.filter(({ kind }) => kind !== "permission");
-  return [
-    `<table><tbody>
-<tr><th>${t("testcase.id")}</th><td><code>${escapeXml(task.id)}</code></td></tr>
-<tr><th>${t("testcase.objective")}</th><td>${escapeXml(task.goal)}</td></tr>
-${task.permissions.length ? `<tr><th>${t("testcase.permissions")}</th><td>${escapeXml(task.permissions.join(", "))}</td></tr>` : ""}
-</tbody></table>`,
-    preconditions.length
-      ? `<h3>${t("testcase.preconditions")}</h3><ul>${preconditions.map((item) => `<li>${tokensHtml(prereqItem(item, language))}</li>`).join("")}</ul>`
-      : "",
-    `<h3>${t("testcase.steps")}</h3>
-<table><thead><tr><th>${t("testcase.step")}</th><th>${t("testcase.action")}</th><th>${t("testcase.expected")}</th><th>${t("testcase.pass")}</th><th>${t("testcase.actual")}</th></tr></thead><tbody>
-${testCaseRows(task).map((row, index) => `<tr><td>${index + 1}</td><td>${html(row.action)}</td><td>${html(row.expected)}</td><td>☐</td><td></td></tr>`).join("\n")}
-</tbody></table>`,
-    `<h3>${t("testcase.signoff")}</h3>
-<table><thead><tr><th>${t("testcase.tester")}</th><th>${t("testcase.date")}</th><th>${t("testcase.outcome")}</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td>☐</td></tr></tbody></table>`
-  ].filter(Boolean).join("\n");
-}
-
 function diagram(svg) {
   return svg ? `<div class="diagram">${svg}</div>` : "";
 }
 
-/** One scenario as a guide or test case, with its flow. */
-function articleHtml(task, mode, flow) {
+/** One scenario as a guide, with its flow. */
+function articleHtml(task, flow) {
   const { language } = task;
   const search = [task.id, task.title, task.goal, ...task.features, ...task.roles, ...task.permissions].join(" ").toLowerCase();
   const tags = [...task.features.map(humanizeFeature), ...task.roles];
   const chips = tags.length ? `<p class="chips">${tags.map((tag) => `<span>${escapeXml(tag)}</span>`).join("")}</p>` : "";
   return `<article id="${escapeXml(task.id)}" data-search="${escapeXml(search)}">
-<h2>${mode === "testcase" ? `${escapeXml(label(language, "testcase.title", { id: task.id }))}: ` : ""}${escapeXml(task.title)}</h2>
-${chips}${mode === "testcase" ? "" : `<p class="short">${html(task.shortdesc)}</p>`}
+<h2>${escapeXml(task.title)}</h2>
+${chips}<p class="short">${html(task.shortdesc)}</p>
 ${diagram(flow)}
-${mode === "testcase" ? testCaseBody(task) : guideBody(task)}
+${guideBody(task)}
 <details><summary>${label(language, "heading.source")}</summary>
 ${label(language, "label.file")}: <code>${escapeXml(task.source.file)}</code> · ${label(language, "label.function")}: <code>${escapeXml(task.source.procedure)}</code> · ${label(language, "label.hash")}: <code>${escapeXml(task.source.hash)}</code>
 </details>
@@ -237,7 +214,7 @@ function indexHtml(catalog, linkMapSvg) {
   return parts.join("\n");
 }
 
-export function renderHtml(catalog, { mode = "guide", linkMapSvg, flows, processes } = {}) {
+export function renderHtml(catalog, { linkMapSvg, flows, processes } = {}) {
   const { language } = catalog;
   const t = (key) => label(language, key);
   const title = catalog.title ?? t("heading.documentation");
@@ -266,7 +243,7 @@ ${catalog.journeys.length ? `<h2>${t("heading.journeys")}</h2><ul>${catalog.jour
 <main>
 <p class="muted">${escapeXml(t("label.generated"))}</p>
 ${overview(catalog, svg, processes)}
-${catalog.tasks.map((task) => articleHtml(task, mode, flows?.get(task.id))).join("\n")}
+${catalog.tasks.map((task) => articleHtml(task, flows?.get(task.id))).join("\n")}
 </main>
 </div>
 <script>${SCRIPT}</script>

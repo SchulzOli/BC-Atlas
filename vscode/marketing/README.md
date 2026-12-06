@@ -65,10 +65,10 @@ dark design of an exported file.
 
 | Screenshot | Shows |
 | --- | --- |
-| `view.png` | The overview with a codeunit selected: its way from the screen to the tables is lit. |
-| `diagram.png` | The Data lens as a diagram. |
-| `space.png` | The System lens in 3D with the findings as rings. |
-| `apps.png` | The Apps lens as a diagram: what each app uses of the others, declared or not. |
+| `view.png` | The landscape with a codeunit selected: its way from the screen to the tables is lit. |
+| `diagram.png` | The objects in the information structure viewpoint, as a diagram. |
+| `space.png` | The objects in 3D with the status health: the findings as rings. |
+| `apps.png` | The level of the apps as a diagram: what each app uses of the others, declared or not. |
 | `inside.png` | A codeunit from the inside: its procedures and events, and what each does. |
 
 To retake them: `node vscode/marketing/screenshots.mjs` (needs Playwright
@@ -199,7 +199,7 @@ in the README of the repository, in the light design.
 >   or in 3D;
 > - puts findings in the Problems panel and CodeLens above objects;
 > - gates CI on them with `bca check`;
-> - writes documentation that stays in sync with the source (`bca layers`);
+> - writes documentation that stays in sync with the source (`bca docs`);
 > - exposes it all to AI agents through MCP.
 >
 > It runs locally and is MIT-licensed. Feedback and issues welcome:

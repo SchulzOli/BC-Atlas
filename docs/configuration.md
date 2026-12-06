@@ -1,36 +1,108 @@
 # Configuration
 
-BC Atlas reads `.bca.json` from the input root. Use `--config` to select another JSON file.
-
-Command-line options override configuration values.
+Every setting of a project is in one file: `.bca.json` in the input root.
+Nothing is set per user. Use `--config` to select another file; an option on
+the command line goes over the file for that one call.
 
 ## Create a configuration
 
-Create `.bca.json` next to `app.json`. The complete reference is [`.bca.example.json`](../.bca.example.json). A
-minimal file looks like this:
+```sh
+bca init
+```
+
+writes `.bca.json` next to `app.json`, with the title of the app and the
+`$schema` that gives an editor completion and checks (the VS Code extension
+applies the schema on its own). A file of an older version is rewritten in
+the sections of today; `bca init --dry-run` shows the result first. The
+complete reference is [`.bca.example.json`](../.bca.example.json). A small
+file looks like this:
 
 ```json
 {
-  "title": "Sales architecture",
-  "namespaces": ["Contoso.**"],
-  "exclude": ["**/test/**"]
+  "$schema": "./node_modules/bc-atlas/schemas/bca.schema.json",
+  "title": "Sales",
+  "sources": {
+    "al": { "namespaces": ["Contoso.**"], "exclude": ["**/obsolete/**"] }
+  }
 }
 ```
 
-Add `"$schema": "./node_modules/bc-atlas/schemas/bca.schema.json"` (or the
-schema's GitHub URL) to `.bca.json` for completion and checks in editors; the
-VS Code extension applies the schema to `.bca.json` on its own.
+Every key is optional; without a file the defaults apply. A key BC Atlas does
+not know, or a value of the wrong kind, is an error that names the file and
+the line:
 
-## Select what is analyzed
+```text
+bca: .bca.json:4: "paths" is now sources.al.paths; run "bca init" to rewrite the file
+```
 
-| Key | Does |
+## The sections
+
+| Section | Sets |
 | --- | --- |
-| `projectRoot` | Root of the AL project, relative to the file. |
-| `paths` | Analyze only these folders (globs allowed). |
-| `namespaces` | Namespace globs to keep. |
-| `types` | Object types to keep, such as `table` or `codeunit` (like `--type`). |
-| `include`, `exclude` | File or object globs to keep or to leave out. |
-| `title` | Title of the view and the report. |
+| `title`, `projectRoot`, `sourceUrl`, `sourceRef`, `sourcePathPrefix` | The name, the root of the AL project, and the [link to the source](#link-to-the-source) |
+| [`sources`](#sources-what-is-read) | What is read, and which task each source feeds |
+| [`check`, `forbiddenDependencies`](#check-dependency-rules) | The rules, the limits, and when a pipeline fails |
+| [`elements`, `relationships`](#elements-and-relationships) | Per ArchiMate element and relationship: whether it shows and counts as a dependency; per AL type its color and symbol |
+| [`important`, `map`, `filters`, `dashboard`](#the-view) | What counts in the project, what the map opens with, named filters, the tiles of the start page |
+| [`docs`](#shape-the-generated-documentation) | Where and how the documentation is written |
+| `export` | Where `bca export` writes, and in which formats |
+
+## Sources: what is read
+
+```json
+{
+  "sources": {
+    "al": { "paths": ["core", "sales"], "namespaces": ["Contoso.**"], "exclude": ["**/obsolete/**"] },
+    "uiTests": { "path": "test/processes", "use": ["docs", "check"] },
+    "project": { "workspaceFile": "contoso.code-workspace" },
+    "git": { "against": "main" }
+  }
+}
+```
+
+| Source | Keys | Reads |
+| --- | --- | --- |
+| `al` | `paths`, `include`, `exclude`, `namespaces`, `types` | The AL source: only these folders (globs allowed), files, namespaces, and object types (such as `table` or `codeunit`) |
+| `uiTests` | `path` | The folder of the documented AL UI tests, relative to the project root. Default: the folder with the most scenarios |
+| `project` | `workspaceFile` | The `.code-workspace` file whose folders and `al.packageCachePath` apply. Default: the one in the root, when there is exactly one |
+| `git` | `against` | The branch, tag, or commit the source is compared with |
+
+Every source has `use`: the tasks it feeds, of `view`, `check`, `docs`, and
+`export`. Without `use` it feeds every task. UI tests with
+`"use": ["docs"]` are written as guides but are not part of the view and
+not checked by `check.documentation`.
+
+### Compare with Git
+
+With `sources.git.against`, or `--against <ref>` on `bca view`, `bca check`,
+and `bca export`, BC Atlas compares the working copy with a branch, a tag,
+or a commit:
+
+- **The map** has the status `changes`: every object and user guide is new,
+  changed (a changed line is one of its own), removed, or affected. An
+  object is affected when it uses one that changed; a user guide when a
+  page it shows changed or is affected. The same words are states of a
+  filter (`--state changed,affected`), and what was removed is on the map
+  only where the changes are asked for.
+- **Start** has the tile `changes`: the four numbers, the user guides to
+  look at again, and the objects that change most often.
+- **`bca check`** reports only the findings that were not there before, and
+  fails only on those.
+- **Commits** is a number of every object when `sources.git` is set: how
+  often its file changed in the last 1,000 commits. Size the map by it
+  (`--size commits`) to see where the project moves.
+
+The earlier state is put together in a temporary folder (the files of
+today, and from Git the ones that changed), analyzed with the settings of
+today, and the folder is removed afterwards. Nothing is stored, the
+repository is not touched, and neither authors nor commit messages are
+read. A sparse or shallow checkout works as long as it has the commit to
+compare with. In a pipeline the branch to compare with has to
+be fetched (`git fetch origin main`, then `--against origin/main`).
+
+Symbol packages are read from `.alpackages` and from every
+`al.packageCachePath` of `.vscode/settings.json` and the `.code-workspace`
+file.
 
 ## Link to the source
 
@@ -65,7 +137,7 @@ Add a `forbiddenDependencies` array to detect invalid architectural dependencies
 Run `bca check` in CI. A rule with `"severity": "error"` fails the default
 check; use `--fail-on warning` (or `--strict`) to fail on warnings too.
 
-## Configure health checks and reports
+## Configure health checks
 
 ```json
 {
@@ -94,11 +166,6 @@ check; use `--fail-on warning` (or `--strict`) to fail on warnings too.
         "forbid": ["persistent-writes", "commits"]
       }
     ]
-  },
-  "report": {
-    "outputDir": "docs/atlas",
-    "lenses": ["overview", "apps", "modules", "data", "events", "contracts", "pages"],
-    "json": false
   }
 }
 ```
@@ -141,7 +208,7 @@ a policy violation. Configured violations are warnings and follow the normal
 
 Indirect findings are bounded candidates, not proof of runtime behavior.
 Unresolved calls, cycles, and depth limits are disclosed in
-`contextResponsibilities.summaries[].limitations`; the JSON finding evidence
+`contextResponsibilities.summaries[].limitations`; the finding evidence
 also identifies direct versus indirect effects. With no `check.contexts`
 setting, health output retains its existing shape. CLI and MCP checks use the
 same canonical analysis.
@@ -153,36 +220,69 @@ Without `check.contexts`, no context-responsibility findings or
 
 See [Architecture health checks](./health-checks.md).
 
-## Read the AL workspace
+## Elements and relationships
+
+BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
+`relationships` are the names of the ArchiMate exchange format; below each,
+`al` sets the look per AL type or relation.
 
 ```json
 {
-  "al": {
-    "workspaceFile": "contoso.code-workspace"
+  "elements": {
+    "ApplicationComponent": { "al": { "codeunit": { "color": "#A96300", "symbol": "hexagon" } } },
+    "BusinessRole": { "show": false }
+  },
+  "relationships": {
+    "Serving": { "dependency": true, "al": { "uses": { "color": "#6B7280", "dash": true } } },
+    "Association": { "dependency": false }
   }
 }
 ```
 
-`al.workspaceFile` names the `.code-workspace` file whose folders and
-`al.packageCachePath` apply, relative to the project root. Default: the one in
-the root, when there is exactly one.
+| Key | Does |
+| --- | --- |
+| `show` | `false` leaves the element, the relationship, or one AL type out of the map |
+| `dependency` | Whether a relationship counts as a dependency: for cycles, fan-in, and fan-out |
+| `al.<type>.color`, `al.<type>.symbol` | The color (`#RRGGBB`) and the symbol (`box`, `circle`, `hexagon`, `diamond`, `cylinder`, `document`, `person`) of an AL type |
+| `al.<relation>.color`, `al.<relation>.dash` | The color and the line of a relation |
 
-Symbol packages are read from `.alpackages` and from every
-`al.packageCachePath` of `.vscode/settings.json` and the `.code-workspace`
-file.
-
-## Shape the generated documentation
-
-[`bca layers`](./layers.md) writes every page and section in English unless
-`layers` says otherwise:
+## The view
 
 ```json
 {
-  "layers": {
-    "outputDir": "docs/layers",
+  "important": { "propagationCost": true, "instability": true, "visibility": false },
+  "map": { "level": "modules", "viewpoint": "Layered", "status": "health", "form": "2d", "groupBy": "module", "maxNodes": 2000 },
+  "filters": {
+    "Without permissions": { "elements": { "exclude": ["BusinessRole"] }, "relationships": { "exclude": ["Association"] } },
+    "Around the item": { "scope": { "include": ["app:Contoso Core"] }, "focus": { "node": "table:CON Item", "depth": 2, "direction": "in" }, "state": ["warning", "none"], "mode": "dim" }
+  },
+  "dashboard": [{ "tile": "health", "size": "wide" }, { "tile": "map", "filter": "Without permissions" }]
+}
+```
+
+| Section | Does |
+| --- | --- |
+| `important` | The terms and metrics that count in this project: the glossary of Setup marks those that are `true` (a metric such as `instability`, an element such as `DataObject`, a relationship, a level, a viewpoint, a status) |
+| `map` | What the map opens with: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint`, `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy`, and `maxNodes` (default 2,000): a map never draws more nodes. Above it each namespace stands for its objects, then each app, and where no group can (a focus, the inside of a namespace) the most connected nodes stay; the map says so and names the next step. Text, Markdown, and CSV of `bca view` list everything |
+| `filters` | Named filters of the map. `scope` by selector (`app:Contoso Core`, `namespace:Contoso.Core`, `table:Customer`, a name with `*`), `elements` and `relationships` by ArchiMate name or by what AL calls them (`DataObject` or `table`, `Triggering` or `calls`), each with `include` and `exclude`; `state` (the worst finding of a node: `error`, `warning`, `info`, `none`; the reach of the user guides: `documented`, `reached`, `unreached`; the permission: `permitted`, `unpermitted`; or a rule of the check by its name); `focus` (`node`, `depth`, `direction`: `both`, `in`, `out`, and `path` to another node); `mode` (`hide`, the default, or `dim`). The Filter panel of the view writes them (**Save in .bca.json**) and lists them, Start shows them as ways into the map, and `bca view --filter <name>` and `#filter=<name>` in an exported file show the same nodes |
+| `dashboard` | The tiles of Start in their order: `tile` (`health`: the state of the check; `todo`: the rules with findings, the most severe first; `guides`: documentation from tests; `map`: the ways into the map; `permissions`; `metrics`: the numbers of the project; `sources`: what is read; `changes`: what is new, changed, removed, and affected against Git), `size` (`normal`, `wide`), and for the map tile a `filter` of `filters` it counts and opens through. Without it Start shows `health`, `todo`, `guides`, `permissions`, `map`, `metrics`, and `sources`, and `changes` after `health` when there is a comparison. Every tile names its source, and every number is a way to the nodes or findings behind it |
+
+All four sections are read and checked. The view applies `filters`,
+`dashboard`, and `important` today; `map` follows as the
+[redesign](../ROADMAP.md) moves on.
+
+## Shape the generated documentation
+
+[`bca docs`](./layers.md) writes every page and section in English unless
+`docs` says otherwise:
+
+```json
+{
+  "docs": {
+    "outputDir": "docs/atlas",
+    "formats": ["markdown", "html"],
     "pictures": "auto",
-    "view": false,
-    "pages": { "stories": false, "lenses": ["data", "events"] },
+    "pages": { "stories": false, "views": ["information", "cooperation"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
     "sections": { "object": ["Inside", "Uses", "Used by"] },
     "titles": { "Used by": "Who uses it", "README": "Our system" },
@@ -198,17 +298,17 @@ file.
 
 | Key | Default | Does |
 | --- | --- | --- |
-| `outputDir` | `docs/layers` | The folder of the pages |
+| `outputDir` | `docs/atlas` | The folder of the documentation; the user guides are in `guides/` below it |
+| `formats` | `["markdown"]` | The formats of the user guides: `markdown`, `html` |
 | `pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` |
-| `view` | `false` | Also write `view.html`, the view as one offline file |
-| `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `apps`, `namespaces`, `objects`, `lenses`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
+| `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `apps`, `namespaces`, `objects`, `views`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
 | `scope` | the whole system | Only objects that match `apps`, `namespaces`, `types`, and no entry of `exclude` are documented |
-| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `app`, `namespace`, `object`, `lens`, `story`): the sections to write, in that order |
+| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `app`, `namespace`, `object`, `view`, `story`): the sections to write, in that order |
 | `titles` | | A heading in English, and what to call it; `object.Used by` for one kind of page, `README` for the title of the first page |
 | `language` | `en` | `de`: the fixed headings, table headers, labels, and the footer in German |
 | `names` | | The file of a kind of page, with `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}`; links and pictures follow |
 | `templates` | | Folder with `<kind>.md` templates: <code v-pre>{{title}}</code>, <code v-pre>{{summary}}</code>, <code v-pre>{{picture}}</code>, <code v-pre>{{section "Uses"}}</code>, <code v-pre>{{body "Uses"}}</code>, <code v-pre>{{sections}}</code>, <code v-pre>{{footer}}</code>, and facts such as <code v-pre>{{name}}</code> |
-| `profiles` | | Named sets of the keys above for `bca layers --profile <name>`; each writes to its `outputDir`, or to `<outputDir>-<name>` |
+| `profiles` | | Named sets of the keys above for `bca docs --profile <name>`; each writes to its `outputDir`, or to `<outputDir>-<name>` |
 
 A setting that is not valid writes nothing: the error names the key and
 lists what can be chosen. See

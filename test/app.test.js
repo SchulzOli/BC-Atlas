@@ -72,12 +72,7 @@ test("the service answers the view and the editor from one analysis", async () =
   assert.ok(detail.members.procedures.length > 0);
   await assert.rejects(service.call("object", { id: "nope" }), /object not found/u);
 
-  assert.deepEqual((await service.call("lenses")).slice(0, 3), [
-    { id: "overview", title: "Overview", summary: "How it works, from left to right: the screens, the logic behind them, and the data." },
-    { id: "system", title: "System", summary: "Every object and every relation between them." },
-    { id: "apps", title: "Apps", summary: "The apps of the workspace, the apps they depend on, and what they use of each other." }
-  ]);
-  for (const removed of ["architecture", "adoptArchitecture", "updateBaseline", "compareArchitecture", "deleteEverything"]) await assert.rejects(service.call(removed), /unknown method/u);
+  for (const removed of ["lenses", "architecture", "adoptArchitecture", "updateBaseline", "compareArchitecture", "deleteEverything"]) await assert.rejects(service.call(removed), /unknown method/u);
 });
 
 test("the atlas is everything read from the source as one graph", async () => {
@@ -111,15 +106,19 @@ test("the atlas is everything read from the source as one graph", async () => {
     { type: "codeunit", app: "Contoso Integration", namespace: "Contoso.Integration", level: "public", canBe: "internal", file: "integration/ItemSync.al", line: 6 }
   );
 
-  // Lenses: parts of the one graph. One without anything in it is left out.
-  assert.deepEqual(atlas.lenses.map(({ id }) => id), ["overview", "system", "apps", "modules", "data", "calls", "events", "contracts", "pages", "security", "visibility", "health"]);
+  // Three switches choose the part of the one graph that shows: how close, which relationships, what the colors say.
+  assert.equal(atlas.lenses, undefined, "no lenses: a lens of earlier versions is a combination of the switches");
+  assert.deepEqual(atlas.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
+  assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "organization"]);
+  assert.deepEqual(atlas.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"], "one with nothing to say is left out: this project has no guides");
   const kinds = new Set(atlas.relations.map(({ kind }) => kind));
-  for (const lens of atlas.lenses) {
-    assert.ok(lens.title && lens.summary && lens.reads, `${lens.id} says what it shows and what it reads`);
-    assert.ok(lens.relations.length > 0 && lens.relations.every((kind) => kinds.has(kind)), `${lens.id} names relations that exist`);
-    assert.ok(lens.kinds.some((kind) => atlas.nodes.some((node) => node.kind === kind)), `${lens.id} has nodes`);
+  for (const level of atlas.levels) assert.ok(level.title && level.summary && level.reads, `${level.id} says what it shows and what it reads`);
+  for (const viewpoint of atlas.viewpoints) {
+    assert.ok(viewpoint.title && viewpoint.summary && viewpoint.reads, `${viewpoint.id} says what it shows and what it reads`);
+    assert.ok(viewpoint.relations.length > 0 && viewpoint.relations.every((kind) => kind === "*" || kinds.has(kind)), `${viewpoint.id} names relations that exist`);
   }
-  assert.ok(atlas.lenses.find(({ id }) => id === "system").relations.includes("source"), "every relation between objects, also a page's source table");
+  for (const status of atlas.statuses) assert.ok(status.title && status.summary, status.id);
+  assert.ok(atlas.objectRelations.includes("source"), "every relation between objects, also a page's source table");
 
   // Findings point at the nodes they are about: the rule and the object.
   const finding = atlas.findings.find(({ rule, message }) => rule === "undocumented-public-api" && message.includes("CON Item Sync"));
@@ -130,15 +129,15 @@ test("the atlas is everything read from the source as one graph", async () => {
 
   // Stories: walks through the graph, generated from the same source.
   assert.deepEqual(atlas.stories.map(({ id }) => id), ["system", "fix"]);
-  const lenses = new Set(atlas.lenses.map(({ id }) => id));
+  const has = (list, id) => id === undefined || list.some((item) => item.id === id);
   for (const story of atlas.stories) {
     assert.ok(story.title && story.summary && story.steps.length > 0);
-    assert.ok(story.steps.every(({ title, text, lens, nodes }) => title && text && lenses.has(lens) && nodes.every((index) => atlas.nodes[index])), `${story.id}: every step has a text, a lens, and nodes that exist`);
+    assert.ok(story.steps.every(({ title, text, view, nodes }) => title && text && has(atlas.levels, view.level) && has(atlas.viewpoints, view.viewpoint) && has(atlas.statuses, view.status) && nodes.every((index) => atlas.nodes[index])), `${story.id}: every step has a text, a view, and nodes that exist`);
   }
   // The story of the system starts with how it works, then what it is made of.
   const [how, first] = atlas.stories[0].steps;
-  assert.deepEqual([how.title, how.lens], ["How it works", "overview"]);
-  assert.match(how.text, /^From left to right: 2 screens, 6 logic objects, 3 tables\. The screens run the logic, and the logic reads and writes the data\./u);
+  assert.deepEqual([how.title, how.view], ["How it works", { level: "landscape" }]);
+  assert.match(how.text, /^From left to right: 3 application interfaces, 5 application components, 3 data objects\. The interfaces run the components, and the components read and write the data objects\./u);
   assert.match(first.text, /^12 objects in 3 apps: 5 codeunits, 3 tables, 2 pages, 1 interface, 1 permissionset\./u);
   assert.equal(atlas.changes, undefined);
   assert.equal(atlas.architecture, undefined);
@@ -227,37 +226,43 @@ test("in VS Code the view inherits the editor's color theme", () => {
     assert.match(html, new RegExp(`${token}: var\\(${variable}`, "u"), `${token} follows ${variable}`);
   }
   assert.match(html, /body\.vscode-high-contrast[\s\S]*--accent: var\(--vscode-focusBorder/u, "high contrast themes use their contrast colors");
-  assert.match(html, /:root\[data-host="vscode"\] \{ --canvas: var\(--bg\); \}/u, "the graph stands on the editor's background");
+  assert.match(html, /:root\[data-host="vscode"\] \{ --canvas: var\(--bg\);/u, "the map lies on the editor's background");
+  assert.doesNotMatch(html, /@font-face/u, "and is set in the editor's font");
 
   const exported = renderAppHtml({ mode: "static", snapshot: {} });
   assert.match(exported, /<html lang="en">/u, "an exported file keeps the BC Atlas design");
+  assert.match(exported, /@font-face \{[^}]*font-family: "Hanken Grotesk"[^}]*url\(data:font\/woff2;base64,/u, "with its font in the file");
 });
 
-test("the app is one view: a toolbar and the graph", () => {
+test("the app is one page with three areas, and the map fills the view", () => {
   const html = renderAppHtml({ mode: "vscode", csp: "default-src 'none'" });
   const body = html.slice(html.indexOf("<body>"), html.indexOf("<script>"));
   assert.match(body, /<header id="bar" role="toolbar"/u);
   assert.match(body, /<div id="graph"><\/div>/u);
-  // No list of pages, no tabs, no side bar: what shows is chosen in the toolbar.
-  assert.doesNotMatch(body, /<nav\b(?! id="trail")|role="tablist"|id="sidebar"|id="page"/u);
-  // Where the view is stands next to the lens, and every part of the way is one click back.
-  assert.match(body, /id="lens-button"[^\n]+\n\s*<nav id="trail" aria-label="Where the view is" hidden><\/nav>/u);
+  // Three areas: Start, Map, Setup. No side bar, no list of pages.
+  assert.deepEqual([...body.matchAll(/<button data-area="(\w+)"/gu)].map(([, area]) => area), ["start", "map", "setup"]);
+  assert.match(body, /<main id="start" class="page"[^>]* hidden><\/main>\s*<main id="setup" class="page"[^>]* hidden><\/main>/u);
+  assert.doesNotMatch(body, /role="tablist"|id="sidebar"|id="lens-button"/u);
+  // Top left where the map looks: the level, the viewpoint, the status, and the way that was gone.
+  assert.match(body, /<div id="where" class="corner">\s*<div class="segments float" id="levels"[^\n]+\n\s*<button class="pill float menu" id="viewpoint-button"[^\n]+\n\s*<button class="pill float menu" id="status-button"[^\n]+\n\s*<button class="pill float menu" id="filter-button"[^\n]+\n\s*<nav id="trail"[^>]* hidden><\/nav>\s*<div id="chips"/u);
   assert.match(html, /history\[moved \? "pushState" : "replaceState"\]/u, "a step to another place is one Back takes back");
   assert.match(html, /addEventListener\("popstate", followAddress\)/u);
   // The picture after a step starts from the picture before it.
   assert.match(html, /const before = graph\?\.snapshot\(\);[\s\S]{0,260}from: before,/u);
-  assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d"], "any part of the graph in three forms");
-  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["lens", "story", "view", "export", "sync"]);
-  // What floats on the graph starts hidden: the legend, the selected node, the story.
+  // Top right how it is drawn.
+  assert.match(body, /<div id="how" class="corner">\s*<div class="segments float" id="forms"/u);
+  assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d", "list"], "any part of the map in four forms");
+  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "filter", "view"]);
+  // What floats on the map starts hidden: the legend, the selected node, the story.
   for (const id of ["legend", "inspector", "story"]) assert.match(body, new RegExp(`id="${id}" class="float"[^>]* hidden>`, "u"));
   assert.match(html, /root\.BCA_GRAPH = \{ create, drawing, seed, step, random, layered \}/u, "the graph is part of the file");
   // What shows and how it reads as text is one module, shared with `bca view` (test/view.test.js).
   assert.ok(html.indexOf("root.BCA_SCENE = {") > html.indexOf("root.BCA_GRAPH = {") && html.indexOf("const S = BCA_SCENE;") > html.indexOf("root.BCA_SCENE = {"), "graph, scene, then the view");
-  // The whole state of the view is in its address, and the editor hears of it.
-  assert.match(html, /const DEFAULTS = Object\.freeze\(\{ lens: "overview", form: "", q: "", sel: ""/u, "the view opens on the overview, in the form its lens reads best in");
-  assert.match(html, /vscode\.postMessage\(\{ type: "state", lens: state\.lens, story: state\.story \}\)/u);
+  // The whole state of the page is in its address, and the editor hears of it.
+  assert.match(html, /const DEFAULTS = Object\.freeze\(\{ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: ""/u, "the map opens on the landscape, in the form its level reads best in");
+  assert.match(html, /vscode\.postMessage\(\{ type: "state", area: state\.area, view: said\(\), story: state\.story \}\)/u);
   // Everything that shows can be saved.
-  for (const format of ["png", "svg", "json", "nodes", "relations", "lens", "docs", "link"]) assert.ok(html.includes(`["${format}", "`), `export: ${format}`);
+  for (const format of ["png", "svg", "nodes", "relations", "view", "docs", "link"]) assert.ok(html.includes(`["${format}", "`), `export: ${format}`);
 });
 
 test("bca export writes the app as one offline file with the whole atlas", () => {
@@ -278,7 +283,7 @@ test("bca export writes the app as one offline file with the whole atlas", () =>
     assert.equal(snapshot.atlas.summary.objects, 12);
     assert.equal(snapshot.atlas.live, false);
     assert.ok(!text.includes(JSON.stringify(workspace).slice(1, -1)), "no local paths in a file meant to be shared");
-    assert.ok(snapshot.atlas.lenses.length >= 10 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
+    assert.ok(snapshot.atlas.levels.length === 5 && snapshot.atlas.viewpoints.length === 6 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
     // What is inside every object comes along, so a double click works offline.
     const objects = snapshot.atlas.nodes.filter(({ kind, external }) => kind === "object" && !external);
     const withMembers = objects.filter(({ id }) => snapshot.inside[id]);
@@ -297,14 +302,15 @@ test("the view is the same page in VS Code, as an MCP App, and as a file: every 
   // One page: the MCP App is the page of the extension with the adapter for its host in front.
   assert.ok(mcpPage.includes('data-host="mcp"') && mcpPage.includes("window.BCA_MCP_HOST"));
   assert.ok(!vscodePage.includes("window.BCA_MCP_HOST ="), "the adapter is only in the MCP App");
-  const body = (html) => html.slice(html.indexOf('<div id="app">'), html.indexOf("</main>"));
+  const body = (html) => html.slice(html.indexOf('<div id="app"'), html.lastIndexOf("</main>"));
+  assert.ok(body(vscodePage).includes('id="levels"') && body(vscodePage).includes('id="setup"'));
   assert.equal(body(mcpPage), body(vscodePage));
   // Every method the page calls is one the service has, or one the host answers itself.
   const service = createService(new Workspace(fileURLToPath(new URL("../examples/warehouse-app", import.meta.url)), {}, { live: true }));
   const page = ["atlas.js", "host.js"].map((name) => readFileSync(new URL(`../src/app/ui/${name}`, import.meta.url), "utf8")).join("\n");
   const called = [...new Set([...page.matchAll(/\bcall\("(\w+)"/gu)].map(([, method]) => method))];
   const hostOnly = ["openFile", "saveFile"];
-  assert.deepEqual(called.slice().sort(), ["atlas", "inside", "openFile", "refresh", "saveFile"]);
+  assert.deepEqual(called.slice().sort(), ["atlas", "changeSetting", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
   for (const method of called) assert.ok(service.methods.includes(method) || hostOnly.includes(method), `the view calls ${method}, which no host answers`);
   // Both hosts answer the two that are theirs.
   const extension = readFileSync(new URL("../vscode/src/extension.js", import.meta.url), "utf8");
@@ -324,7 +330,7 @@ try {
 } catch {
   chromium = undefined;
 }
-test("the exported view works in a browser: a selection, every menu, and every lens", { skip: !chromium && !process.env.BCA_BROWSER_TEST && "Playwright is not installed" }, async () => {
+test("the exported page works in a browser: the three areas, a selection, every menu, and every level, viewpoint, and status", { skip: !chromium && !process.env.BCA_BROWSER_TEST && "Playwright is not installed" }, async () => {
   assert.ok(chromium, "BCA_BROWSER_TEST is set, but Playwright is not installed");
   const { renderSnapshotHtml } = await import("../src/app/snapshot.js");
   const { html, snapshot } = await renderSnapshotHtml(new Workspace(workspace, {}, { live: false }));
@@ -333,25 +339,83 @@ test("the exported view works in a browser: a selection, every menu, and every l
   writeFileSync(file, html);
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const sync = snapshot.atlas.nodes.find(({ label }) => label === "CON Item Sync");
     const failed = () => page.evaluate(() => document.body.innerText.includes("BC Atlas could not show this"));
-    await page.goto(`file://${file}#${new URLSearchParams({ sel: sync.id })}`);
+    const address = () => page.evaluate(() => Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+    const settled = () => page.waitForTimeout(150);
+    await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", sel: sync.id })}`);
     await page.waitForSelector("#inspector:not([hidden])");
     assert.match(await page.innerText("#inspector"), /CON Item Sync[\s\S]*Contoso\.Integration/u, "the selected node shows its facts");
-    for (const menu of ["lens", "story", "view", "export", "sync"]) {
+    for (const menu of ["story", "export", "sync", "viewpoint", "status", "filter", "view"]) {
       await page.click(`[data-menu="${menu}"]`);
       assert.ok(await page.isVisible("#popover"), `${menu} opens`);
       await page.keyboard.press("Escape");
-      await page.click("#graph", { position: { x: 5, y: 5 } });
+      assert.ok(await page.isHidden("#popover"), `${menu} closes`);
     }
-    for (const { id } of snapshot.atlas.lenses) {
-      await page.goto(`file://${file}#${new URLSearchParams({ lens: id, check: "1" })}`);
-      await page.waitForTimeout(150);
-      assert.equal(await failed(), false, `the ${id} lens shows`);
+
+    // The procedures are those of one object: the selected one.
+    await page.click('#levels button[data-level="procedures"]');
+    await settled();
+    assert.deepEqual([(await address()).inside, await page.getAttribute('#levels button[data-level="procedures"]', "aria-checked")], [sync.id, "true"]);
+    assert.match(await page.innerText("#trail"), /CON Item Sync/u, "the way that was gone is in the trail");
+
+    // Every level, every viewpoint, every status: by its switch on the map.
+    for (const { id } of snapshot.atlas.levels.filter((level) => level.id !== "procedures")) {
+      await page.click(`#levels button[data-level="${id}"]`);
+      await settled();
+      assert.equal((await address()).level ?? "landscape", id);
+      assert.equal(await page.getAttribute(`#levels button[data-level="${id}"]`, "aria-checked"), "true");
+      assert.equal(await failed(), false, `the level ${id} shows`);
     }
+    for (const level of ["objects", "modules", "apps", "landscape"]) {
+      await page.click(`#levels button[data-level="${level}"]`);
+      for (const { id, title } of snapshot.atlas.viewpoints) {
+        await page.click('[data-menu="viewpoint"]');
+        await page.click(`[data-set-viewpoint="${id}"]`);
+        await settled();
+        assert.equal((await address()).viewpoint ?? "layered", id);
+        assert.equal(await page.innerText("#viewpoint-name"), title);
+        assert.equal(await failed(), false, `${level}: the viewpoint ${id} shows`);
+      }
+      for (const { id, title } of [...snapshot.atlas.statuses, { id: "", title: "None" }]) {
+        await page.click('[data-menu="status"]');
+        await page.click(`[data-set-status="${id}"]`);
+        await settled();
+        assert.equal((await address()).status ?? "", id);
+        assert.equal(await page.innerText("#status-name"), title);
+        assert.equal(await failed(), false, `${level}: the status ${id || "none"} shows`);
+      }
+    }
+    // By its address: every combination of the three switches.
+    for (const level of snapshot.atlas.levels.filter(({ id }) => id !== "procedures")) {
+      for (const viewpoint of snapshot.atlas.viewpoints) {
+        for (const status of snapshot.atlas.statuses) {
+          await page.goto(`file://${file}#${new URLSearchParams({ level: level.id, viewpoint: viewpoint.id, status: status.id, check: "1" })}`);
+          await page.waitForTimeout(40);
+          assert.equal(await failed(), false, `${level.id}, ${viewpoint.id}, ${status.id} shows`);
+        }
+      }
+    }
+
+    // Start: how the project stands, and the ways into the map. Setup: what the words mean.
+    await page.click('#areas button[data-area="start"]');
+    await page.waitForSelector("#start:not([hidden])");
+    assert.ok(await page.isHidden("#stage"));
+    assert.match(await page.innerText("#start"), /multi-app[\s\S]*12 objects in 3 apps[\s\S]*Check passed[\s\S]*Information Structure\s+8 nodes, 9 relations/u);
+    await page.click(`#start .way[data-go*='"viewpoint":"information"']`);
+    await page.waitForSelector("#stage:not([hidden])");
+    assert.deepEqual(await address(), { level: "objects", viewpoint: "information" }, "a way of Start leads into the map");
+    assert.match(await page.innerText("#legend"), /Information Structure\s+8 nodes, 9 relations/u, "to what it promised");
+    await page.click('#areas button[data-area="setup"]');
+    await page.waitForSelector("#setup:not([hidden])");
+    assert.match(await page.innerText("#setup"), /Read from[\s\S]*Levels[\s\S]*Viewpoints[\s\S]*Statuses[\s\S]*Elements[\s\S]*Application Component[\s\S]*Relationships/iu);
+    assert.equal((await address()).area, "setup");
+    await page.goBack();
+    await page.waitForSelector("#stage:not([hidden])");
+    assert.equal((await address()).area, undefined, "Back leads to the map again");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -366,8 +430,10 @@ test("an exported file opens at a journey or a user guide, and its own address s
   const warehouse = new Workspace(fileURLToPath(new URL("../examples/warehouse-app", import.meta.url)), {}, { live: false });
   const atlas = await warehouse.atlas();
   assert.equal(startOf(atlas, "journey-inbound-warehouse-request"), "story=journey-inbound-warehouse-request");
-  assert.equal(startOf(atlas, "warehouse-request-process"), "lens=pages&sel=guide%3A%3Awarehouse-request-process");
-  assert.throws(() => startOf(atlas, "nope"), /no lens, story, or user guide/u);
+  assert.equal(startOf(atlas, "warehouse-request-process"), "level=objects&viewpoint=usage&sel=guide%3A%3Awarehouse-request-process");
+  assert.equal(startOf(atlas, "information"), "level=objects&viewpoint=information");
+  assert.equal(startOf(atlas, "guides"), "level=objects&status=guides");
+  assert.throws(() => startOf(atlas, "nope"), /--open nope is no part of the map, story, or user guide of this project; use one of: landscape, apps, modules, objects, /u);
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-open-"));
   const browser = await chromium.launch();
   try {
@@ -386,7 +452,7 @@ test("an exported file opens at a journey or a user guide, and its own address s
     await page.waitForSelector("#inspector:not([hidden])");
     assert.match(await page.innerText("#inspector"), /User guide[\s\S]*Process an existing warehouse request[\s\S]*Warehouse Worker/iu, "the guide is selected");
 
-    await page.goto(`file://${guide}#lens=data`);
+    await page.goto(`file://${guide}#level=objects&viewpoint=information`);
     await page.waitForTimeout(200);
     assert.ok(await page.isHidden("#inspector"), "a link with its own address opens there");
     assert.deepEqual(errors, []);

@@ -1,5 +1,5 @@
 // The documentation profile: what of the layered documentation (src/app/layers.js)
-// is written, and how. It is read from "layers" in .bca.json:
+// is written, and how. It is read from "docs" in .bca.json:
 //
 //   pages      which kinds of page, and which pages of a kind
 //   scope      which objects get a page (app, namespace, type, exclude)
@@ -8,7 +8,7 @@
 //   language   "de": the fixed headings and labels in German
 //   names      the file name of each kind of page
 //   templates  a folder with a Markdown template per kind of page
-//   profiles   named sets of the same keys (bca layers --profile <name>)
+//   profiles   named sets of the same keys (bca docs --profile <name>)
 //
 // layersProfile() checks the settings and makes them one profile; nothing is
 // written from settings that are not valid. buildLayers() asks the profile
@@ -20,24 +20,24 @@ import path from "node:path";
 import { UsageError } from "../cli/errors.js";
 
 /** The kinds of page `pages` and `names` speak of. */
-export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "lenses", "stories"]);
+export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
 /** The kinds with one page: `pages` takes only true or false for them. */
 const SINGLE = new Set(["readme", "architecture", "findings"]);
 /** The kind of page `sections` and the templates speak of, by the kind of `pages`. */
-const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", apps: "app", namespaces: "namespace", objects: "object", lenses: "lens", stories: "story" });
+const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", apps: "app", namespaces: "namespace", objects: "object", views: "view", stories: "story" });
 /**
  * The sections (H2) each kind of page can have, in the order they are written. A page has a
  * section only when there is something to say in it. The sections of a story are its steps,
  * so they have no fixed names.
  */
 export const LAYERS_SECTIONS = Object.freeze({
-  readme: Object.freeze(["Start here", "Layers", "Apps", "Namespaces", "Lenses", "Stories", "Findings", "Read from"]),
+  readme: Object.freeze(["Start here", "Layers", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
   architecture: Object.freeze(["Apps", "Namespaces"]),
   findings: Object.freeze(["Error", "Warning", "Info"]),
   app: Object.freeze(["Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
   object: Object.freeze(["Inside", "Uses", "Used by", "User guides", "Findings"]),
-  lens: Object.freeze(["Findings"]),
+  view: Object.freeze(["Findings"]),
   story: null
 });
 const LAYERS_SECTION_KINDS = Object.freeze(Object.keys(LAYERS_SECTIONS));
@@ -48,7 +48,7 @@ const LAYERS_NAME_PLACEHOLDERS = Object.freeze({
   apps: Object.freeze(["name"]),
   namespaces: Object.freeze(["name", "app"]),
   objects: Object.freeze(["name", "type", "id", "app", "namespace"]),
-  lenses: Object.freeze(["name", "id"]),
+  views: Object.freeze(["name", "id"]),
   stories: Object.freeze(["name", "id"])
 });
 /** What a template can hold: the parts of a page, and facts about what the page is of. */
@@ -57,8 +57,8 @@ const TEMPLATE_PARTS = new Set(["title", "summary", "picture", "sections", "foot
 const TEMPLATE_SECTION_PARTS = new Set(["section", "body"]);
 /** The titles of the pages there is one of, as `titles` names them. The first page has the name of the system. */
 const FIXED_TITLES = Object.freeze({ readme: "README", architecture: "How it is connected", findings: "Findings" });
-const PROFILE_KEYS = ["outputDir", "pictures", "view", "pages", "scope", "sections", "titles", "language", "names", "templates"];
-const DEFAULT_OUTPUT = "docs/layers";
+const PROFILE_KEYS = ["outputDir", "pictures", "pages", "scope", "sections", "titles", "language", "names", "templates"];
+export const DEFAULT_OUTPUT = "docs/atlas";
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const oneOf = (names) => names.join(", ");
@@ -136,37 +136,37 @@ function normalise(settings, where) {
     if (typeof settings.templates !== "string" || !settings.templates.trim()) throw new UsageError(`${where}.templates in .bca.json must be a folder, relative to the project`);
     profile.templatesDir = settings.templates.trim();
   }
-  for (const key of ["outputDir", "pictures", "view"]) if (settings[key] !== undefined) profile[key] = settings[key];
+  for (const key of ["outputDir", "pictures"]) if (settings[key] !== undefined) profile[key] = settings[key];
   if (profile.outputDir !== undefined && (typeof profile.outputDir !== "string" || !profile.outputDir.trim())) throw new UsageError(`${where}.outputDir in .bca.json must be a folder`);
   return profile;
 }
 
 /**
- * The profile the settings of "layers" in .bca.json give: checked, and with every key in one form.
- * @param layers the "layers" section, or undefined
+ * The profile the settings of "docs" in .bca.json give: checked, and with every key in one form.
+ * @param layers the "docs" section, or undefined
  * @param name a profile of layers.profiles; without it, the keys of the section itself
  * @returns { name?, outputDir, pictures?, view?, pages, scope?, sections, titles, language, names, templatesDir?, templates, plain }
  *   plain says that nothing is set that changes the pages. Throws a UsageError that says what is wrong.
  */
 export function layersProfile(layers = {}, name) {
-  if (!isObject(layers)) throw new UsageError("layers in .bca.json must be an object");
+  if (!isObject(layers)) throw new UsageError("docs in .bca.json must be an object");
   const profiles = layers.profiles ?? {};
-  if (!isObject(profiles)) throw new UsageError("layers.profiles in .bca.json must be an object of named profiles");
-  const top = normalise(layers, "layers");
+  if (!isObject(profiles)) throw new UsageError("docs.profiles in .bca.json must be an object of named profiles");
+  const top = normalise(layers, "docs");
   const named = {};
   for (const [key, settings] of Object.entries(profiles)) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(key)) throw new UsageError(`layers.profiles in .bca.json: "${key}" is not a name of letters, digits, ".", "-", and "_"`);
-    named[key] = normalise(keysOf(settings, PROFILE_KEYS, `layers.profiles.${key}`), `layers.profiles.${key}`);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(key)) throw new UsageError(`docs.profiles in .bca.json: "${key}" is not a name of letters, digits, ".", "-", and "_"`);
+    named[key] = normalise(keysOf(settings, PROFILE_KEYS, `docs.profiles.${key}`), `docs.profiles.${key}`);
   }
   // A folder holds the pages of one profile: a run removes what it wrote before and no longer writes.
-  const folders = new Map([[folderKey(top.outputDir ?? DEFAULT_OUTPUT), "the settings of layers itself"]]);
+  const folders = new Map([[folderKey(top.outputDir ?? DEFAULT_OUTPUT), "the settings of docs itself"]]);
   for (const [key, settings] of Object.entries(named)) {
     settings.outputDir ??= `${top.outputDir ?? DEFAULT_OUTPUT}-${key}`;
     const folder = folderKey(settings.outputDir);
-    if (folders.has(folder)) throw new UsageError(`layers.profiles.${key} in .bca.json writes to ${settings.outputDir}, as ${folders.get(folder)} ${folders.get(folder).startsWith("the settings") ? "do" : "does"}; each profile needs a folder (outputDir) of its own, or a run of the one removes the pages of the other`);
+    if (folders.has(folder)) throw new UsageError(`docs.profiles.${key} in .bca.json writes to ${settings.outputDir}, as ${folders.get(folder)} ${folders.get(folder).startsWith("the settings") ? "do" : "does"}; each profile needs a folder (outputDir) of its own, or a run of the one removes the pages of the other`);
     folders.set(folder, `the profile ${key}`);
   }
-  if (name !== undefined && name !== "" && !Object.hasOwn(named, name)) throw new UsageError(`"${name}" is not a profile of layers.profiles in .bca.json${Object.keys(named).length ? `; there ${Object.keys(named).length === 1 ? "is" : "are"}: ${oneOf(Object.keys(named))}` : "; it has none"}`);
+  if (name !== undefined && name !== "" && !Object.hasOwn(named, name)) throw new UsageError(`"${name}" is not a profile of docs.profiles in .bca.json${Object.keys(named).length ? `; there ${Object.keys(named).length === 1 ? "is" : "are"}: ${oneOf(Object.keys(named))}` : "; it has none"}`);
   // A profile's keys go over the ones of the section, each as a whole.
   const picked = name ? { ...top, ...named[name] } : top;
   const profile = { ...(name ? { name } : {}), pages: {}, sections: {}, titles: {}, language: "en", names: {}, templates: {}, ...picked };
@@ -174,13 +174,13 @@ export function layersProfile(layers = {}, name) {
   // A title for a heading of one kind of page is written "object.Used by".
   for (const key of Object.keys(profile.titles)) {
     const [kind] = key.split(".");
-    if (key.includes(".") && !LAYERS_SECTION_KINDS.includes(kind) && !key.includes(". ")) throw new UsageError(`layers.titles in .bca.json: "${key}" names no kind of page before the "."; the kinds are: ${oneOf(LAYERS_SECTION_KINDS)}`);
+    if (key.includes(".") && !LAYERS_SECTION_KINDS.includes(kind) && !key.includes(". ")) throw new UsageError(`docs.titles in .bca.json: "${key}" names no kind of page before the "."; the kinds are: ${oneOf(LAYERS_SECTION_KINDS)}`);
   }
   profile.plain = !Object.keys(profile.pages).length && !profile.scope && !Object.keys(profile.sections).length && !Object.keys(profile.titles).length && profile.language === "en" && !Object.keys(profile.names).length && !profile.templatesDir;
   return profile;
 }
 
-/** The names of the profiles of the "layers" section. */
+/** The names of the profiles of the "docs" section. */
 export const layersProfiles = (layers = {}) => Object.keys(isObject(layers?.profiles) ? layers.profiles : {});
 
 /**
@@ -213,14 +213,14 @@ export function parseTemplate(file, text, kind) {
 /**
  * The profile of a project, with its templates read.
  * @param root the project
- * @param layers the "layers" section of its .bca.json
+ * @param layers the "docs" section of its .bca.json
  */
 export async function loadLayersProfile(root, layers, name) {
   const profile = layersProfile(layers, name);
   if (!profile.templatesDir) return profile;
   const folder = path.resolve(root, profile.templatesDir);
   const entries = await fs.readdir(folder).catch(() => undefined);
-  if (!entries) throw new UsageError(`layers.templates in .bca.json: the folder ${profile.templatesDir} is not found in the project`);
+  if (!entries) throw new UsageError(`docs.templates in .bca.json: the folder ${profile.templatesDir} is not found in the project`);
   profile.templates = {};
   for (const kind of LAYERS_SECTION_KINDS) {
     if (!entries.includes(`${kind}.md`)) continue;
@@ -256,9 +256,9 @@ export function profileInScope(profile, node) {
 // ------------------------------------------------------------------ German
 // The headings and labels buildLayers() writes itself. What it makes from the
 // source (the sentence about a part, the
-// message of a finding, the pages of the lenses and stories) stays as it is.
+// message of a finding, the pages of the views and stories) stays as it is.
 const DE_HEADINGS = {
-  "Start here": "Einstieg", Layers: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Lenses: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
+  "Start here": "Einstieg", Layers: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
@@ -267,7 +267,7 @@ const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
   Fact: "Merkmal", Value: "Wert", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Layer: "Ebene",
   Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
-  Lens: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
+  View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
 };
 /** The cells below these columns that are words of BC Atlas, not of the source. */
@@ -276,21 +276,20 @@ const DE_CELLS = {
   "Layer|What|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
     "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of layers 1 and 2": "über die Seiten der Ebenen 1 und 2", "inside the page of each object": "auf der Seite jedes Objekts" }
 };
-const DE_CRUMBS = { Lenses: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
+const DE_CRUMBS = { Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
 const DE_LINES = {
   "Layer 4: its procedures, triggers, and events, and what each of them does.": "Ebene 4: seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
   "The system from the whole down to each procedure. Every page links one layer up and one layer down.": "Das System vom Ganzen bis zur einzelnen Prozedur. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
-  "The other sides of the same system: each lens is a part of the one graph.": "Die anderen Seiten desselben Systems: jede Sicht ist ein Teil des einen Graphen.",
+  "The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.": "Dasselbe System auf jeder Ebene, in jedem Viewpoint und nach jedem Status: jede Sicht ist ein Teil des einen Graphen.",
   "Walks through the system, step by step.": "Rundgänge durch das System, Schritt für Schritt.",
   "The checks found nothing.": "Die Prüfungen haben nichts gefunden.",
   "An app is what is built and installed as one. A line is what one app uses of another: declared in app.json, undeclared (used, but not named there), or unresolved (not found anywhere).": "Eine App ist, was als Ganzes gebaut und installiert wird. Eine Linie ist, was eine App von einer anderen verwendet: deklariert in app.json, nicht deklariert (verwendet, aber dort nicht genannt) oder nicht aufgelöst (nirgends gefunden).",
   "A namespace is how the source itself groups its objects. A line is what the objects of one namespace use of another.": "Ein Namespace ist, wie der Quelltext selbst seine Objekte gruppiert. Eine Linie ist, was die Objekte eines Namespace von einem anderen verwenden.",
-  "_Generated by BC Atlas from the AL source. Do not edit; run `bca layers` again._": "_Von BC Atlas aus dem AL-Quelltext erzeugt. Nicht bearbeiten; `bca layers` erneut ausführen._"
+  "_Generated by BC Atlas from the AL source. Do not edit; run `bca docs` again._": "_Von BC Atlas aus dem AL-Quelltext erzeugt. Nicht bearbeiten; `bca docs` erneut ausführen._"
 };
 /** Lines of which a part comes from the source. */
 const DE_PATTERNS = [
-  [/^The graph itself is in (\[atlas\.json\]\([^)]*\)), and (\[view\.html\]\([^)]*\)) is the BC Atlas view of it: every lens, finding, and story, to look at and to click through; (\[layers\.json\]\([^)]*\)) lists what this folder holds\.$/u, "Der Graph selbst steht in $1, und $2 ist die BC-Atlas-Ansicht davon: jede Sicht, jeder Befund und jeder Rundgang, zum Ansehen und Durchklicken; $3 listet auf, was dieser Ordner enthält."],
-  [/^The graph itself is in (\[atlas\.json\]\([^)]*\)); (\[layers\.json\]\([^)]*\)) lists what this folder holds\.$/u, "Der Graph selbst steht in $1; $2 listet auf, was dieser Ordner enthält."],
+  [/^(\[layers\.json\]\([^)]*\)) lists what this folder holds\.$/u, "$1 listet auf, was dieser Ordner enthält."],
   [/^ {2}- Fix: /u, "  - Lösung: "],
   [/^ {2}- On: /u, "  - Betrifft: "],
   [/^ {2}- Source: /u, "  - Quelle: "]
@@ -354,10 +353,10 @@ export function parsePage(text, kind) {
   let footer = "";
   if (FOOTER.test(lines.at(-1))) {
     end -= 1;
-    // The first page ends with where the graph itself is: that goes with the footer, whatever the sections are.
+    // The first page ends with what the folder holds: that goes with the footer, whatever the sections are.
     let from = end;
     if (kind === "readme") {
-      const closing = lines.findLastIndex((line, at) => at < end && line.startsWith("The graph itself is in "));
+      const closing = lines.findLastIndex((line, at) => at < end && line.startsWith("[layers.json]("));
       if (closing > 0) from = closing;
     }
     footer = block(lines.slice(from));
@@ -409,7 +408,7 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
   const taken = new Map();
   const claim = (target, source, what) => {
     const key = target.toLowerCase();
-    if (taken.has(key)) throw new UsageError(`layers.names in .bca.json gives two pages one file: ${taken.get(key)} and ${what} would both be ${target}. Add a placeholder that tells them apart, such as {id} or {type}`);
+    if (taken.has(key)) throw new UsageError(`docs.names in .bca.json gives two pages one file: ${taken.get(key)} and ${what} would both be ${target}. Add a placeholder that tells them apart, such as {id} or {type}`);
     taken.set(key, what);
     to.set(source, target);
   };

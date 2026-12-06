@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – .bca.json</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · .bca.json</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Eine Datei für alles: <code style="font-size: 26px">.bca.json</code></h1>
+<p style="font-size: 15px">Ein vollständiges Beispiel. Jede Einstellung aus Einrichten, Start und den Filtern steht hier und nirgends sonst. Alle Schlüssel sind optional; ohne Datei gelten die Standardwerte.</p>
+</div><div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start"><section class="card" style="flex: 1 1 520px"><p class="lbl">Beispiel</p><pre class="src" role="img" aria-label="Beispiel einer .bca.json" style="margin-top: 10px">{
+  <span class="k">&quot;$schema&quot;</span>: &quot;./node_modules/bc-atlas/schemas/bca.schema.json&quot;,
+  <span class="k">&quot;title&quot;</span>: &quot;Contoso Multi-App&quot;,
+  <span class="k">&quot;projectRoot&quot;</span>: &quot;.&quot;,
+  <span class="k">&quot;sources&quot;</span>: {
+    <span class="k">&quot;al&quot;</span>: {
+      <span class="k">&quot;paths&quot;</span>: [&quot;core&quot;, &quot;sales&quot;, &quot;integration&quot;],
+      <span class="k">&quot;exclude&quot;</span>: [&quot;**/test/**&quot;],
+      <span class="k">&quot;use&quot;</span>: [&quot;view&quot;, &quot;check&quot;, &quot;docs&quot;, &quot;export&quot;]
+    },
+    <span class="k">&quot;uiTests&quot;</span>: {
+      <span class="k">&quot;paths&quot;</span>: [&quot;**/test/**&quot;],
+      <span class="k">&quot;use&quot;</span>: [&quot;docs&quot;, &quot;check&quot;, &quot;view&quot;]
+    },
+    <span class="k">&quot;project&quot;</span>: {
+      <span class="k">&quot;workspaceFile&quot;</span>: &quot;contoso.code-workspace&quot;,
+      <span class="k">&quot;symbols&quot;</span>: [&quot;.alpackages&quot;],
+      <span class="k">&quot;use&quot;</span>: [&quot;view&quot;, &quot;check&quot;]
+    },
+    <span class="k">&quot;git&quot;</span>: {
+      <span class="k">&quot;against&quot;</span>: &quot;main&quot;,
+      <span class="k">&quot;use&quot;</span>: [&quot;view&quot;, &quot;check&quot;]
+    }
+  },
+  <span class="k">&quot;sourceUrl&quot;</span>: &quot;https://github.com/example/repo/blob/{ref}/{file}#L{line}&quot;,
+  <span class="k">&quot;sourceRef&quot;</span>: &quot;main&quot;,
+  <span class="k">&quot;check&quot;</span>: {
+    <span class="k">&quot;failOn&quot;</span>: &quot;error&quot;,
+    <span class="k">&quot;cycles&quot;</span>: &quot;warning&quot;,
+    <span class="k">&quot;undeclaredDependencies&quot;</span>: &quot;warning&quot;,
+    <span class="k">&quot;documentation&quot;</span>: &quot;warning&quot;,
+    <span class="k">&quot;maxFanIn&quot;</span>: 25,
+    <span class="k">&quot;maxFanOut&quot;</span>: 25,
+    <span class="k">&quot;contractExpectations&quot;</span>: [],
+    <span class="k">&quot;contexts&quot;</span>: []
+  },
+  <span class="k">&quot;forbiddenDependencies&quot;</span>: [
+    {
+      <span class="k">&quot;from&quot;</span>: &quot;Contoso.Core:**&quot;,
+      <span class="k">&quot;to&quot;</span>: &quot;Contoso.Sales:**&quot;,
+      <span class="k">&quot;severity&quot;</span>: &quot;error&quot;,
+      <span class="k">&quot;message&quot;</span>: &quot;Core darf Sales nicht kennen&quot;
+    }
+  ],
+  <span class="k">&quot;important&quot;</span>: {
+    <span class="k">&quot;propagationCost&quot;</span>: true,
+    <span class="k">&quot;instability&quot;</span>: true,
+    <span class="k">&quot;guideReach&quot;</span>: true,
+    <span class="k">&quot;visibility&quot;</span>: false
+  },
+  <span class="k">&quot;elements&quot;</span>: {
+    <span class="k">&quot;ApplicationComponent&quot;</span>: {
+      <span class="k">&quot;al&quot;</span>: {
+        <span class="k">&quot;codeunit&quot;</span>: { <span class="k">&quot;color&quot;</span>: &quot;#A96300&quot;, <span class="k">&quot;symbol&quot;</span>: &quot;hexagon&quot; },
+        <span class="k">&quot;query&quot;</span>: {}
+      }
+    },
+    <span class="k">&quot;DataObject&quot;</span>: {
+      <span class="k">&quot;al&quot;</span>: {
+        <span class="k">&quot;table&quot;</span>: {},
+        <span class="k">&quot;enum&quot;</span>: {}
+      }
+    },
+    <span class="k">&quot;BusinessRole&quot;</span>: {
+      <span class="k">&quot;al&quot;</span>: {
+        <span class="k">&quot;permissionset&quot;</span>: { <span class="k">&quot;show&quot;</span>: false }
+      }
+    }
+  },
+  <span class="k">&quot;relationships&quot;</span>: {
+    <span class="k">&quot;Serving&quot;</span>: {
+      <span class="k">&quot;dependency&quot;</span>: true,
+      <span class="k">&quot;al&quot;</span>: {
+        <span class="k">&quot;uses&quot;</span>: { <span class="k">&quot;color&quot;</span>: &quot;#6B7280&quot;, <span class="k">&quot;dash&quot;</span>: true }
+      }
+    },
+    <span class="k">&quot;Association&quot;</span>: {
+      <span class="k">&quot;dependency&quot;</span>: false,
+      <span class="k">&quot;al&quot;</span>: {
+        <span class="k">&quot;permits&quot;</span>: { <span class="k">&quot;show&quot;</span>: false }
+      }
+    }
+  },
+  <span class="k">&quot;map&quot;</span>: {
+    <span class="k">&quot;level&quot;</span>: &quot;modules&quot;,
+    <span class="k">&quot;viewpoint&quot;</span>: &quot;Layered&quot;,
+    <span class="k">&quot;status&quot;</span>: &quot;health&quot;,
+    <span class="k">&quot;form&quot;</span>: &quot;2d&quot;,
+    <span class="k">&quot;groupBy&quot;</span>: &quot;module&quot;,
+    <span class="k">&quot;maxNodes&quot;</span>: 2000
+  },
+  <span class="k">&quot;filters&quot;</span>: {
+    <span class="k">&quot;Ohne Tests und Rechte&quot;</span>: {
+      <span class="k">&quot;scope&quot;</span>: {
+        <span class="k">&quot;exclude&quot;</span>: [&quot;Contoso.**.Test&quot;]
+      },
+      <span class="k">&quot;elements&quot;</span>: {
+        <span class="k">&quot;exclude&quot;</span>: [&quot;BusinessRole&quot;]
+      },
+      <span class="k">&quot;relationships&quot;</span>: {
+        <span class="k">&quot;exclude&quot;</span>: [&quot;Association&quot;, &quot;Aggregation&quot;]
+      }
+    }
+  },
+  <span class="k">&quot;dashboard&quot;</span>: [
+    { <span class="k">&quot;tile&quot;</span>: &quot;health&quot;, <span class="k">&quot;size&quot;</span>: &quot;wide&quot; },
+    { <span class="k">&quot;tile&quot;</span>: &quot;todo&quot; },
+    { <span class="k">&quot;tile&quot;</span>: &quot;guides&quot; },
+    { <span class="k">&quot;tile&quot;</span>: &quot;map&quot;, <span class="k">&quot;filter&quot;</span>: &quot;Ohne Tests und Rechte&quot; },
+    { <span class="k">&quot;tile&quot;</span>: &quot;permissions&quot; },
+    { <span class="k">&quot;tile&quot;</span>: &quot;changes&quot; }
+  ],
+  <span class="k">&quot;docs&quot;</span>: {
+    <span class="k">&quot;outputDir&quot;</span>: &quot;docs/guides&quot;,
+    <span class="k">&quot;formats&quot;</span>: [&quot;html&quot;, &quot;markdown&quot;]
+  },
+  <span class="k">&quot;export&quot;</span>: {
+    <span class="k">&quot;outputDir&quot;</span>: &quot;docs/atlas&quot;,
+    <span class="k">&quot;formats&quot;</span>: [&quot;html&quot;, &quot;archimate&quot;]
+  }
+}</pre></section><div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 20px; min-width: 0"><section class="card">
+<p class="lbl">Die Abschnitte</p>
+<div style="overflow-x: auto"><table style="min-width: 520px"><thead><tr><th>Schlüssel</th><th>Legt fest</th><th>Seite in der Oberfläche</th><th>Stand</th></tr></thead><tbody><tr><td><code>title</code>, <code>projectRoot</code>, <code>sourceUrl</code>, <code>sourceRef</code></td><td>Name, Wurzel, Link zum Quelltext</td><td>Einrichten</td><td><span class="tag keep">gibt es</span></td></tr><tr><td><code>sources</code></td><td>Welche Quellen gelesen werden und welcher Verbraucher sie nutzt</td><td>Einrichten · Quellen</td><td><span class="tag merge">neu geordnet</span></td></tr><tr><td><code>check</code>, <code>forbiddenDependencies</code></td><td>Regeln, Schwellen, ab wann die Pipeline fehlschlägt</td><td>Einrichten · Regeln</td><td><span class="tag keep">gibt es</span></td></tr><tr><td><code>important</code></td><td>Welche Begriffe und Kennzahlen im Projekt zählen</td><td>Einrichten · Glossar</td><td><span class="tag cut">neu</span></td></tr><tr><td><code>elements</code>, <code>relationships</code></td><td>Je ArchiMate-Element und -Beziehung: anzeigen, ob sie als Abhängigkeit zählt; darunter je AL-Typ Farbe und Symbol</td><td>Einrichten · Elemente, Beziehungen</td><td><span class="tag cut">neu</span></td></tr><tr><td><code>map</code></td><td>Womit die Karte öffnet; Schwelle für große Projekte</td><td>Karte</td><td><span class="tag cut">neu</span></td></tr><tr><td><code>filters</code></td><td>Benannte Filter</td><td>Karte · „Als Filter speichern“</td><td><span class="tag cut">neu</span></td></tr><tr><td><code>dashboard</code></td><td>Kacheln, Reihenfolge, Größe</td><td>Start · „Anpassen“</td><td><span class="tag cut">neu</span></td></tr><tr><td><code>docs</code>, <code>export</code></td><td>Wohin Guides und exportierte Dateien geschrieben werden</td><td>Einrichten</td><td><span class="tag merge">neu geordnet</span></td></tr></tbody></table></div>
+</section><section class="card">
+<p class="lbl">Regeln für die Datei</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Nur Abweichungen.</b> Die Oberfläche schreibt nur, was vom Standard abweicht. Die Datei bleibt kurz und lesbar im Review.</p><p><b>Schema liegt bei.</b> <code>$schema</code> gibt im Editor Vorschläge und Prüfung. Ein unbekannter Schlüssel ist ein Fehler mit Zeile, kein stilles Ignorieren.</p><p><b>Kommandozeile gewinnt.</b> Eine Option wie <code>--fail-on</code> überschreibt die Datei für diesen einen Aufruf.</p><p><b>Umbenannt ohne Alias · beschlossen.</b> <code>paths</code>, <code>namespaces</code>, <code>exclude</code>, <code>al</code>, <code>report</code> und das heutige <code>layers</code> gehen in <code>sources</code>, <code>export</code> und <code>docs</code> auf. <code>bca init</code> schreibt eine alte Datei um.</p><p><b>ArchiMate-Namen als Schlüssel.</b> <code>elements</code> und <code>relationships</code> nutzen die Typnamen des Austauschformats, etwa <code>ApplicationComponent</code>. Das heutige <code>layers</code> für <code>bca layers</code> geht in <code>export</code> auf.</p></div>
+</section></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

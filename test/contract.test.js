@@ -1,6 +1,6 @@
 // What agents and people are told about BC Atlas is true: the command catalog
-// (help, `bca help --format json`, the CLI reference) and the MCP tools name
-// only commands, options, lenses, and stories that exist, and nothing that was
+// (help, the CLI reference) and the MCP tools name
+// only commands, options, levels, viewpoints, statuses, and stories that exist, and nothing that was
 // removed. A feature that goes takes its words with it, or this test fails.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 import { Workspace } from "../src/app/workspace.js";
-import { createCapabilities, findCommand, VIEW_LENSES } from "../src/capabilities.js";
+import { createCapabilities, findCommand, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "../src/capabilities.js";
 import { parseCommandArgs } from "../src/cli/args.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -20,7 +20,8 @@ const capabilities = createCapabilities("0.0.0");
 
 /** Words of features that BC Atlas no longer has. */
 const REMOVED = [
-  [/\bcomponents?\b/iu, "components (the target architecture)"],
+  // An ArchiMate Application Component is not the removed target architecture.
+  [/(?<!application )\bcomponents?\b/iu, "components (the target architecture)"],
   [/wrong[- ]way/iu, "dependencies the wrong way"],
   [/\bbaseline\b/iu, "the architecture baseline"],
   [/\bcompiler\b|\banaly[sz]ers?\b/iu, "the AL compiler and its analyzers"],
@@ -55,12 +56,14 @@ test("every example of the command catalog runs: its command, options, and value
       const redirect = argv.indexOf(">");
       const args = argv.slice(1 + command.length, redirect < 0 ? undefined : redirect);
       const parsed = parseCommandArgs(findCommand(capabilities, definition.id), args);
-      if (parsed.values.lens) assert.ok(VIEW_LENSES.includes(parsed.values.lens), `${example}: no lens ${parsed.values.lens}`);
+      for (const [option, known] of [["level", VIEW_LEVELS], ["viewpoint", VIEW_VIEWPOINTS], ["status", VIEW_STATUSES]]) {
+        if (parsed.values[option]) assert.ok(known.includes(parsed.values[option]), `${example}: no ${option} ${parsed.values[option]}`);
+      }
       if (parsed.values.story) assert.ok(stories.has(parsed.values.story), `${example}: no story ${parsed.values.story}`);
       checked++;
     }
   }
-  assert.ok(checked > 30, `${checked} examples`);
+  assert.ok(checked >= 25, `${checked} examples`);
 });
 
 test("the command catalog speaks only of what exists", () => {
@@ -70,7 +73,7 @@ test("the command catalog speaks only of what exists", () => {
     for (const text of texts) assertCurrent(text, `bca ${definition.id}`);
   }
   for (const { summary } of capabilities.areas) assertCurrent(summary, "the catalog");
-  assertCurrent(capabilities.transport.rule, "the transport rule");
+  for (const [name, rule] of Object.entries(capabilities.conventions)) assertCurrent(String(rule), `the convention ${name}`);
 });
 
 test("the MCP tools speak only of what exists, and of each other by name", async () => {
@@ -87,10 +90,26 @@ test("the MCP tools speak only of what exists, and of each other by name", async
         for (const [mentioned] of text.matchAll(/bc_atlas_\w+/gu)) assert.ok(names.has(mentioned), `${tool.name} names ${mentioned}, which is not a tool`);
       }
     }
-    // The lenses the view tool offers are the lenses of the view.
-    const lens = tools.find(({ name }) => name === "bc_atlas_view").inputSchema.properties.lens.description;
-    for (const id of VIEW_LENSES) assert.ok(lens.includes(id), `bc_atlas_view does not offer the lens ${id}`);
+    // Six tools, named like the commands; the sixth is what the app itself calls.
+    assert.deepEqual([...names].sort(), ["bc_atlas_check", "bc_atlas_docs", "bc_atlas_export", "bc_atlas_init", "bc_atlas_view", "bc_atlas_view_call"]);
+    // The three switches of the view tool are the switches of the map, with the same values.
+    const switches = tools.find(({ name }) => name === "bc_atlas_view").inputSchema.properties;
+    for (const [option, known] of [["level", VIEW_LEVELS], ["viewpoint", VIEW_VIEWPOINTS], ["status", VIEW_STATUSES]]) assert.deepEqual(switches[option].enum, [...known], `bc_atlas_view offers every ${option}`);
+    for (const removed of ["lens", "color"]) assert.equal(switches[removed], undefined, `${removed} is no parameter anymore`);
   } finally {
     await client.close();
   }
+});
+
+test("four tasks, the same names on every surface", () => {
+  // The CLI: six commands.
+  assert.deepEqual([...new Set(capabilities.commands.map(({ id }) => id.split(".")[0]))].sort(), ["check", "docs", "export", "init", "mcp", "view"]);
+  assert.deepEqual(capabilities.commands.filter(({ id }) => id.includes(".")).map(({ id }) => id), ["docs.tag"]);
+  // The VS Code extension: seven commands.
+  const extension = JSON.parse(readFileSync(path.join(root, "vscode", "package.json"), "utf8"));
+  assert.deepEqual(extension.contributes.commands.map(({ command }) => command),
+    ["bcAtlas.start", "bcAtlas.map", "bcAtlas.check", "bcAtlas.docs", "bcAtlas.tag", "bcAtlas.export", "bcAtlas.setup"]);
+  // The pipeline of an example: three lines.
+  const workflow = readFileSync(path.join(root, "examples", "pipeline.yml"), "utf8");
+  assert.deepEqual([...workflow.matchAll(/^\s+- run: npx (bca .+)$/gmu)].map(([, line]) => line), ["bca check", "bca docs --check", "bca export"]);
 });

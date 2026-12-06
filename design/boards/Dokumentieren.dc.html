@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Dokumentieren</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.lt{width:100%;border-collapse:collapse;font-size:14px}
+.lt th{text-align:left;font-size:12px;font-weight:600;color:#4a5a7a;padding:8px 10px;border-bottom:1px solid rgba(11,27,58,.2);white-space:nowrap}
+.lt th button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;min-height:32px;cursor:pointer}
+.lt th[aria-sort] button{color:#1d4fb0}
+.lt td{padding:8px 10px;border-bottom:1px solid rgba(11,27,58,.08);vertical-align:middle;line-height:20px}
+.lt td.n{text-align:right;font-variant-numeric:tabular-nums}.lt th.n{text-align:right}
+.lt tr.gr td{background:#e6ebf6;font-weight:650;color:#0b1b3a;padding:8px 10px}
+.lt tr.gr td span{font-weight:400;color:#4a5a7a;margin-left:8px}
+.lt tr.sel td{background:rgba(47,111,224,.08)}
+.el{display:flex;align-items:center;gap:8px}.el small{display:block;color:#5a6b8c;font-size:12px;line-height:15px}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · Dokumentieren</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">Dokumentieren: alle Guides auf der Karte, jeder aus einem UI-Test</h1>
+<p style="font-size: 15px">Die Tags im Test sind die einzige Quelle. <code>bca docs</code> schreibt daraus HTML und Markdown, sonst nichts. Oben alle Guides eines Projekts, unten ein einzelner im Detail.</p>
+</div>
+<section class="card">
+<p class="lbl">Alle Guides · die Karte im Viewpoint Business Process Cooperation</p>
+<p style="margin-top: 4px">Kein eigener Bereich: Guides sind Elemente der Karte. Der Viewpoint zeigt alle auf einmal, gruppiert, in jeder der vier Formen. Hier das echte Beispiel <code>examples/purchasing-app</code> mit fünf UI-Tests.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 10px 0"><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Business Process Cooperation</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Gruppieren nach</span> <b>Feature</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Sortieren</span> <b>Ablauf ↑</b> ⌄</button><span style="flex: 1 1 20px"></span><span style="font-size: 14px; color: #4a5a7a">5 Guides · 2 Gruppen · 5 von 5 UI-Tests dokumentiert</span><div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="false">Diagramm</button><button aria-pressed="false">3D</button><button aria-pressed="true">Liste</button></div></div><div style="overflow-x: auto"><table class="lt" style="min-width: 1100px"><thead><tr><th scope="col" aria-sort="ascending"><button>Guide ↑</button></th><th scope="col"><button>Business Role</button></th><th scope="col"><button>Application Interface</button></th><th scope="col"><button>Voraussetzung</button></th><th scope="col"><button>Weiter</button></th><th scope="col" class="n"><button>Reichweite</button></th><th scope="col"><button>Test</button></th></tr></thead><tbody><tr class="gr"><td colspan="7">purchase-requests<span>4 Guides · 1 Page · 3 Rollen</span></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M-9 -9H9V3.6H-1.8L-9 9.9Z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Create a new Purchase Request</b><small>Business Process · purchase-request-create</small></span></span></td><td>PR - REQUEST</td><td>Purchase Requests</td><td>–</td><td><code>purchase-request-release</code></td><td class="n">4</td><td><code>CreateRequest_SavesRequest</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M-9 -9H9V3.6H-1.8L-9 9.9Z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Release a purchase request so that it can be approved</b><small>Business Process · purchase-request-release</small></span></span></td><td>PR - REQUEST</td><td>Purchase Requests</td><td><code>purchase-request-create</code></td><td><code>purchase-request-approve</code></td><td class="n">4</td><td><code>ReleaseRequest_HandsOverToApprover</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M-9 -9H9V3.6H-1.8L-9 9.9Z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Approve a released purchase request</b><small>Business Process · purchase-request-approve</small></span></span></td><td>PR - APPROVE</td><td>Purchase Requests</td><td><code>purchase-request-release</code></td><td><code>purchase-request-order</code></td><td class="n">4</td><td><code>ApproveRequest_LogsApproval</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M-9 -9H9V3.6H-1.8L-9 9.9Z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Order what an approved purchase request asks for</b><small>Business Process · purchase-request-order</small></span></span></td><td>PR - ORDER</td><td>Purchase Requests</td><td><code>purchase-request-approve</code></td><td>–</td><td class="n">4</td><td><code>CreateOrder_MarksRequestOrdered</code></td></tr><tr class="gr"><td colspan="7">purchase-setup<span>1 Guide · 1 Page · 1 Rolle</span></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M-9 -9H9V3.6H-1.8L-9 9.9Z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Set the highest amount that can be approved</b><small>Business Process · purchase-request-setup</small></span></span></td><td>PR - SETUP</td><td>Purchase Request Setup</td><td>–</td><td>–</td><td class="n">2</td><td><code>SetApprovalLimit_SavesLimit</code></td></tr></tbody></table></div>
+<p class="srcl">Form <b>Liste</b>. Reichweite: Objekte, die der Guide über seine Page direkt oder indirekt berührt (Beispielwerte). Eine Zeile öffnet den Guide; „Test“ springt in den Quelltext.</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+<section class="card" style="flex: 1 1 560px"><p class="lbl">Dieselben Guides · Form 2D, gruppiert nach Feature</p><div style="margin-top: 10px"><div style="overflow-x: auto"><div role="img" aria-label="2D-Graph: fünf Guides in zwei Gruppen, vier davon in einer Kette, und die zwei Pages, die ihnen dienen" style="position: relative; width: 620px; height: 470px"><div style="position: absolute; left: 10px; top: 10px; width: 300px; height: 330px; box-sizing: border-box; border: 1.5px solid #93c5fd; background: rgba(47,111,224,.06); border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 650">purchase-requests</div><div style="position: absolute; left: 10px; top: 356px; width: 300px; height: 104px; box-sizing: border-box; border: 1.5px solid #93c5fd; background: rgba(47,111,224,.06); border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 650">purchase-setup</div><div class="nd" style="left: 30px; top: 44px; width: 260px; height: 52px; border-color: #6D28D9; background: #f5f3ff"><b>Create</b><small>purchase-request-create</small></div><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M160 96L160.0 107.0" stroke="#6D28D9" stroke-width="2" fill="none"/><polygon points="160,116 164.5,107.0 155.5,107.0" fill="#6D28D9"/></svg><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M400 150L299.2 75.4" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="292,70 296.6,79.0 301.9,71.7" fill="#15803d"/></svg><div class="nd" style="left: 30px; top: 116px; width: 260px; height: 52px; border-color: #6D28D9; background: #f5f3ff"><b>Release</b><small>purchase-request-release</small></div><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M160 168L160.0 179.0" stroke="#6D28D9" stroke-width="2" fill="none"/><polygon points="160,188 164.5,179.0 155.5,179.0" fill="#6D28D9"/></svg><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M400 150L301.0 142.7" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="292,142 300.6,147.2 301.3,138.2" fill="#15803d"/></svg><div class="nd" style="left: 30px; top: 188px; width: 260px; height: 52px; border-color: #6D28D9; background: #f5f3ff"><b>Approve</b><small>purchase-request-approve</small></div><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M160 240L160.0 251.0" stroke="#6D28D9" stroke-width="2" fill="none"/><polygon points="160,260 164.5,251.0 155.5,251.0" fill="#6D28D9"/></svg><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M400 150L299.7 209.4" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="292,214 302.0,213.3 297.4,205.5" fill="#15803d"/></svg><div class="nd" style="left: 30px; top: 260px; width: 260px; height: 52px; border-color: #6D28D9; background: #f5f3ff"><b>Order</b><small>purchase-request-order</small></div><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M400 150L297.6 279.0" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="292,286 301.1,281.8 294.1,276.2" fill="#15803d"/></svg><div class="nd" style="left: 30px; top: 392px; width: 260px; height: 52px; border-color: #6D28D9; background: #f5f3ff"><b>Set approval limit</b><small>purchase-request-setup</small></div><div class="nd" style="left: 400px; top: 124px; width: 200px; height: 52px; border-color: #15803d; background: #f0fdf4"><b>Purchase Requests</b><small>Page 50210</small></div><div class="nd" style="left: 400px; top: 392px; width: 200px; height: 52px; border-color: #15803d; background: #f0fdf4"><b>Purchase Request Setup</b><small>Page 50212</small></div><svg aria-hidden="true" viewBox="0 0 620 470" style="position: absolute; left: 0; top: 0; width: 620px; height: 470px; pointer-events: none"><path d="M400 418L301.0 418.0" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="292,418 301.0,422.5 301.0,413.5" fill="#15803d"/></svg></div></div></div><p class="srcl"><span style="color: #6D28D9">━</span> Triggering · <code>[NEXT]</code> &nbsp; <span style="color: #15803d">┅</span> Serving · documents &nbsp; <span style="color: #4a5a7a">━</span> Assignment · <code>[PERMISSIONS]</code></p></section>
+<section class="card" style="flex: 1 1 560px"><p class="lbl">Dieselben Guides · Form Diagramm</p><div style="margin-top: 10px"><div style="overflow-x: auto"><div role="img" aria-label="Diagramm in drei Spalten: vier Business Roles, fünf Guides, zwei Pages" style="position: relative; width: 600px; height: 470px"><span style="position: absolute; top: 0; left: 0px; font-size: 12px; font-weight: 600; color: #4a5a7a">Business Role</span><span style="position: absolute; top: 0; left: 190px; font-size: 12px; font-weight: 600; color: #4a5a7a">Business Process</span><span style="position: absolute; top: 0; left: 410px; font-size: 12px; font-weight: 600; color: #4a5a7a">Application Interface</span><div class="nd" style="left: 0px; top: 60px; width: 150px; height: 48px; border-color: #4a5a7a; background: #f8fafc"><b>PR - REQUEST</b><small>Permission Set</small></div><div class="nd" style="left: 0px; top: 190px; width: 150px; height: 48px; border-color: #4a5a7a; background: #f8fafc"><b>PR - APPROVE</b><small>Permission Set</small></div><div class="nd" style="left: 0px; top: 270px; width: 150px; height: 48px; border-color: #4a5a7a; background: #f8fafc"><b>PR - ORDER</b><small>Permission Set</small></div><div class="nd" style="left: 0px; top: 400px; width: 150px; height: 48px; border-color: #4a5a7a; background: #f8fafc"><b>PR - SETUP</b><small>Permission Set</small></div><div class="nd" style="left: 190px; top: 30px; width: 170px; height: 48px; border-color: #6D28D9; background: #f5f3ff"><b>Create</b><small>Guide</small></div><div class="nd" style="left: 190px; top: 110px; width: 170px; height: 48px; border-color: #6D28D9; background: #f5f3ff"><b>Release</b><small>Guide</small></div><div class="nd" style="left: 190px; top: 190px; width: 170px; height: 48px; border-color: #6D28D9; background: #f5f3ff"><b>Approve</b><small>Guide</small></div><div class="nd" style="left: 190px; top: 270px; width: 170px; height: 48px; border-color: #6D28D9; background: #f5f3ff"><b>Order</b><small>Guide</small></div><div class="nd" style="left: 190px; top: 400px; width: 170px; height: 48px; border-color: #6D28D9; background: #f5f3ff"><b>Set approval limit</b><small>Guide</small></div><div class="nd" style="left: 410px; top: 150px; width: 180px; height: 48px; border-color: #15803d; background: #f0fdf4"><b>Purchase Requests</b><small>Page</small></div><div class="nd" style="left: 410px; top: 400px; width: 180px; height: 48px; border-color: #15803d; background: #f0fdf4"><b>Purchase Request Setup</b><small>Page</small></div><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M150 84L182.8 59.4" stroke="#4a5a7a" stroke-width="2" fill="none"/><polygon points="190,54 180.1,55.8 185.5,63.0" fill="#4a5a7a"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M150 84L184.4 127.0" stroke="#4a5a7a" stroke-width="2" fill="none"/><polygon points="190,134 187.9,124.2 180.9,129.8" fill="#4a5a7a"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M150 214L181.0 214.0" stroke="#4a5a7a" stroke-width="2" fill="none"/><polygon points="190,214 181.0,209.5 181.0,218.5" fill="#4a5a7a"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M150 294L181.0 294.0" stroke="#4a5a7a" stroke-width="2" fill="none"/><polygon points="190,294 181.0,289.5 181.0,298.5" fill="#4a5a7a"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M150 424L181.0 424.0" stroke="#4a5a7a" stroke-width="2" fill="none"/><polygon points="190,424 181.0,419.5 181.0,428.5" fill="#4a5a7a"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M410 174L363.5 62.3" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="360,54 359.3,64.0 367.6,60.6" fill="#15803d"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M410 174L367.0 139.6" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="360,134 364.2,143.1 369.8,136.1" fill="#15803d"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M410 174L367.0 208.4" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="360,214 369.8,211.9 364.2,204.9" fill="#15803d"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M410 174L363.5 285.7" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="360,294 367.6,287.4 359.3,284.0" fill="#15803d"/></svg><svg aria-hidden="true" viewBox="0 0 600 470" style="position: absolute; left: 0; top: 0; width: 600px; height: 470px; pointer-events: none"><path d="M410 424L369.0 424.0" stroke="#15803d" stroke-width="2" fill="none" stroke-dasharray="5 4"/><polygon points="360,424 369.0,428.5 369.0,419.5" fill="#15803d"/></svg></div></div></div><p class="srcl">Spalten von links nach rechts: wer es tut, was getan wird, womit. Dahinter folgen Application Components und Data Objects, wenn die Tiefe erhöht wird.</p></section>
+</div>
+<section class="card" style="border-style: dashed"><p class="lbl">Guides auf der Karte · Regeln · neu</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Alle statt einer.</b> Der Viewpoint zeigt jeden UI-Test mit <code>[SCENARIO]</code> als Business Process. Tests ohne Dokumentation erscheinen gestrichelt, wenn der Zustandsfilter „ohne Guide“ aus ist.</p><p><b>Gruppieren.</b> Nach Feature (<code>[FEATURE]</code>), Journey (<code>[JOURNEY]</code>), Business Role, Page, Modul oder Testdatei. Eine Gruppe ist ein ArchiMate-Grouping.</p><p><b>Vier Formen.</b> 2D und 3D zeigen das Netz aus Guides, Rollen und Pages. Das Diagramm ordnet sie in Spalten. Die Liste sortiert und zählt. 3D ist hier nicht gezeichnet; es ist derselbe Graph im Raum.</p><p><b>Filtern und sortieren.</b> Alle Filter der Karte gelten. Zusätzlich sortierbar nach Ablauf (<code>[REQUIRES]</code>, <code>[NEXT]</code>), Reichweite, Rolle und Stand der Prüfsumme.</p><p><b>Übergreifend.</b> Dasselbe gilt für jeden Viewpoint: Motivation listet Befunde und Regeln, Organization die Rollen, Information Structure die Data Objects.</p><p><b>Vom Überblick zum Guide.</b> Ein Guide in jeder Form öffnet im Inspector den Text; unten steht, wie er aus dem Test entsteht.</p></div>
+</section>
+<h2 style="margin: 12px 0 0; font-size: 22px; font-weight: 650">Ein Guide im Detail: aus einem UI-Test wird ein Guide</h2><div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch"><section class="card" style="flex: 1 1 560px"><p class="lbl">1 · Der Test · WarehouseUITests.al</p><div style="margin-top: 10px"><pre class="src" role="img" aria-label="AL-UI-Test mit Tags"><span class="k">[Test]</span><br><span class="k">procedure</span> WarehouseRequests_CreateRequest_PersistsDescription()
+<span class="k">begin</span>
+    <span class="c">// [DOC-ID] warehouse-request-create</span>
+    <span class="c">// [FEATURE] warehouse-requests</span>
+    <span class="c">// [JOURNEY] Inbound warehouse request</span>
+    <span class="c">// [ROLE] Purchasing Agent</span>
+    <span class="c">// [SCENARIO] Create a warehouse request from the request list.</span>
+    <span class="c">// [PERMISSIONS] WAREHOUSE PROCESS</span>
+    <span class="c">// [GIVEN] [STATE] No warehouse request exists for entry number 10000.</span>
+    <span class="c">// [WHEN] The user creates a warehouse request with a description.</span>
+    WarehouseRequests.OpenNew();
+    WarehouseRequests."Entry No.".SetValue(10000);
+    WarehouseRequests.Description.SetValue(<span class="s">'Receive summer stock'</span>);
+    WarehouseRequests.Close();
+    <span class="c">// [THEN] The warehouse request is saved with the entered description.</span>
+    <span class="c">// [NEXT] warehouse-request-process</span><br><span class="k">end</span>;</pre></div><p class="srcl">Die Schritte liest BC Atlas aus den TestPage-Aufrufen, die Feldnamen und Tooltips aus der Page.</p></section><section class="card" style="flex: 1 1 480px"><p class="lbl">2 · Der Guide</p><div class="seg" role="group" aria-label="Format" style="margin: 10px 0"><button aria-pressed="true">HTML</button><button aria-pressed="false">Markdown</button></div><div style="border: 1px solid rgba(11,27,58,.12); border-radius: 10px; padding: 20px 24px">
+<h2 style="margin: 0; font-size: 22px">Create a new Warehouse Request</h2>
+<p style="margin-top: 6px">Performed by: Purchasing Agent</p>
+<h3 style="margin-top: 14px">Before you start</h3>
+<p>Required permission: <b>WAREHOUSE PROCESS</b><br>Required state: No warehouse request exists for entry number 10000.</p>
+<h3 style="margin-top: 14px">Steps</h3>
+<ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 21px; color: #33415f"><li>Search for <b>Warehouse Requests</b> and choose <b>New</b>.</li><li>In the <b>Entry No.</b> field, enter a value, for example <b>10000</b>.</li><li>In the <b>Description</b> field, enter a value, for example <b>Receive summer stock</b>.</li><li>Close the page. Business Central saves your changes.</li></ol>
+<h3 style="margin-top: 14px">What should happen</h3>
+<p>The warehouse request is saved with the entered description.</p>
+<h3 style="margin-top: 14px">Next steps</h3>
+<p><a href="#">Process an existing warehouse request from the request list</a></p>
+</div><p class="srcl">Beide Formate haben denselben Inhalt. Jeder Guide nennt Datei, Funktion und Prüfsumme des Tests.</p></section></div><section class="card">
+<p class="lbl">Die Befehle</p>
+<div style="overflow-x: auto"><table style="min-width: 900px"><thead><tr><th>Befehl</th><th>Tut</th><th>Ersetzt heute</th></tr></thead><tbody><tr><td><code>bca docs</code></td><td>Schreibt die Guides nach <code>docs.outputDir</code>, als HTML und Markdown</td><td><code>docs generate</code></td></tr><tr><td><code>bca docs --list</code></td><td>Listet die Szenarien mit ID, Titel und Test</td><td><code>docs list</code>, <code>docs show</code></td></tr><tr><td><code>bca docs --check</code></td><td>Prüft IDs, Tags, Links und Zyklen in den Voraussetzungen; für die Pipeline</td><td><code>docs validate</code></td></tr><tr><td><code>bca docs tag</code></td><td>Schlägt Tags für Tests ohne Dokumentation vor und schreibt sie in den Quelltext</td><td><code>docs suggest</code>, <code>docs set</code>, <code>docs unset</code></td></tr><tr><td><code>bca help tags</code></td><td>Zeigt alle Tags und was sie bewirken</td><td><code>docs glossary</code></td></tr></tbody></table></div><p class="srcl">Entfallen sind DITA, Azure DevOps CSV, BPMN und <code>docs automation</code>.</p>
+</section><section class="card">
+<p class="lbl">Wo Guides in der Oberfläche vorkommen</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Start.</b> Kachel „Dokumentation aus Tests“: wie viele Pages einen Guide haben, im Beispiel 1 von 1 Page, 2 Guides.</p><p><b>Karte.</b> Status „Guide-Reichweite“ färbt, was ein Guide berührt. Guides sind eigene Knoten mit der Beziehung <code>documents</code>.</p><p><b>Inspector.</b> „Guides öffnen“ zeigt die Guides zu einem Objekt und springt zum Test.</p><p><b>Prüfen.</b> <code>page-without-guide</code> und <code>undocumented-ui-test</code> melden die Lücken.</p></div>
+</section><section class="card" style="border-style: dashed">
+<p class="lbl">Referenzprojekt · festgelegt</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>BCApps ist die Referenz.</b> Das öffentliche GitHub-Repository <code>microsoft/BCApps</code> ist das größte offene AL-Projekt. Daran messen wir Karte, Filter, Bereichsfenster, Prüfen und Dokumentieren.</p><p><b>Wofür.</b> Große Projekte: viele Apps, viele Module, sehr viele Objekte und Tests. Was dort lesbar und schnell bleibt, hält auch in Kundenprojekten.</p><p><b>Die drei Beispiele bleiben.</b> <code>warehouse-app</code>, <code>purchasing-app</code> und <code>multi-app</code> sind klein und erklären; BCApps belastet.</p><p><b>Schon gemessen.</b> Die CI liest BCApps an einem festen Commit (System Application, Business Foundation, Test Framework): 75,5 % der Verweise lösen auf, 69 von 333 UI-Tests werden ein Guide. Beide Werte haben eine Untergrenze, die den Build bricht.</p></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

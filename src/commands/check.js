@@ -7,6 +7,9 @@ import { displayPath } from "../output.js";
 import { assessHealth, formatHealthMarkdown, formatHealthText, healthResultLine } from "../health.js";
 import { renderSarif } from "../sarif.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
+import { feeds } from "../config.js";
+import { earlier, findingKey } from "../against.js";
+import { rulesOf, severityOf } from "../rules.js";
 
 /**
  * Reads a project and assesses its health.
@@ -23,17 +26,43 @@ export async function runHealthCheck(input, values = {}, context = {}) {
   const levels = projectLevels(loaded);
   // The guides are read only for the rule that needs them: reading the UI tests costs a parse of their own.
   let guides;
-  if ((settings.documentation ?? "off") !== "off") {
+  const asksGuides = ["page-without-guide", "undocumented-ui-test"].some((rule) => severityOf(rule, settings) !== "off");
+  if (asksGuides && feeds(loaded.options.sources?.uiTests, "check")) {
     const found = await (context.guideCorpus ?? loadGuideCorpus)(loaded.options);
     guides = linkGuides(loaded.model, found, loaded.options);
   }
-  return { loaded, levels, report: assessHealth(loaded.model, settings, { levels, guides }) };
+  const report = assessHealth(loaded.model, settings, { levels, guides });
+  // Against another Git state, only what is new counts: a finding that was there before is left out.
+  const source = loaded.options.sources?.git;
+  const against = context.all ? undefined : values.against ?? (feeds(source, "check") ? source?.against : undefined);
+  if (!against) return { loaded, levels, report };
+  const config = loaded.context?.config?.path;
+  const { against: _against, projectRoot, ...rest } = values;
+  const state = await earlier(input, loaded.options.projectRoot, against, async (was, root) => {
+    const before = await runHealthCheck(was, { ...rest, ...(projectRoot ? { projectRoot: root } : {}), ...(config ? { config } : {}) }, { all: true });
+    return new Set(before.report.findings.map(findingKey));
+  });
+  const findings = report.findings.filter((finding) => !state.base?.has(findingKey(finding)));
+  const counts = { error: 0, warning: 0, info: 0 };
+  for (const finding of findings) counts[finding.severity]++;
+  const rank = { error: 3, warning: 2, info: 1 };
+  return {
+    loaded,
+    levels,
+    report: {
+      ...report,
+      passed: !findings.some(({ severity }) => rank[severity] >= (rank[report.failOn] ?? Infinity)),
+      counts,
+      findings,
+      rules: rulesOf(settings, findings),
+      against: { ref: against, commit: state.commit.slice(0, 8), known: report.findings.length - findings.length }
+    }
+  };
 }
 
 const VERSION = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
 
 function renderHealth(report, format, { root, fallbackFile } = {}) {
-  if (format === "json") return `${JSON.stringify(report, null, 2)}\n`;
   if (format === "sarif") return renderSarif(report, { root, fallbackFile, version: VERSION });
   if (format === "markdown") return formatHealthMarkdown(report, { heading: "# Architecture health" });
   return formatHealthText(report);
@@ -55,5 +84,6 @@ export async function checkCommand(input, values) {
   } else {
     process.stdout.write(content);
   }
+  if (report.against) console.error(`Compared with ${report.against.ref} (${report.against.commit}): ${report.against.known} finding(s) that were there before are left out.`);
   if (!report.passed) throw new CheckFailedError("health check failed");
 }

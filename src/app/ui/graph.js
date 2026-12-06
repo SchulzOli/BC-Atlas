@@ -90,6 +90,7 @@
         surface: value("--surface", "#ffffff"),
         text: value("--text", "#1f2937"),
         muted: value("--muted", "#64748b"),
+        dot: value("--dot", ""),
         font: style.fontFamily || "sans-serif"
       };
     }

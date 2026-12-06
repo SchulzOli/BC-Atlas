@@ -33,3 +33,14 @@ Helvetica. PNG diagrams are rendered with it, and `src/diagram/metrics.js`
 holds its glyph widths so SVG and PNG pictures size their boxes alike.
 
 - Update command: `npm run update:font-metrics` (after replacing a font file)
+
+## fonts/HankenGrotesk-latin.woff2
+
+The typeface of the page outside VS Code: the Latin subset of the variable
+font Hanken Grotesk, from the npm package
+`@fontsource-variable/hanken-grotesk` 5.3.0
+(`files/hanken-grotesk-latin-wght-normal.woff2`).
+
+- License: SIL Open Font License 1.1 (`fonts/LICENSE-HankenGrotesk.txt`)
+- `src/app/page.js` embeds it in the exported file and in the MCP App, so
+  the page loads nothing from elsewhere.

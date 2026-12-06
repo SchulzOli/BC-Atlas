@@ -13,6 +13,8 @@ const DEPENDENCY_KINDS = Object.freeze([
   "relates",
   "selects",
   "runs",
+  "starts",
+  "publishes",
   "part",
   "subscribes",
   "permits",
@@ -183,7 +185,7 @@ function createObjectIndex(objects) {
 
 function evidenceFor(edge) {
   const kind = relationKind(edge);
-  if (kind === "calls" && edge.occurrences?.length) {
+  if ((kind === "calls" || kind === "publishes") && edge.occurrences?.length) {
     return edge.occurrences.map(({ sourceProcedure, targetProcedure, callResolution, location }) =>
       Object.fromEntries(Object.entries({
         kind,
@@ -199,6 +201,8 @@ function evidenceFor(edge) {
     kind,
     operation: edge.operation,
     member: edge.sourceProcedure ?? edge.member ?? edge.sourceProcedures?.[0],
+    // The event a subscriber listens to.
+    event: edge.kind === "subscribes" ? edge.event ?? edge.member : undefined,
     property: edge.property,
     bindingKind: edge.bindingKind,
     contract: edge.contract,

@@ -39,6 +39,17 @@ redistributed (license in `vendor/fonts/LICENSE-LiberationSans.txt`): PNG files
 are rendered with them, and their glyph widths size the boxes of every
 diagram.
 
+## Hanken Grotesk
+
+Copyright 2021 The Hanken Grotesk Project Authors. Licensed under the SIL
+Open Font License 1.1. Source:
+<https://github.com/marcologous/hanken-grotesk>
+
+`vendor/fonts/HankenGrotesk-latin.woff2` (the Latin subset of the variable
+font, from `@fontsource-variable/hanken-grotesk`) is redistributed (license
+in `vendor/fonts/LICENSE-HankenGrotesk.txt`): it is embedded in the page of
+the exported file and of the MCP App.
+
 ## MCP Apps SDK
 
 `@modelcontextprotocol/ext-apps` and the parts of the Model Context Protocol

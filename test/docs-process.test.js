@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { BpmnModdle } from "bpmn-moddle";
 import { exportDocumentation } from "../src/docs/export.js";
 import { loadCorpus } from "../src/docs/model.js";
 import { layoutProcess, scenarioProcess, useCaseProcess } from "../src/docs/process.js";
@@ -164,42 +163,6 @@ test("use-case processes have a lane per permission set and a gateway for altern
     assert.ok(process.nodes.every((node) => node.lane), "events and gateways sit in a lane");
     assert.equal(targets(byId.get("Activity_order-create").id)[0].id, "Activity_order-approve",
       "[NEXT] and [REQUIRES] give one sequence flow");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("exports valid BPMN 2.0 with diagram layout and drill-down planes", async () => {
-  const { root, corpus } = await catalogFor();
-  const output = path.join(root, "out");
-  try {
-    const result = await exportDocumentation(corpus, { outputDirectory: output, formats: ["markdown", "html", "bpmn"] });
-    const names = result.files.map((file) => path.relative(output, file).replaceAll("\\", "/"));
-    assert.ok(names.includes("use-case-order-to-cash.bpmn"));
-    assert.ok(names.includes("diagrams/use-case-order-to-cash.svg"));
-    assert.ok(names.includes("diagrams/order-create.svg"));
-
-    const xml = readFileSync(path.join(output, "use-case-order-to-cash.bpmn"), "utf8");
-    const { rootElement, warnings } = await new BpmnModdle().fromXML(xml);
-    assert.deepEqual(warnings, []);
-    const process = rootElement.rootElements.find(({ $type }) => $type === "bpmn:Process");
-    assert.deepEqual(process.laneSets[0].lanes.map(({ name }) => name), ["SALES CLERK", "SALES MANAGER"]);
-    const subProcess = process.flowElements.find(({ id }) => id === "Activity_order-create");
-    assert.equal(subProcess.$type, "bpmn:SubProcess");
-    assert.ok(subProcess.flowElements.some(({ $type, name }) => $type === "bpmn:UserTask" && name === "Choose Release"));
-    assert.equal(rootElement.diagrams.length, 5, "one plane for the collaboration and one per scenario");
-    assert.ok(rootElement.diagrams.every(({ plane }) => plane.planeElement.length > 0));
-    const loop = process.flowElements.find(({ id }) => id === "Activity_order-post-batch").flowElements
-      .find(({ loopCharacteristics }) => loopCharacteristics);
-    assert.equal(loop.loopCharacteristics.$type, "bpmn:StandardLoopCharacteristics");
-
-    const useCase = readFileSync(path.join(output, "use-case-order-to-cash.md"), "utf8");
-    assert.match(useCase, /\[use-case-order-to-cash\.bpmn\]\(\.\/use-case-order-to-cash\.bpmn\)/u);
-    const html = readFileSync(path.join(output, "index.html"), "utf8");
-    assert.match(html, /<a href="#order-approve"><g class="bpmn-subprocess">/u, "scenarios in the process link to their guide");
-    assert.equal((html.match(/<div class="diagram">/gu) ?? []).length, 5);
-    const ids = [...html.matchAll(/<marker id="([^"]+)"/gu)].map(([, id]) => id);
-    assert.equal(new Set(ids).size, ids.length, "inline SVG marker IDs are unique");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

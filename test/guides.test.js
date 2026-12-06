@@ -31,21 +31,23 @@ test("every documented UI test is a guide in the graph, linked to the pages its 
   const pageAt = atlas.nodes.indexOf(page);
   assert.equal(atlas.edges.filter(([, to, relation]) => relation === documents && to === pageAt).length, 2);
 
-  const pages = atlas.lenses.find(({ id }) => id === "pages");
-  assert.ok(pages.kinds.includes("guide") && pages.relations.includes("documents"), "the Pages lens shows the guides");
-  assert.ok(!atlas.lenses.find(({ id }) => id === "system").kinds.includes("guide"), "the other lenses do not");
+  const usage = atlas.viewpoints.find(({ id }) => id === "usage");
+  assert.ok(usage.kinds.includes("guide") && usage.relations.includes("documents") && usage.from.includes("guide"), "the viewpoint Application Usage shows the guides");
+  assert.ok(atlas.viewpoints.every(({ id, kinds }) => ["usage", "process"].includes(id) || !kinds?.includes("guide")), "the other viewpoints do not, but the one of the business processes");
+  assert.ok(atlas.statuses.some(({ id }) => id === "guides"), "and a status says what the guides reach");
 
   const journey = atlas.stories.find(({ id }) => id === "journey-inbound-warehouse-request");
   assert.equal(journey.kind, "journey");
   assert.deepEqual(journey.steps.map(({ title }) => title), ["Create a new Warehouse Request", "Process an existing warehouse request from the request list"]);
-  assert.ok(journey.steps.every(({ lens, nodes }) => lens === "pages" && nodes.includes(pageAt)), "each stage on its guide and its pages");
+  assert.ok(journey.steps.every(({ view, nodes }) => view.level === "objects" && view.viewpoint === "usage" && nodes.includes(pageAt)), "each stage on its guide and its pages");
 });
 
-test("a project without UI tests has no guides, and its Pages lens is as before", async () => {
+test("a project without UI tests has no guides, and neither a viewpoint nor a status for them", async () => {
   const multi = fileURLToPath(new URL("../examples/multi-app", import.meta.url));
   const atlas = await new Workspace(multi, {}, { live: false }).atlas();
   assert.ok(!atlas.nodes.some(({ kind }) => kind === "guide"));
-  assert.ok(!atlas.lenses.some(({ kinds }) => kinds.includes("guide")));
+  assert.ok(!atlas.viewpoints.some(({ kinds, from }) => kinds?.includes("guide") || from?.includes("guide")));
+  assert.ok(!atlas.statuses.some(({ id }) => id === "guides"));
   assert.ok(!atlas.stories.some(({ kind }) => kind === "journey"));
 });
 
@@ -68,37 +70,37 @@ test("check.documentation reports pages without a guide and UI tests without doc
     ]);
     assert.match(found[0].message, /Warehouse Setup is shown in no user guide/u);
     assert.ok(found.every(({ fix }) => fix), "each with what to do");
+    // One of the two rules alone, by its name in check.severities: the guides are read for it as well.
+    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ check: { severities: { "page-without-guide": "error" } } }));
+    const alone = (await runHealthCheck(directory)).report.findings.filter(({ rule }) => ["page-without-guide", "undocumented-ui-test"].includes(rule));
+    assert.deepEqual(alone.map(({ rule, severity, file }) => [rule, severity, file]), [["page-without-guide", "error", "Setup.al"]]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test("the pages of bca layers and the user guides link to each other", async () => {
-  const { syncLayers } = await import("../src/commands/layers.js");
-  const { exportDocumentation } = await import("../src/docs/export.js");
-  const { loadCorpus } = await import("../src/docs/model.js");
+test("the pages of bca docs and the user guides link to each other", async () => {
+  const { syncDocs } = await import("../src/commands/docs.js");
   const { readFileSync } = await import("node:fs");
   const directory = mkdtempSync(path.join(os.tmpdir(), "bca-guides-links-"));
   try {
     cpSync(warehouse, directory, { recursive: true });
-    const layers = path.join(directory, "docs", "layers");
-    const generated = path.join(directory, "docs", "generated");
-    const pagePath = path.join(layers, "objects", "page-50110-warehouse-requests.md");
-
-    await syncLayers(directory, { pictures: "none" });
-    assert.match(readFileSync(pagePath, "utf8"), /^- Create a new Warehouse Request: 4 steps here, by Purchasing Agent, WAREHOUSE PROCESS \(`WarehouseUITests\.al:17`\)$/mu,
-      "before the guides are written, a page names them");
-    const manifest = JSON.parse(readFileSync(path.join(layers, "layers.json"), "utf8"));
+    const pages = path.join(directory, "docs", "atlas");
+    // One run writes both: the pages of the system and, in guides/, the user guides.
+    const result = await syncDocs(directory, { pictures: "none", formats: "markdown,html" });
+    assert.deepEqual([result.guides.scenarios, result.guides.undocumented], [2, 1]);
+    const manifest = JSON.parse(readFileSync(path.join(pages, "layers.json"), "utf8"));
     assert.ok(manifest.objects.some(({ type, page }) => type === "page" && page === "objects/page-50110-warehouse-requests.md"), "layers.json says where each object is");
+    assert.ok(manifest.files.includes("guides/index.md") && manifest.files.includes("guides/index.html"), "the guides are part of the folder that is kept in sync");
 
-    await exportDocumentation(await loadCorpus(directory), { outputDirectory: generated, layersDirectory: layers, formats: "markdown,html", appRoot: directory });
-    const guide = readFileSync(path.join(generated, "warehouse-request-process.md"), "utf8");
-    assert.match(guide, /## In the system[\s\S]*- \[page 50110 Warehouse Requests\]\(\.\.\/layers\/objects\/page-50110-warehouse-requests\.md\)/u);
-    assert.match(readFileSync(path.join(generated, "index.html"), "utf8"), /href="\.\.\/layers\/objects\/page-50110-warehouse-requests\.md"/u);
-
-    await syncLayers(directory, { pictures: "none" });
-    assert.match(readFileSync(pagePath, "utf8"), /^- \[Create a new Warehouse Request\]\(\.\.\/\.\.\/generated\/warehouse-request-create\.md\): 4 steps here/mu,
-      "once they are written, a page links to them");
+    const guide = readFileSync(path.join(pages, "guides", "warehouse-request-process.md"), "utf8");
+    assert.match(guide, /## In the system[\s\S]*- \[page 50110 Warehouse Requests\]\(\.\.\/objects\/page-50110-warehouse-requests\.md\)/u);
+    assert.match(readFileSync(path.join(pages, "guides", "index.html"), "utf8"), /href="\.\.\/objects\/page-50110-warehouse-requests\.md"/u);
+    assert.match(readFileSync(path.join(pages, "objects", "page-50110-warehouse-requests.md"), "utf8"), /^- \[Create a new Warehouse Request\]\(\.\.\/guides\/warehouse-request-create\.md\): 4 steps here/mu,
+      "a page links to the guides it is in");
+    // Without Markdown guides there is nothing to link to: the page names them.
+    await syncDocs(directory, { pictures: "none", formats: "html" });
+    assert.match(readFileSync(path.join(pages, "objects", "page-50110-warehouse-requests.md"), "utf8"), /^- Create a new Warehouse Request: 4 steps here, by Purchasing Agent, WAREHOUSE PROCESS \(`WarehouseUITests\.al:17`\)$/mu);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -143,7 +145,7 @@ test("tests of different codeunits with the same name are both documented", asyn
   }
 });
 
-test("docs suggest drafts the tags of a UI test without documentation, and --write makes it a guide", async () => {
+test("docs tag drafts the tags of a UI test without documentation, and --write makes it a guide", async () => {
   const { suggestTags } = await import("../src/docs/suggest.js");
   const { loadCorpus } = await import("../src/docs/model.js");
   const { readFileSync } = await import("node:fs");

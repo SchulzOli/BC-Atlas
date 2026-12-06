@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – Karte – Liste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.lt{width:100%;border-collapse:collapse;font-size:14px}
+.lt th{text-align:left;font-size:12px;font-weight:600;color:#4a5a7a;padding:8px 10px;border-bottom:1px solid rgba(11,27,58,.2);white-space:nowrap}
+.lt th button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;min-height:32px;cursor:pointer}
+.lt th[aria-sort] button{color:#1d4fb0}
+.lt td{padding:8px 10px;border-bottom:1px solid rgba(11,27,58,.08);vertical-align:middle;line-height:20px}
+.lt td.n{text-align:right;font-variant-numeric:tabular-nums}.lt th.n{text-align:right}
+.lt tr.gr td{background:#e6ebf6;font-weight:650;color:#0b1b3a;padding:8px 10px}
+.lt tr.gr td span{font-weight:400;color:#4a5a7a;margin-left:8px}
+.lt tr.sel td{background:rgba(47,111,224,.08)}
+.el{display:flex;align-items:center;gap:8px}.el small{display:block;color:#5a6b8c;font-size:12px;line-height:15px}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #0b1b3a; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">A</span>
+<h1 style="margin: 0; font-size: 15px; font-weight: 650">BC Atlas Purchasing Example</h1>
+<div class="seg" role="group" aria-label="Bereich"><button aria-pressed="false">Start</button><button aria-pressed="true">Karte</button><button aria-pressed="false">Einrichten</button></div>
+<label style="flex: 1 1 160px; max-width: 260px"><span style="position: absolute; left: -9999px">Suchen</span><input type="search" placeholder="Find" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(11,27,58,.12); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px"></label>
+<span style="flex: 1 1 20px"></span>
+<button class="tb">Check</button><button class="tb">Story ⌄</button><button class="tb">Export ⌄</button>
+</header><div class="flbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; background: #ffffff; border-bottom: 1px solid rgba(11,27,58,.12)">
+<div class="seg" role="group" aria-label="Ebene"><button aria-pressed="false">Landschaft</button><button aria-pressed="false">Apps</button><button aria-pressed="false">Module</button><button aria-pressed="true">Objekte</button><button aria-pressed="false">Prozeduren</button></div>
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Viewpoint</span> <b>Layered</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Status</span> <b>Health</b> ⌄</button>
+<button class="tb vgl" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Vergleich</span> <b>main</b> ⌄</button>
+<span style="flex: 1 1 20px"></span>
+<div class="seg" role="group" aria-label="Form"><button aria-pressed="false">2D</button><button aria-pressed="false">Diagramm</button><button aria-pressed="false">3D</button><button aria-pressed="true">Liste</button></div>
+</div><div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+<section class="card"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px">
+<button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Gruppieren nach</span> <b>Modul</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Sortieren</span> <b>Wird genutzt von ↓</b> ⌄</button><button class="tb" style="border: 1px solid rgba(11,27,58,.12); border-radius: 8px"><span style="color: #5a6b8c">Spalten</span> <b>7 von 12</b> ⌄</button>
+<span style="flex: 1 1 20px"></span><span style="font-size: 14px; color: #4a5a7a">16 von 16 Elementen · 2 Gruppen</span>
+</div><div style="overflow-x: auto"><table class="lt" style="min-width: 900px"><thead><tr><th scope="col"><button>Element · AL-Typ</button></th><th scope="col" class="n" aria-sort="descending"><button>Wird genutzt von ↓</button></th><th scope="col" class="n"><button>Nutzt</button></th><th scope="col"><button>Sichtbarkeit</button></th><th scope="col" class="n"><button>Guides</button></th><th scope="col" class="n"><button>Befunde</button></th><th scope="col"><button>Datei</button></th></tr></thead><tbody><tr class="gr"><td colspan="7">BCA.Example.Purchasing<span>15 Elemente · wird genutzt von 1 Modul</span></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-9" y="-9" width="18" height="18" rx="2" fill="#DCEBFF" stroke="#2362A2" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -2.6999999999999997H9M-2.6999999999999997 -2.6999999999999997V9" stroke="#2362A2" stroke-width="1.5" fill="none"/></svg><span><b>Purchase Request</b><small>Data Object · Table 50200</small></span></span></td><td class="n">13</td><td class="n">1</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-9" y="-9" width="18" height="18" rx="2" fill="#DCEBFF" stroke="#2362A2" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -2.6999999999999997H9M-2.6999999999999997 -2.6999999999999997V9" stroke="#2362A2" stroke-width="1.5" fill="none"/></svg><span><b>Purchase Request Setup</b><small>Data Object · Table 50201</small></span></span></td><td class="n">10</td><td class="n">0</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-9" y="-9" width="18" height="18" rx="2" fill="#DCEBFF" stroke="#2362A2" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -2.6999999999999997H9M-2.6999999999999997 -2.6999999999999997V9" stroke="#2362A2" stroke-width="1.5" fill="none"/></svg><span><b>Request Approval Entry</b><small>Data Object · Table 50202</small></span></span></td><td class="n">8</td><td class="n">0</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr class="sel"><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-11.25" y="-9" width="22.5" height="18" rx="3.15" fill="#E5F6E8" stroke="#31783B" stroke-width="2" stroke-linejoin="round"/><path d="M-11.25 -3.6H11.25" stroke="#31783B" stroke-width="1.5"/></svg><span><b>Purchase Requests</b><small>Application Interface · Page 50210</small></span></span></td><td class="n">8</td><td class="n">5</td><td>public</td><td class="n">4</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><polygon points="9.9,0.0 5.0,8.6 -4.9,8.6 -9.9,0.0 -5.0,-8.6 5.0,-8.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Purchase Request Mgt.</b><small>Application Component · Codeunit 50220</small></span></span></td><td class="n">5</td><td class="n">7</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><polygon points="9.9,0.0 5.0,8.6 -4.9,8.6 -9.9,0.0 -5.0,-8.6 5.0,-8.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Purchase Order Creation</b><small>Application Component · Codeunit 50221</small></span></span></td><td class="n">3</td><td class="n">2</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-11.25" y="-9" width="22.5" height="18" rx="3.15" fill="#E5F6E8" stroke="#31783B" stroke-width="2" stroke-linejoin="round"/><path d="M-11.25 -3.6H11.25" stroke="#31783B" stroke-width="1.5"/></svg><span><b>Purchase Request Setup</b><small>Application Interface · Page 50212</small></span></span></td><td class="n">3</td><td class="n">3</td><td>public</td><td class="n">1</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-9" y="-9" width="18" height="18" rx="4.5" fill="#EEEEEE" stroke="#555555" stroke-width="2" stroke-linejoin="round"/><path d="M-4.5 -3.6H4.5M-4.5 0H4.5M-4.5 3.6H4.5" stroke="#555555" stroke-width="1.5"/></svg><span><b>Purchase Request Status</b><small>Data Object · Enum 50200</small></span></span></td><td class="n">2</td><td class="n">0</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M0 -9.9L9 -5.3999999999999995V0.9Q9 8.1 0 10.799999999999999Q-9 8.1 -9 0.9V-5.3999999999999995Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/></svg><span><b>PR - REQUEST</b><small>Business Role · Permission Set 50230</small></span></span></td><td class="n">1</td><td class="n">4</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M0 -9.9L9 -5.3999999999999995V0.9Q9 8.1 0 10.799999999999999Q-9 8.1 -9 0.9V-5.3999999999999995Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/></svg><span><b>PR - APPROVE</b><small>Business Role · Permission Set 50231</small></span></span></td><td class="n">1</td><td class="n">6</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M0 -9.9L9 -5.3999999999999995V0.9Q9 8.1 0 10.799999999999999Q-9 8.1 -9 0.9V-5.3999999999999995Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/></svg><span><b>PR - ORDER</b><small>Business Role · Permission Set 50232</small></span></span></td><td class="n">1</td><td class="n">3</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M0 -9.9L9 -5.3999999999999995V0.9Q9 8.1 0 10.799999999999999Q-9 8.1 -9 0.9V-5.3999999999999995Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/></svg><span><b>PR - SETUP</b><small>Business Role · Permission Set 50233</small></span></span></td><td class="n">1</td><td class="n">2</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><polygon points="9.9,0.0 5.0,8.6 -4.9,8.6 -9.9,0.0 -5.0,-8.6 5.0,-8.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Request Notifications</b><small>Application Component · Codeunit 50222</small></span></span></td><td class="n">1</td><td class="n">2</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><rect x="-11.25" y="-9" width="22.5" height="18" rx="3.15" fill="#E5F6E8" stroke="#31783B" stroke-width="2" stroke-linejoin="round"/><path d="M-11.25 -3.6H11.25" stroke="#31783B" stroke-width="1.5"/></svg><span><b>Request Approval Entries</b><small>Application Interface · Page 50213</small></span></span></td><td class="n">1</td><td class="n">1</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><path d="M0 -9.9L9 -5.3999999999999995V0.9Q9 8.1 0 10.799999999999999Q-9 8.1 -9 0.9V-5.3999999999999995Z" fill="#E8ECF3" stroke="#4E5D78" stroke-width="2" stroke-linejoin="round"/></svg><span><b>PR - ADMIN</b><small>Business Role · Permission Set 50234</small></span></span></td><td class="n">0</td><td class="n">7</td><td>public</td><td class="n">–</td><td class="n">–</td><td><code>src/…</code></td></tr><tr class="gr"><td colspan="7">BCA.Example.Purchasing.Test<span>1 Element · nutzt 1 Modul</span></td></tr><tr><td><span class="el"><svg aria-hidden="true" width="26" height="24" viewBox="-17 -15 34 30" style="flex: none"><polygon points="9.9,0.0 5.0,8.6 -4.9,8.6 -9.9,0.0 -5.0,-8.6 5.0,-8.6" fill="#FFF0D6" stroke="#A96300" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Purchase Request UI Tests</b><small>Application Component · Codeunit 50240</small></span></span></td><td class="n">0</td><td class="n">10</td><td>internal</td><td class="n">–</td><td class="n">–</td><td><code>processes/…</code></td></tr></tbody></table></div>
+<p class="srcl">Echte Werte aus <code>examples/purchasing-app</code>. Die markierte Zeile ist die Auswahl; sie bleibt beim Wechsel der Form erhalten.</p></section>
+<section class="card" style="border-style: dashed"><p class="lbl">Liste · vierte Form, überall · neu</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Eine Form wie die anderen.</b> 2D, Diagramm, 3D und Liste zeigen dieselben Elemente. Die Liste gibt es auf jeder Ebene, in jedem Viewpoint und in der Innenansicht.</p><p><b>Filtern.</b> Filterleiste, Bereichsfenster, Find und gespeicherte Filter gelten unverändert. Was der Graph ausblendet, fehlt auch in der Liste.</p><p><b>Sortieren.</b> Ein Klick auf eine Spalte sortiert, ein zweiter dreht die Richtung. Sortiert wird innerhalb der Gruppen; die Gruppen ordnen sich nach derselben Spalte.</p><p><b>Gruppieren.</b> Dieselbe Auswahl wie auf der Karte: Modul, App, Aspect, Element, Zyklus, berechnet, keine. Jede Gruppe hat eine Kopfzeile mit Anzahl und lässt sich einklappen.</p><p><b>Spalten.</b> Kennzahlen aus dem Glossar als Spalten: Wird genutzt von, Nutzt, Instabilität, Guides, Befunde, Geändert. Auf der Ebene Beziehungen zeigt die Liste Von, Beziehung, Nach.</p><p><b>Auswahl bleibt.</b> Eine Zeile wählen öffnet den Inspector; der Wechsel zu 2D zeigt denselben Knoten im Fokus.</p><p><b>Zugänglich.</b> Die Liste ist eine echte Tabelle: mit Tastatur und Screenreader bedienbar. Sie ist damit auch der Weg für alle, denen ein Graph nichts nützt.</p><p><b>In <code>.bca.json</code>.</b> <code>map.form</code> nimmt <code>list</code>; Gruppierung, Sortierung und Spalten stehen im gespeicherten Filter. In der CLI entspricht die Liste der Textausgabe von <code>bca view</code>.</p></div>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

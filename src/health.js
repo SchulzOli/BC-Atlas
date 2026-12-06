@@ -3,6 +3,7 @@ import { qualityFindings } from "./quality-rules.js";
 import { FAIL_LEVELS, SEVERITIES } from "./capabilities.js";
 import { analyzeContractFallbacks } from "./contract-analysis.js";
 import { analyzeContextResponsibilities } from "./context-analysis.js";
+import { rulesOf, severityOf } from "./rules.js";
 
 const SEVERITY_RANK = { error: 3, warning: 2, info: 1 };
 
@@ -96,7 +97,7 @@ function documentationFindings(guides, model, severity) {
     }),
     ...guides.undocumented.map(({ file, line, procedure }) => finding(severity, "undocumented-ui-test",
       `The UI test ${procedure} has no documentation`, {
-        fix: `Add // [SCENARIO] with what the user achieves, and [WHEN] and [THEN] for the steps (bca docs glossary).`,
+        fix: `Add // [SCENARIO] with what the user achieves, and [WHEN] and [THEN] for the steps (bca docs tag drafts them).`,
         file,
         line
       }))
@@ -183,12 +184,23 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
   }
 
   findings.push(...undeclaredDependencies(levels, model, undeclaredSeverity));
-  findings.push(...documentationFindings(guides, model, documentationSeverity));
+  // The two rules about the user guides: check.documentation sets both, check.severities each.
+  for (const rule of ["page-without-guide", "undocumented-ui-test"]) {
+    const severity = severityOf(rule, settings);
+    findings.push(...documentationFindings(guides, model, severity).filter((item) => item.rule === rule));
+  }
   findings.push(...analyzeContractFallbacks(model, settings.contractExpectations));
   const contextResponsibilities = analyzeContextResponsibilities(model, settings.contexts);
   findings.push(...contextResponsibilities.findings);
   // Documentation of the public API (what the AL analyzers do not check).
   findings.push(...qualityFindings(objects, settings));
+
+  // check.severities sets any rule: off takes its findings away, a level gives them that severity.
+  for (let at = findings.length - 1; at >= 0; at--) {
+    const level = severityOf(findings[at].rule, settings);
+    if (level === "off") findings.splice(at, 1);
+    else if (SEVERITIES.includes(level)) findings[at] = { ...findings[at], severity: level };
+  }
 
   findings.sort((left, right) =>
     SEVERITY_RANK[right.severity] - SEVERITY_RANK[left.severity] ||
@@ -228,6 +240,8 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
     counts,
     hubs,
     findings,
+    // Every rule with its severity, its threshold, and its findings: what Setup shows.
+    rules: rulesOf(settings, findings),
     ...(settings.contexts !== undefined ? { contextResponsibilities } : {})
   };
 }
@@ -277,7 +291,7 @@ function evidenceSummary(item, { markdown = false } = {}) {
   return [
     ...(primary && evidenceLocation(primary) ? [`Primary location: ${label(evidenceLocation(primary))}`] : []),
     ...(shown.length ? [`Supporting locations: ${shown.map(evidenceDescription).filter(Boolean).map(label).join(", ")}`] : []),
-    ...(omitted ? [`${omitted} additional evidence item(s) omitted; use JSON for all evidence`] : []),
+    ...(omitted ? [`${omitted} additional evidence item(s) omitted`] : []),
     ...(item.limitations?.length
       ? [`Limitations: ${markdown ? escapeCell(item.limitations.join("; ")) : item.limitations.join("; ")}`]
       : [])
@@ -319,7 +333,7 @@ export function formatHealthText(report, { limit = 50 } = {}) {
     for (const detail of evidenceSummary(item)) lines.push(`      ${detail}`);
   }
   if (report.findings.length > limit) {
-    lines.push(`  ... ${report.findings.length - limit} more; use --format json for the full list`);
+    lines.push(`  ... ${report.findings.length - limit} more; --format markdown lists them all`);
   }
   lines.push("", healthResultLine(report));
   return `${lines.join("\n")}\n`;

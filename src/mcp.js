@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 
-import { createCapabilities, FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_LENSES } from "./capabilities.js";
+import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_GROUPS, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
 import { runHealthCheck } from "./commands/check.js";
 import { writeView } from "./commands/view.js";
 import { viewOverview } from "./app/view.js";
@@ -20,8 +20,8 @@ import { linkGuides, loadGuideCorpus } from "./guides.js";
 import { planMetadataEdit, writeMetadataEdit } from "./docs/al-ui-writer.js";
 import { documentationGlossary } from "./docs/tags.js";
 import { suggestTags } from "./docs/suggest.js";
-import { DOCUMENT_MODES, EXPORT_FORMATS, exportDocumentation } from "./docs/export.js";
-import { loadCorpus, scenarioSummary } from "./docs/model.js";
+import { EXPORT_FORMATS } from "./docs/export.js";
+import { scenarioSummary } from "./docs/model.js";
 import { createService } from "./app/service.js";
 import { Workspace } from "./app/workspace.js";
 
@@ -36,7 +36,8 @@ const projectFields = {
   include: z.array(z.string()).optional(),
   exclude: z.array(z.string()).optional(),
   paths: z.array(z.string()).optional().describe("Only analyze AL files below these project-relative folders or globs"),
-  config: z.string().optional()
+  config: z.string().optional(),
+  against: z.string().min(1).optional().describe("Compare the working copy with this branch, tag, or commit of Git: the view marks what is new, changed, removed, and affected (status changes); the check reports only new findings")
 };
 
 function text(value) {
@@ -72,73 +73,98 @@ function appService(input) {
 function createMcpServer(version = pkg.version) {
   const server = new McpServer({ name: "bc-atlas", version });
 
-  server.registerTool("bc_atlas_capabilities", {
-    description: "Read the versioned BC Atlas command and safety contract.",
-    inputSchema: z.object({}),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async () => createCapabilities(version)));
+  // BC Atlas has four tasks, with the same names on every surface: view, check, docs, export.
+  // Each is a tool; bc_atlas_init writes the settings, and bc_atlas_view_call is how the view
+  // inside the chat asks for more.
 
-  server.registerTool("bc_atlas_inspect", {
-    description: `The resolved model, a part at a time: the objects that select names and the relations that touch them, and the diagnostics of their files, with a summary of the whole project (files, objects, relations, apps, cycles, hubs). At most limit objects (default ${INSPECT_LIMIT}); when there are more, next is the offset of the following page. detail summary (default) gives each object in a line and the relations counted by kind; full gives every member, and every relation with its evidence: ask for it for a few objects. A page lists its user guides (the documented AL UI tests that show it): how a user works with it, by whom, and with which actions. For what the view shows, use bc_atlas_view.`,
-    inputSchema: z.object({
-      ...projectFields,
-      select: z.array(z.string()).optional().describe("Which objects: selectors as in .bca.json, such as object:codeunit:50100, object:table:Customer, type:table, namespace:Contoso.Sales, app:Contoso Core, file:src/Sales/*.al, id:50100..50199. Objects that match any of them. Without it, every object of the workspace"),
-      offset: z.number().int().min(0).optional().describe("Skip this many of the selected objects (next of the page before)"),
-      limit: z.number().int().min(1).max(500).optional().describe(`At most this many objects (default ${INSPECT_LIMIT})`),
-      detail: z.enum(["summary", "full"]).optional().describe("summary (default): each object in a line, the relations counted by kind; full: members, and relations with their evidence"),
-      strict: z.boolean().optional()
-    }),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async ({ path: input, select, offset, limit, detail, ...values }) => {
-    const { model, options } = await loadProject(input, values);
-    const asked = { select, offset, limit, detail };
-    const result = inspectModel(model, asked);
-    // The user guides are read when the page holds a page: reading the UI tests costs a parse of their own.
-    if (!result.objects.some(({ type }) => type === "page")) return result;
-    const guides = linkGuides(model, await loadGuideCorpus(options), options);
-    return guides ? inspectModel(model, { ...asked, guides }) : result;
-  }));
-
-  // ------------------------------------------------------------- MCP App
+  // ---------------------------------------------------------------- view
   // The BC Atlas view inside the chat (MCP Apps, io.modelcontextprotocol/ui): the same page the
-  // VS Code extension shows. bc_atlas_app opens it; the page asks for everything else through
-  // bc_atlas_app_call, which only the page can call.
+  // VS Code extension shows. In a client that renders MCP Apps, the answer of bc_atlas_view is
+  // that page; the page asks for everything else through bc_atlas_view_call.
   server.registerResource("BC Atlas view", APP_URI, {
-    description: "The BC Atlas view: the graph of the project with its lenses, findings, and stories.",
+    description: "The BC Atlas view: the map of the project with its levels, viewpoints, and statuses, its findings, and its stories.",
     mimeType: APP_MIME
   }, async () => {
     const { renderAppHtml } = await import("./app/page.js");
     return { contents: [{ uri: APP_URI, mimeType: APP_MIME, text: renderAppHtml({ mode: "mcp" }), _meta: { ui: { prefersBorder: true } } }] };
   });
 
-  server.registerTool("bc_atlas_app", {
+  server.registerTool("bc_atlas_view", {
     title: "BC Atlas view",
-    description: "Show the BC Atlas view to the user, inside the chat: the interactive graph of the project with every lens, the findings, and the stories. It is the same view the VS Code extension shows. Use it when the user wants to see or explore something rather than read about it; lens, story, inside, and select choose what it opens on. In a client that does not render MCP Apps the tool returns a summary of the project and the address of what would be shown; use bc_atlas_view there.",
+    description: `Understand the system. Everything read from the AL source is one graph (apps, namespaces, objects, health rules, user guides, and what they do with each other); every node is an ArchiMate element and every relation an ArchiMate relationship. Without level, viewpoint, status, story, inside, focus, or objects it returns what there is to see: the levels, viewpoints, statuses, and stories of the project. Three switches select a part of the graph: level (how close: landscape, how it works in columns of ArchiMate elements from the application interfaces over the application components to the data objects; apps; modules; objects; procedures of one object), viewpoint (which elements and relationships: layered, information, cooperation, structure, usage, organization), and status (what the colors say: health, guides, permissions, coupling, visibility). Any of them returns that part: nodes with their facts and findings, and relations. inside goes into one node: an object opens to its procedures and what each does, an app or a namespace to its objects; focus returns a node and what is near it; story returns a generated walk through the graph (system: what the system is; fix: what to fix; journey-<name>: an end-to-end journey of the user guides). objects returns the resolved model of the objects its selectors name, a part at a time (at most limit, default ${INSPECT_LIMIT}; next is the offset of the following page): detail summary gives each object in a line and the relations counted by kind, full every member and every relation with its evidence; a page lists its user guides. format text, md, or csv returns that text; with output it writes a file, also a picture (svg, png) in a form (2d, diagram, 3d). In a client that renders MCP Apps the user also sees the interactive view, opened on what was asked for. Reads the source; changes nothing but the output file.`,
     inputSchema: z.object({
-      path: projectFields.path,
-      lens: z.string().optional().describe("The lens to open: overview, system, apps, data, calls, events, health, ... (bc_atlas_view lists them)"),
-      story: z.string().optional().describe("A story to open instead: system or fix"),
-      inside: z.string().optional().describe("Open inside this node: an object, an app, or a namespace"),
-      select: z.string().optional().describe("Select this node, by id")
+      ...projectFields,
+      level: z.enum(VIEW_LEVELS).optional().describe("How close: landscape (default; how it works, in columns), apps, modules, objects, or procedures (with inside: one object)"),
+      viewpoint: z.enum(VIEW_VIEWPOINTS).optional().describe("Which elements and relationships, by the ArchiMate viewpoint: layered (default, all), information (data objects and what uses them), cooperation (calls and events), structure (interfaces and what implements them), usage (pages, reports, user guides), organization (permission sets as business roles)"),
+      status: z.enum(VIEW_STATUSES).optional().describe("What the colors say: health (worst finding), guides (what a user guide documents and reaches), permissions, coupling (stable or unstable), cohesion, propagation (how far a change reaches), visibility"),
+      inside: z.string().optional().describe("Go into this node: an object (codeunit:50100, table:Sales Header, or a name), or an app or a namespace"),
+      focus: z.string().optional().describe("Only this node and what is near it: a name, an ID, or a selector such as table:Customer"),
+      depth: z.number().int().positive().optional().describe("Steps from the focus node (default 1)"),
+      direction: z.enum(["both", "in", "out"]).optional().describe("Which side of the focus node: both (default), in (what leads to it), out (what it leads to)"),
+      path: z.string().optional().describe("The shortest ways from the focus node to this one, in place of what is near"),
+      in: z.array(z.string()).optional().describe("The scope: only these apps, namespaces, and objects (app:Contoso Core, namespace:Contoso.Core, table:Customer, a name with *; ! in front leaves it out)"),
+      only: z.array(z.string()).optional().describe("Only these elements and relationships, by ArchiMate name (DataObject, Triggering) or AL name (table, calls); ! in front leaves it out"),
+      state: z.array(z.string()).optional().describe("Only nodes in one of these states: the worst finding (error, warning, info, none), the reach of the user guides (documented, reached, unreached), the permission (permitted, unpermitted), or a rule of the check by its name (the nodes it has a finding on)"),
+      dim: z.boolean().optional().describe("What the filter leaves out steps back in a picture instead of going away"),
+      filter: z.string().optional().describe("A filter of .bca.json (filters) by its name; the fields above add to it"),
+      find: z.string().optional().describe("Only nodes whose name, type, namespace, or ID match (in a picture they stand out)"),
+      hide: z.array(z.string()).optional().describe("Kinds of node to leave out: codeunit, table, other apps, ..."),
+      off: z.array(z.string()).optional().describe("Kinds of relation to leave out: uses, reads, permits, ..."),
+      check: z.boolean().optional().describe("Text: the findings with their fixes below each node. Picture: a ring on every node with a finding"),
+      story: z.string().optional().describe("A story by id (system, fix)"),
+      step: z.number().int().positive().optional().describe("One step of the story, from 1: the nodes it is about"),
+      stories: z.boolean().optional().describe("Every story as one document"),
+      objects: z.array(z.string()).optional().describe("The resolved model of these objects instead of a part of the graph: selectors as in .bca.json, such as object:codeunit:50100, object:table:Customer, type:table, namespace:Contoso.Sales, app:Contoso Core, file:src/Sales/*.al, id:50100..50199. Objects that match any of them; [] for every object of the workspace"),
+      offset: z.number().int().min(0).optional().describe("With objects: skip this many of the selected objects (next of the page before)"),
+      limit: z.number().int().min(1).max(500).optional().describe(`With objects: at most this many (default ${INSPECT_LIMIT})`),
+      detail: z.enum(["summary", "full"]).optional().describe("With objects: summary (default), each object in a line, the relations counted by kind; full, members and relations with their evidence"),
+      form: z.enum(VIEW_FORMS).optional().describe("Form: 2d, diagram, 3d for a picture; list for a table of the same nodes, grouped like the map (format md)"),
+      sort: z.enum(["name", "kind", "element", "status", "in", "out", "findings"]).optional().describe("The column a list is sorted by"),
+      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]).optional(),
+      group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations)"),
+      select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
+      theme: z.enum(["light", "dark"]).optional(),
+      width: z.number().int().optional(),
+      height: z.number().int().optional(),
+      format: z.enum(["data", ...VIEW_FORMATS]).optional().describe("data (default): nodes and relations as structured data; text, md, csv, link; svg and png need output"),
+      rows: z.enum(["nodes", "relations"]).optional().describe("csv: one row per node or per relation"),
+      output: z.string().min(1).optional().describe("Write to this file; its extension selects the format when format is omitted"),
+      strict: z.boolean().optional()
     }),
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { idempotentHint: true },
     _meta: { ui: { resourceUri: APP_URI }, "ui/resourceUri": APP_URI }
-  }, async ({ path: input, lens, story, inside, select }) => {
-    const { root, service } = appService(input);
-    const overview = await service.call("overview");
-    const address = `#${new URLSearchParams(Object.entries({ lens, story, inside, sel: select }).filter(([, value]) => value)).toString()}`;
-    const summary = {
-      path: root,
-      address: address === "#" ? "" : address,
-      title: overview.title,
-      health: { passed: overview.health?.passed, ...(overview.health?.counts ?? {}) }
-    };
-    return { content: [{ type: "text", text: `The BC Atlas view of ${overview.title} is shown to the user${address === "#" ? "" : ` (${address})`}.\n${JSON.stringify(summary, null, 2)}` }], structuredContent: summary };
+  }, async (args) => {
+    try {
+      const { path: input, objects, offset, limit, detail, strict, namespace, type, include, exclude, ...values } = args;
+      // What the view inside the chat opens on: the project, and the address of what was asked for.
+      const address = new URLSearchParams(Object.entries({ level: values.level === "procedures" ? "" : values.level, viewpoint: values.viewpoint, status: values.status, story: values.story, inside: values.inside, sel: values.select }).filter(([, value]) => value)).toString();
+      const shown = { path: path.resolve(values.projectRoot ?? input), address: address ? `#${address}` : "" };
+      const answer = (value) => ({ content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }], structuredContent: shown });
+      if (objects) {
+        const { model, options } = await loadProject(input, { ...values, namespace, type, include, exclude, strict });
+        const asked = { select: objects.length ? objects : undefined, offset, limit, detail };
+        const result = inspectModel(model, asked);
+        // The user guides are read when the page holds a page: reading the UI tests costs a parse of their own.
+        if (!result.objects.some(({ type: kind }) => kind === "page")) return answer(result);
+        const guides = linkGuides(model, await loadGuideCorpus(options), options);
+        return answer(guides ? inspectModel(model, { ...asked, guides }) : result);
+      }
+      const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "stories", "find", "select", "hide", "off", "filter", "in", "only", "state"].some((name) => values[name] !== undefined && values[name] !== false);
+      const format = values.format === "data" ? "json" : values.format ?? (values.output ? undefined : "json");
+      if ((format === "svg" || format === "png") && !values.output) throw new Error(`a ${format} picture needs output, the file to write`);
+      const { content, output, scene, atlas, counts, format: written } = await writeView(input, { ...values, format });
+      if (output) return answer({ output, format: written, project: atlas.title, ...(scene ? { title: scene.title, nodes: counts?.nodes ?? scene.entries.length, relations: counts?.relations ?? scene.edges.length } : {}) });
+      // What there is to see, and not every node of the project at once.
+      if (!asked && written === "json") return answer(viewOverview(atlas));
+      return answer(written === "json" ? JSON.parse(content) : content);
+    } catch (error) {
+      return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true };
+    }
   });
 
-  server.registerTool("bc_atlas_app_call", {
+  server.registerTool("bc_atlas_view_call", {
     title: "BC Atlas view: a request of the page",
-    description: "A request of the BC Atlas view (bc_atlas_app) to the project it shows: what the VS Code extension answers for the same page. Only the page calls it.",
+    description: "A request of the BC Atlas view (bc_atlas_view) to the project it shows: what the VS Code extension answers for the same page. Only the page calls it.",
     inputSchema: z.object({
       path: z.string().describe("The project the view shows"),
       method: z.string().describe("The method of the view service"),
@@ -167,8 +193,9 @@ function createMcpServer(version = pkg.version) {
     }
   });
 
+  // --------------------------------------------------------------- check
   server.registerTool("bc_atlas_check", {
-    description: "Assess the health of the code: cycles, forbidden dependencies, fan-in/fan-out hot spots, undocumented public API, diagnostics, and unresolved references.",
+    description: "Check the health of the code: cycles, forbidden dependencies, fan-in/fan-out hot spots, undocumented public API, diagnostics, unresolved references, and, when check.documentation is set, what the user guides do not cover.",
     inputSchema: z.object({
       ...projectFields,
       failOn: z.enum(FAIL_LEVELS).optional(),
@@ -178,171 +205,109 @@ function createMcpServer(version = pkg.version) {
     annotations: { readOnlyHint: true, idempotentHint: true }
   }, tool(async ({ path: input, ...values }) => (await runHealthCheck(input, values)).report));
 
-  server.registerTool("bc_atlas_view", {
-    description: "The BC Atlas view without a window: everything read from the AL source is one graph (apps, namespaces, objects, health rules, and what they do with each other). Without lens, story, inside, or focus it returns what there is to see: the lenses and stories of the project. A lens (overview: how it works, in columns from the screens over the logic to the data; system, apps, modules, data, calls, events, contracts, pages, security, visibility, health) returns that part of the graph: nodes with their facts and findings, and relations. inside goes into one node: an object opens to its procedures and what each does, an app or a namespace to its objects; focus returns a node and what is near it; story returns a generated walk through the graph (system: what the system is; fix: what to fix; journey-<name>: an end-to-end journey of the user guides). The pages lens also holds the user guides from the AL UI tests and what they document. format text, md, or csv returns that text; with output it writes a file, also a picture (svg, png) in a form (2d, diagram, 3d). Reads the source; changes nothing but the output file.",
+  // ---------------------------------------------------------------- docs
+  server.registerTool("bc_atlas_docs", {
+    description: "Document the system. action write (default) writes the one documentation of a project, in sync with the source, for one app or many: README.md (how it works, where to start), architecture.md, findings.md, one page per app, namespace, and object, each with a picture, and in guides/ a user guide per documented AL UI test; pages and guides link to each other. check writes nothing and reports whether that documentation is in sync and the documentation tags are valid. list returns the documented UI tests (with id: one of them, with its source hash) and the tests without documentation. tag works on the tags in the AL source of the UI tests: without set or unset it drafts a [SCENARIO] and a [WHEN] for the tests that have none (write puts them into the files); with id and set or unset it changes one tag of a documented test (dryRun is the default; a real write needs expectedFileHash from list); tags returns the tags BC Atlas reads.",
     inputSchema: z.object({
       path: projectFields.path,
       projectRoot: projectFields.projectRoot,
       config: projectFields.config,
-      paths: projectFields.paths,
-      lens: z.string().optional().describe(`The part of the graph to return: ${VIEW_LENSES.join(", ")}; health needs a finding`),
-      inside: z.string().optional().describe("Go into this node: an object (codeunit:50100, table:Sales Header, or a name), or an app or a namespace"),
-      focus: z.string().optional().describe("Only this node and what is near it: a name, an ID, or a selector such as table:Customer"),
-      depth: z.number().int().positive().optional().describe("Steps from the focus node (default 1)"),
-      find: z.string().optional().describe("Only nodes whose name, type, namespace, or ID match (in a picture they stand out)"),
-      hide: z.array(z.string()).optional().describe("Kinds of node to leave out: codeunit, table, other apps, ..."),
-      off: z.array(z.string()).optional().describe("Kinds of relation to leave out: uses, reads, permits, ..."),
-      check: z.boolean().optional().describe("Text: the findings with their fixes below each node. Picture: a ring on every node with a finding"),
-      story: z.string().optional().describe("A story by id (system, fix)"),
-      step: z.number().int().positive().optional().describe("One step of the story, from 1: the nodes it is about"),
-      stories: z.boolean().optional().describe("Every story as one document"),
-      form: z.enum(VIEW_FORMS).optional().describe("Form of a picture (default 2d)"),
-      color: z.enum(["type", "namespace", "app", "level", "findings"]).optional(),
-      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "objects", "findings"]).optional(),
-      group: z.enum(["namespace", "app", "kind", "none"]).optional(),
-      select: z.string().optional().describe("The selected node of a picture"),
-      theme: z.enum(["light", "dark"]).optional(),
-      width: z.number().int().optional(),
-      height: z.number().int().optional(),
-      format: z.enum(VIEW_FORMATS).optional().describe("json (default), text, md, csv, link; svg and png need output"),
-      rows: z.enum(["nodes", "relations"]).optional().describe("csv: one row per node or per relation"),
-      output: z.string().min(1).optional().describe("Write to this file; its extension selects the format when format is omitted")
-    }),
-    annotations: { idempotentHint: true }
-  }, tool(async ({ path: input, ...values }) => {
-    const asked = ["lens", "inside", "focus", "story", "stories", "find", "select", "hide", "off"].some((name) => values[name] !== undefined && values[name] !== false);
-    const format = values.format ?? (values.output ? undefined : "json");
-    if ((format === "svg" || format === "png") && !values.output) throw new Error(`a ${format} picture needs output, the file to write`);
-    const { content, output, scene, atlas, counts, format: written } = await writeView(input, { ...values, format });
-    if (output) return { output, format: written, project: atlas.title, ...(scene ? { title: scene.title, nodes: counts?.nodes ?? scene.entries.length, relations: counts?.relations ?? scene.edges.length } : {}) };
-    // What there is to see, and not every node of the project at once.
-    if (!asked && written === "json") return viewOverview(atlas);
-    return written === "json" ? JSON.parse(content) : content;
-  }));
-
-  server.registerTool("bc_atlas_layers", {
-    description: "Write the documentation of a repository, in sync with the source, for one app or many: README.md (how it works, where to start), architecture.md (how the apps and namespaces are connected), findings.md, and one page per app, namespace, and object, each with a picture. Returns where the pages are and whether they were in sync. With check, nothing is written.",
-    inputSchema: z.object({
-      path: projectFields.path,
-      projectRoot: projectFields.projectRoot,
-      config: projectFields.config,
-      output: z.string().min(1).optional().describe("Folder of the pages (default: layers.outputDir in .bca.json, else docs/layers)"),
-      check: z.boolean().optional().describe("Write nothing; report whether the pages are in sync with the source"),
-      pictures: z.enum(["auto", "all", "none"]).optional().describe("Pictures of single objects: auto (up to 400 objects), all, or none"),
-      profile: z.string().min(1).optional().describe("A documentation profile of layers.profiles in .bca.json: which pages and sections are written, for which part of the system, in which language, under which file names, from which templates. Without it, the settings of layers itself")
+      action: z.enum(["write", "check", "list", "tag"]).default("write"),
+      output: z.string().min(1).optional().describe("write, check: the folder of the documentation (default: docs.outputDir in .bca.json, else docs/atlas)"),
+      formats: z.array(z.enum(EXPORT_FORMATS)).optional().describe("write, check: the formats of the user guides (default: docs.formats in .bca.json, else markdown)"),
+      pictures: z.enum(["auto", "all", "none"]).optional().describe("write, check: pictures of single objects: auto (up to 400 objects), all, or none"),
+      language: z.string().optional().describe("write, check: language of the user guides, such as de-DE; captions come from the XLIFF files of the app"),
+      profile: z.string().min(1).optional().describe("write, check: a documentation profile of docs.profiles in .bca.json"),
+      strict: z.boolean().optional().describe("check: warnings in the documentation tags count too"),
+      id: z.string().min(1).optional().describe("list: only this documented test. tag: the test whose tag set or unset changes"),
+      procedure: z.string().optional().describe("tag: draft only this test"),
+      write: z.boolean().default(false).describe("tag: put the drafts into the AL files"),
+      set: z.object({ tag: z.string().min(1), value: z.string(), qualifier: z.string().optional() }).optional().describe("tag: add or replace this tag of the test id"),
+      unset: z.object({ tag: z.string().min(1), value: z.string().optional(), qualifier: z.string().optional() }).optional().describe("tag: remove this tag of the test id (only the entry with value, when given)"),
+      dryRun: z.boolean().default(true).describe("tag with set or unset: preview without writing"),
+      expectedFileHash: z.string().optional().describe("tag with set or unset: the fileHash list returned; needed for a real write"),
+      tags: z.boolean().optional().describe("tag: return the tags BC Atlas reads, and the prerequisite types")
     }),
     annotations: { readOnlyHint: false, idempotentHint: true }
-  }, tool(async ({ path: input, ...values }) => {
-    const { syncLayers } = await import("./commands/layers.js");
-    const { output, check, inSync, current, profile } = await syncLayers(input, values);
+  }, tool(async ({ path: input, action, id, procedure, write, set, unset, dryRun, expectedFileHash, tags, ...values }) => {
+    if (action === "tag") {
+      if (tags) return documentationGlossary();
+      if (!set && !unset) return { drafts: await suggestTags(input, { procedure, write }) };
+      if (set && unset) throw new Error("set and unset change one tag each; use one of them");
+      if (!id) throw new Error("set and unset need id, the document ID of the test (action list returns them)");
+      if (!dryRun && !expectedFileHash) throw new Error("expectedFileHash is required when dryRun is false");
+      const change = set ?? unset;
+      const plan = await planMetadataEdit(input, id, { tag: change.tag, value: change.value, qualifier: change.qualifier, remove: Boolean(unset), expectedFileHash });
+      if (!dryRun) await writeMetadataEdit(plan);
+      return { applied: !dryRun, changed: plan.changed, file: plan.file, documentId: plan.documentId, fileHash: plan.fileHash, preview: plan.preview };
+    }
+    if (action === "list") {
+      const root = path.resolve(values.projectRoot ?? input);
+      const workspace = new Workspace(root, { config: values.config }, { live: false });
+      const found = await workspace.guideCorpus((await workspace.model()).options);
+      if (!found) return { tests: undefined, scenarios: [], undocumented: [] };
+      const { corpus } = found;
+      if (id) {
+        const scenario = corpus.byId.get(id);
+        if (!scenario) throw new Error(`document ID "${id}" was not found`);
+        return { ...scenarioSummary(scenario), fileHash: scenario.fileHash, value: scenario.value, diagnostics: corpus.diagnostics.filter(({ documentId }) => documentId === id) };
+      }
+      return {
+        tests: found.path,
+        scenarios: corpus.scenarios.map(scenarioSummary),
+        undocumented: corpus.undocumented.map(({ path: file, procedure: name, line }) => ({ file: path.relative(corpus.root, file).replaceAll("\\", "/"), procedure: name, line })),
+        diagnostics: corpus.diagnostics
+      };
+    }
+    const { syncDocs } = await import("./commands/docs.js");
+    const { output, check, inSync, current, profile, diagnostics, guides, changed } = await syncDocs(input, { ...values, check: action === "check" });
     return {
       output,
       ...(profile ? { profile } : {}),
       start: current.fixed.readme ? `${output}/${current.fixed.readme}` : undefined,
       check,
       inSync,
+      valid: !diagnostics.length,
+      diagnostics,
+      guides,
       counts: current.manifest.counts,
       files: current.files,
-      written: current.written.length,
-      removed: current.removed.length
+      written: check ? 0 : current.written.length,
+      removed: check ? 0 : current.removed.length,
+      ...(check ? { differs: changed.slice(0, 50) } : {})
     };
   }));
 
-  server.registerTool("bc_atlas_docs_list", {
-    description: "List documented AL UI-test scenarios.",
-    inputSchema: z.object({ path: z.string().min(1) }),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async ({ path: input }) => (await loadCorpus(input)).scenarios.map(scenarioSummary)));
-
-  server.registerTool("bc_atlas_docs_show", {
-    description: "Read one documented AL UI-test scenario and its source hash.",
-    inputSchema: z.object({ path: z.string().min(1), id: z.string().min(1) }),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async ({ path: input, id }) => {
-    const scenario = (await loadCorpus(input)).byId.get(id);
-    if (!scenario) throw new Error(`document ID "${id}" was not found`);
-    return { ...scenarioSummary(scenario), fileHash: scenario.fileHash, value: scenario.value };
-  }));
-
-  server.registerTool("bc_atlas_docs_validate", {
-    description: "Validate IDs, metadata, links, and prerequisites in AL UI-test documentation.",
-    inputSchema: z.object({ path: z.string().min(1), strict: z.boolean().default(false) }),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async ({ path: input, strict }) => {
-    const corpus = await loadCorpus(input);
-    const diagnostics = corpus.diagnostics.filter(({ severity }) =>
-      severity === "error" || (strict && severity === "warning")
-    );
-    return { valid: diagnostics.length === 0, scenarios: corpus.scenarios.length, diagnostics };
-  }));
-
-  server.registerTool("bc_atlas_docs_generate", {
-    description: "Generate user guides or test cases from documented AL UI tests as Markdown, HTML, DITA 1.3 tasks, or Azure DevOps Test Plans CSV.",
+  // -------------------------------------------------------------- export
+  server.registerTool("bc_atlas_export", {
+    description: "Share the view: write it as one offline HTML file that opens in any browser, with every level, viewpoint, and status of the map, every finding, and every story, for people without BC Atlas; or, with format archimate, write the model as an ArchiMate Model Exchange File that ArchiMate tools open. open names where the file opens: a part of the map (such as apps, information, or health), a story (such as journey-<name>), or a user guide by its document ID.",
     inputSchema: z.object({
-      path: z.string().min(1).describe("AL UI-test file or directory"),
-      outputDirectory: z.string().min(1).default("docs/generated"),
-      formats: z.array(z.enum(EXPORT_FORMATS)).default(["markdown"]),
-      as: z.enum(DOCUMENT_MODES).default("guide"),
-      appRoot: z.string().min(1).optional().describe("AL app source for real captions, tooltips, and coverage"),
-      language: z.string().optional().describe("Language tag such as de-DE; captions come from the app's XLIFF"),
+      ...projectFields,
+      format: z.enum(["html", "archimate"]).optional().describe("html (default): the view as one offline file. archimate: the model as an ArchiMate Model Exchange File of the Open Group, for an ArchiMate tool"),
+      output: z.string().min(1).optional().describe("The file to write (default: bc-atlas.html, or bc-atlas.archimate.xml, in the project)"),
       title: z.string().optional(),
-      layersDirectory: z.string().min(1).default("docs/layers").describe("Folder of bca layers: each guide links to the pages of the system it uses, when it holds layers.json")
+      open: z.string().optional().describe("Where the file opens: a part of the map, a story, or a user guide by its document ID")
     }),
-    annotations: { idempotentHint: true }
-  }, tool(async ({ path: input, as: mode, ...options }) => {
-    const result = await exportDocumentation(await loadCorpus(input), { ...options, mode });
-    return { written: result.files, warnings: result.warnings };
+    annotations: { readOnlyHint: false, idempotentHint: true }
+  }, tool(async ({ path: input, output, ...values }) => {
+    const { writeExport } = await import("./commands/export.js");
+    const [file] = await writeExport(input, { ...values, output: output ?? path.join(path.resolve(values.projectRoot ?? input), values.format === "archimate" ? "bc-atlas.archimate.xml" : "bc-atlas.html") });
+    return { output: file };
   }));
 
-  server.registerTool("bc_atlas_docs_suggest", {
-    description: "Draft the tags of AL UI tests that have no documentation: a [SCENARIO] from what the test does or its name, and a [WHEN] before its first step. Without write it only proposes them; with write it puts them into the AL files. Refine a draft with bc_atlas_docs_edit afterwards.",
+  // ---------------------------------------------------------------- init
+  server.registerTool("bc_atlas_init", {
+    description: "Write the first .bca.json of a project, or rewrite an older one in the sections of today. Every setting of a project is in this one file (sources, check, elements, relationships, map, filters, dashboard, docs, export). dryRun (the default) writes nothing and returns the file as it would be.",
     inputSchema: z.object({
-      path: z.string().min(1).describe("AL UI-test file or directory"),
-      procedure: z.string().optional().describe("Only this test"),
-      write: z.boolean().default(false)
+      path: projectFields.path,
+      config: projectFields.config,
+      dryRun: z.boolean().default(true)
     }),
-    annotations: { idempotentHint: false }
-  }, tool(async ({ path: input, procedure, write }) => ({ drafts: await suggestTags(input, { procedure, write }) })));
-
-  server.registerTool("bc_atlas_docs_edit", {
-    description: "Preview or apply one AL documentation metadata change. Real writes require expectedFileHash.",
-    inputSchema: z.object({
-      path: z.string().min(1),
-      id: z.string().min(1),
-      operation: z.enum(["set", "unset"]),
-      tag: z.string().min(1),
-      value: z.string().optional(),
-      qualifier: z.string().optional(),
-      dryRun: z.boolean().default(true),
-      expectedFileHash: z.string().optional()
-    })
-  }, tool(async ({ path: input, id, operation, tag, value, qualifier, dryRun, expectedFileHash }) => {
-    if (!dryRun && !expectedFileHash) {
-      throw new Error("expectedFileHash is required when dryRun is false");
-    }
-    const plan = await planMetadataEdit(input, id, {
-      tag,
-      value,
-      qualifier,
-      remove: operation === "unset",
-      expectedFileHash
-    });
-    if (!dryRun) await writeMetadataEdit(plan);
-    return {
-      applied: !dryRun,
-      changed: plan.changed,
-      file: plan.file,
-      documentId: plan.documentId,
-      fileHash: plan.fileHash,
-      preview: plan.preview
-    };
+    annotations: { readOnlyHint: false, idempotentHint: true }
+  }, tool(async ({ path: input, ...values }) => {
+    const { initConfig } = await import("./commands/init.js");
+    return initConfig(input, values);
   }));
-
-  server.registerTool("bc_atlas_docs_glossary", {
-    description: "Read the supported AL documentation tags and prerequisite types.",
-    inputSchema: z.object({}),
-    annotations: { readOnlyHint: true, idempotentHint: true }
-  }, tool(async () => documentationGlossary()));
 
   return server;
 }

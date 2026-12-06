@@ -13,13 +13,18 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createCapabilities } from "../src/capabilities.js";
+
+// The health report as JSON: the CLI renders it as text, Markdown, or SARIF.
+const healthReport = fileURLToPath(new URL("./helpers/health.js", import.meta.url));
+
 test("CLI reference documents every command and option from the catalog", () => {
   const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   const reference = readFileSync(
     fileURLToPath(new URL("../docs/cli-reference.md", import.meta.url)),
     "utf8"
   );
-  const contract = JSON.parse(spawnSync(process.execPath, [cli, "help", "--format", "json"], { encoding: "utf8" }).stdout);
+  const contract = createCapabilities("0");
   for (const definition of contract.commands.filter(({ variantOf }) => !variantOf)) {
     const name = definition.argv.slice(1).filter((token) => !/^[<[]/u.test(token)).join(" ");
     assert.ok(reference.includes(`\`${name}\``), `${name} is missing from CLI reference`);
@@ -39,20 +44,24 @@ test("overview help groups every command by feature area", () => {
     const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^BC Atlas \d/u);
-    for (const heading of ["Analyze", "Export", "Integrate"]) {
+    for (const heading of ["Understand", "Check", "Document", "Share", "Set up"]) {
       assert.match(result.stdout, new RegExp(`^${heading}$`, "mu"));
     }
-    for (const command of ["check", "export", "view", "layers", "docs", "mcp"]) {
+    for (const command of ["view", "check", "docs", "export", "init", "mcp"]) {
       assert.match(result.stdout, new RegExp(`^  ${command} `, "mu"));
     }
-    for (const removed of ["architecture", "init", "watch", "explore", "inspect", "codegraph", "capabilities", "setup", "simulate", "refactor", "graph", "bundle", "run", "flow", "process", "update", "plugins"]) {
+    for (const removed of ["layers", "architecture", "watch", "explore", "inspect", "codegraph", "capabilities", "setup", "simulate", "refactor", "graph", "bundle", "run", "flow", "process", "update", "plugins"]) {
       assert.doesNotMatch(result.stdout, new RegExp(`^  ${removed} `, "mu"));
     }
     assert.doesNotMatch(result.stdout, /\bserve\b/u);
   }
-  const docs = spawnSync(process.execPath, [cli, "docs"], { encoding: "utf8" });
-  assert.equal(docs.status, 0);
-  assert.match(docs.stdout, /^ {2}generate /mu);
+  // Six commands, and `docs tag` below `docs`.
+  const contract = createCapabilities("0");
+  assert.deepEqual(contract.commands.filter(({ variantOf }) => !variantOf).map(({ argv }) => argv.slice(1).filter((token) => !/^[<[]/u.test(token)).join(" ")).sort(),
+    ["check", "docs", "docs tag", "export", "init", "mcp", "view"]);
+  for (const removed of [["layers", "."], ["docs", "generate", "."], ["docs", "validate", "."], ["docs", "automation", "."], ["help", "--format", "json"]]) {
+    assert.notEqual(spawnSync(process.execPath, [cli, ...removed, "--format", "json"], { encoding: "utf8" }).status, 0, removed.join(" "));
+  }
 });
 
 test("rejects unknown commands, removed commands, and invalid enum values as usage errors", () => {
@@ -86,7 +95,7 @@ test("check reports architecture health and fails on configured policy violation
   const fixtures = fileURLToPath(new URL("./fixtures", import.meta.url));
   const directory = mkdtempSync(path.join(os.tmpdir(), "bc-atlas-check-"));
   try {
-    const passed = spawnSync(process.execPath, [cli, "check", fixtures, "--format", "json"], { encoding: "utf8" });
+    const passed = spawnSync(process.execPath, [healthReport, fixtures], { encoding: "utf8" });
     assert.equal(passed.status, 0, passed.stderr);
     const report = JSON.parse(passed.stdout);
     assert.equal(report.passed, true);
@@ -114,7 +123,7 @@ test("check reports architecture health and fails on configured policy violation
     assert.match(readFileSync(markdown, "utf8"), /forbidden-dependency/u);
 
     const fanOut = spawnSync(process.execPath, [
-      cli, "check", fixtures, "--max-fan-out", "1", "--fail-on", "warning", "--format", "json"
+      healthReport, fixtures, "--max-fan-out", "1", "--fail-on", "warning"
     ], { encoding: "utf8" });
     assert.equal(fanOut.status, 1);
     assert.ok(JSON.parse(fanOut.stdout).findings.some(({ rule }) => rule === "high-fan-out"));
@@ -130,7 +139,7 @@ test("check applies contract expectations as warnings and reports neutral fallba
   const unknownSelector = fileURLToPath(new URL("./contract-fixtures/unknown-selector.json", import.meta.url));
   const unknownMethod = fileURLToPath(new URL("./contract-fixtures/unknown-method.json", import.meta.url));
 
-  const configured = spawnSync(process.execPath, [cli, "check", fixture, "--format", "json"], {
+  const configured = spawnSync(process.execPath, [healthReport, fixture], {
     encoding: "utf8"
   });
   assert.equal(configured.status, 0, configured.stderr);
@@ -140,7 +149,7 @@ test("check applies contract expectations as warnings and reports neutral fallba
   assert.ok(contractFindings.every(({ severity, basis }) =>
     severity === "warning" && basis === "configured-policy"
   ));
-  const configuredAgain = spawnSync(process.execPath, [cli, "check", fixture, "--format", "json"], {
+  const configuredAgain = spawnSync(process.execPath, [healthReport, fixture], {
     encoding: "utf8"
   });
   assert.equal(configuredAgain.status, 0, configuredAgain.stderr);
@@ -162,13 +171,13 @@ test("check applies contract expectations as warnings and reports neutral fallba
   );
 
   const strict = spawnSync(process.execPath, [
-    cli, "check", fixture, "--fail-on", "warning", "--format", "json"
+    healthReport, fixture, "--fail-on", "warning"
   ], { encoding: "utf8" });
   assert.equal(strict.status, 1);
   assert.equal(JSON.parse(strict.stdout).passed, false);
 
   const neutral = spawnSync(process.execPath, [
-    cli, "check", fixture, "--config", noExpectations, "--format", "json"
+    healthReport, fixture, "--config", noExpectations
   ], { encoding: "utf8" });
   assert.equal(neutral.status, 0, neutral.stderr);
   const neutralFindings = JSON.parse(neutral.stdout).findings.filter(({ rule }) =>
@@ -185,7 +194,7 @@ test("check applies contract expectations as warnings and reports neutral fallba
     [unknownMethod, /unknown method "DoesNotExist"/u]
   ]) {
     const invalid = spawnSync(process.execPath, [
-      cli, "check", fixture, "--config", config, "--format", "json"
+      healthReport, fixture, "--config", config
     ], { encoding: "utf8" });
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, expectedMessage);
@@ -198,7 +207,7 @@ test("check reports explicitly selected context responsibilities and validates t
   const config = fileURLToPath(new URL(`./context-fixtures/task5-config-${process.pid}.json`, import.meta.url));
   const writeConfig = (check) => writeFileSync(config, JSON.stringify({ check }));
   const run = () => spawnSync(process.execPath, [
-    cli, "check", fixture, "--config", config, "--format", "json"
+    healthReport, fixture, "--config", config
   ], { encoding: "utf8" });
 
   try {
@@ -276,7 +285,7 @@ test("check reports explicitly selected context responsibilities and validates t
     }
 
     const noContexts = spawnSync(process.execPath, [
-      cli, "check", fileURLToPath(new URL("./fixtures", import.meta.url)), "--format", "json"
+      healthReport, fileURLToPath(new URL("./fixtures", import.meta.url))
     ], { encoding: "utf8" });
     assert.equal(noContexts.status, 0, noContexts.stderr);
     const noContextReport = JSON.parse(noContexts.stdout);
@@ -298,11 +307,11 @@ test("export and check read .bca.json: what it excludes is not analyzed", () => 
     mkdirSync(path.join(directory, "test"));
     writeFileSync(path.join(directory, "test", "Ignored.al"), "codeunit 50199 IgnoredTest { Subtype = Test; }\n");
 
-    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ title: "BC Atlas Fixture architecture", exclude: ["test/**"], check: { failOn: "error" } }, null, 2));
+    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ title: "BC Atlas Fixture architecture", sources: { al: { exclude: ["test/**"] } }, check: { failOn: "error" } }, null, 2));
 
-    const atlas = JSON.parse(spawnSync(process.execPath, [cli, "view", directory, "-f", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout);
-    assert.ok(atlas.nodes.some(({ label }) => label === "Sales Poster"));
-    assert.ok(!atlas.nodes.some(({ label }) => label === "IgnoredTest"));
+    const nodes = spawnSync(process.execPath, [cli, "view", directory, "--level", "objects", "-f", "csv"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout;
+    assert.match(nodes, /Sales Poster/u);
+    assert.doesNotMatch(nodes, /IgnoredTest/u);
     const check = spawnSync(process.execPath, [cli, "check", directory], { encoding: "utf8" });
     assert.equal(check.status, 0, check.stderr);
   } finally {
@@ -321,28 +330,23 @@ test("package exposes the BC Atlas CLI and MCP server", () => {
   });
 });
 
-test("exposes a versioned machine-readable CLI contract for agents", () => {
-  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
-  const result = spawnSync(process.execPath, [cli, "help", "--format", "json"], { encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  const contract = JSON.parse(result.stdout);
-  assert.equal(contract.schemaVersion, 2);
+test("the command catalog is the one contract of help, reference, and MCP", () => {
+  const contract = createCapabilities("0");
   assert.equal(contract.name, "bc-atlas");
-  assert.equal(contract.transport.stdout, "json");
   assert.deepEqual(contract.exitCodes, { success: 0, operation: 1, usage: 2 });
-  assert.deepEqual(contract.areas.map(({ id }) => id), ["analyze", "export", "integrate"]);
+  assert.match(contract.conventions.tasks, /view, check, docs, export/u);
+  assert.deepEqual(contract.areas.map(({ id }) => id), ["view", "check", "docs", "export", "setup"]);
   assert.ok(contract.commands.every(({ area }) => contract.areas.some(({ id }) => id === area)));
-  assert.deepEqual([...new Set(contract.commands.map(({ id }) => id.split(".")[0]))],
-    ["check", "export", "view", "layers", "docs", "mcp"]);
-  assert.ok(contract.commands.some(({ argv }) =>
-    argv.join(" ") === "bca docs validate <test-root>"));
-  assert.ok(!contract.commands.some(({ id }) => id === "app"), "the app lives in the VS Code extension");
+  assert.deepEqual([...new Set(contract.commands.map(({ id }) => id.split(".")[0]))].sort(),
+    ["check", "docs", "export", "init", "mcp", "view"]);
+  assert.ok(contract.commands.some(({ argv }) => argv.join(" ") === "bca docs tag [test-root]"));
+  for (const { id, options } of contract.commands) assert.ok(!options.format?.values?.includes("json"), `${id} writes no JSON of its own`);
   const exporter = contract.commands.find(({ id }) => id === "export");
   assert.equal(exporter.options.view, undefined, "bca export writes the view; nothing else");
   assert.equal(exporter.options.output.short, "-o");
   assert.equal(exporter.options.watch.type, "boolean");
   assert.equal(exporter.options.history, undefined);
-  const set = contract.commands.find(({ id }) => id === "docs.set");
+  const set = contract.commands.find(({ id }) => id === "docs.tag");
   assert.equal(set.options.expectedHash.cli, "--expected-hash");
   assert.equal(set.options.dryRun.cli, "--dry-run");
 });
@@ -367,7 +371,7 @@ test("every catalog command resolves to a handler, and --version loads no comman
 test("check finds an app that uses another without declaring it, and the setting tunes it", () => {
   const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
   const project = fileURLToPath(new URL("../examples/multi-app", import.meta.url));
-  const run = (...args) => spawnSync(process.execPath, [cli, "check", project, "--format", "json", ...args], { encoding: "utf8" });
+  const run = (...args) => spawnSync(process.execPath, [healthReport, project, ...args], { encoding: "utf8" });
   const report = JSON.parse(run().stdout);
   const undeclared = report.findings.filter(({ rule }) => rule === "undeclared-app-dependency");
   assert.deepEqual(undeclared.map(({ severity, app, dependency, objects, manifest, file, line }) => ({ severity, app, dependency, objects, manifest, file, line })), [{
@@ -392,7 +396,7 @@ test("check finds an app that uses another without declaring it, and the setting
     rmSync(directory, { recursive: true, force: true });
   }
   // One app, nothing to declare.
-  assert.ok(!JSON.parse(spawnSync(process.execPath, [cli, "check", fileURLToPath(new URL("../examples/warehouse-app", import.meta.url)), "--format", "json"], { encoding: "utf8" }).stdout)
+  assert.ok(!JSON.parse(spawnSync(process.execPath, [healthReport, fileURLToPath(new URL("../examples/warehouse-app", import.meta.url))], { encoding: "utf8" }).stdout)
     .findings.some(({ rule }) => rule === "undeclared-app-dependency"));
 });
 
@@ -402,7 +406,7 @@ test("export writes files: -o - is an error, not a file named -", () => {
   try {
     const result = spawnSync(process.execPath, [cli, "export", fileURLToPath(new URL("./fixtures", import.meta.url)), "-o", "-"], { encoding: "utf8", cwd: directory });
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /-o - is not supported\. For JSON on stdout, use bca view --format json/u);
+    assert.match(result.stderr, /-o - is not supported/u);
     assert.ok(!existsSync(path.join(directory, "-")));
   } finally {
     rmSync(directory, { recursive: true, force: true });

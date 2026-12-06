@@ -44,6 +44,8 @@ export function resolvedCallEdges(model) {
           ownerName: owner.name,
           procedureName: procedure.name,
           arity: procedure.arity ?? 0,
+          // A call of an event publisher raises the event.
+          event: procedure.kind === "event",
           returnTargetType: procedure.returnTargetType,
           returnTarget: procedure.returnTarget
         }
@@ -67,7 +69,7 @@ export function resolvedCallEdges(model) {
           sourceProcedure: procedure.signature,
           targetProcedure: resolved.target.signature,
           callResolution: "syntactic",
-          kind: "calls",
+          kind: resolved.target.event ? "publishes" : "calls",
           confidence: "resolved",
           location: call.location
         });

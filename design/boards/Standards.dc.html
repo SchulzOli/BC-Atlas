@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BC Atlas – ArchiMate – die Sprache von BC Atlas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#edf1f9}
+a{color:#2f6fe0}a:hover{color:#1d4fb0}
+.card{background:#fff;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;margin:0}
+h2{margin:8px 0 0;font-size:20px;font-weight:650}
+h3{margin:6px 0 6px;font-size:17px;font-weight:650}
+p{margin:0;font-size:14px;line-height:21px;color:#33415f}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#e6ebf6;border-radius:4px;padding:1px 5px;color:#0b1b3a}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:#5a6b8c;text-align:left;padding:8px 10px}
+td{padding:10px;border-top:1px solid rgba(11,27,58,.08);font-size:14px;line-height:21px;vertical-align:top;color:#33415f}
+td:first-child{color:#0b1b3a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.keep{background:rgba(21,128,61,.1);color:#166534}.merge{background:rgba(47,111,224,.12);color:#1d4fb0}.cut{background:rgba(180,83,9,.12);color:#92400e}
+.q{font-size:22px;font-weight:650;color:#0b1b3a;margin:4px 0 8px;line-height:28px}
+.seg{display:inline-flex;background:#e6ebf6;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#4a5a7a;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0b1b3a;font-weight:600;box-shadow:0 1px 2px rgba(11,27,58,.18)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(11,27,58,.08);font-size:14px;color:#4a5a7a}
+.row b{color:#0b1b3a}
+.off{color:#5a6b8c;border:1px dashed rgba(11,27,58,.3);border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.w{display:flex;flex-direction:column;gap:6px}
+.srcl{font-size:12px;color:#5a6b8c;margin-top:auto;padding-top:10px}
+.st{background:rgba(180,83,9,.12);color:#92400e}.s0{background:rgba(21,128,61,.1);color:#166534}.s2{background:rgba(11,27,58,.08);color:#33415f}
+.tb{border:0;background:none;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 10px;min-height:44px;cursor:pointer}
+.fs{border:0;border-top:1px solid rgba(11,27,58,.08);margin:0;padding:12px 0 6px;min-width:0}
+.fs legend{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b8c;padding:0;float:left;width:100%;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:#0b1b3a;cursor:pointer;clear:both}
+.ck input{width:16px;height:16px;margin:0}
+.ck span{margin-left:auto;color:#5a6b8c;font-size:13px}
+.act{display:inline-flex;align-items:center;gap:8px;background:rgba(47,111,224,.12);color:#1d4fb0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.new{font-size:11px;font-weight:700;color:#92400e;background:rgba(180,83,9,.12);border-radius:4px;padding:0 5px;margin-left:6px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:#0b1b3a;clear:both}
+.tr .cnt{margin-left:auto;color:#5a6b8c;font-size:13px}
+.tr .name{border:0;background:none;font:inherit;color:inherit;padding:4px 0;text-align:left;cursor:pointer;min-width:0}
+.cx{width:16px;height:16px;flex:none;border:1.5px solid #5a6b8c;border-radius:4px;background:#fff;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1}
+.cx[aria-checked="true"]{background:#2f6fe0;border-color:#2f6fe0}
+.cx[aria-checked="mixed"]{background:#2f6fe0;border-color:#2f6fe0}
+.tw{width:16px;flex:none;border:0;background:none;padding:0;color:#5a6b8c;font-size:12px;cursor:pointer}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+
+.term{background:#0b1b3a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0}
+.term b{color:#fff;font-weight:600}.term .w{display:inline;color:#fbbf24}.term .i{color:#93c5fd}.term .ok{color:#86efac}.term .d{color:#94a3b8}
+.src{background:#f8fafc;border:1px solid rgba(11,27,58,.12);border-radius:10px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;white-space:pre;overflow-x:auto;margin:0;color:#0b1b3a}
+.src .c{color:#166534}.src .k{color:#1d4fb0}.src .s{color:#92400e}
+.sev{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sw_{background:rgba(180,83,9,.14);color:#92400e}.si_{background:rgba(47,111,224,.12);color:#1d4fb0}.se_{background:rgba(153,27,27,.12);color:#991b1b}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid #5a6b8c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:17px;color:#0b1b3a}
+.nd small{display:block;color:#5a6b8c;font-size:12px}
+.fr{border:1px solid rgba(11,27,58,.25);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
+.frt{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e8ecf3;font-size:13px;color:#33415f;border-bottom:1px solid rgba(11,27,58,.12)}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#e6ebf6;color:#33415f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{border:1px solid rgba(11,27,58,.22);background:#fff;border-radius:8px;font:inherit;font-size:14px;color:#0b1b3a;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:#2f6fe0;border-color:#2f6fe0;color:#fff;font-weight:600}
+.cmpg{display:inline-flex;flex-wrap:wrap;align-items:center;border:1px solid rgba(11,27,58,.22);border-radius:8px;overflow:hidden}
+.cmpg .tb+.tb{border-left:1px solid rgba(11,27,58,.12)}
+.cmpg .tb[aria-pressed="true"]{background:rgba(47,111,224,.12);color:#1d4fb0;font-weight:600}
+/* stufe3 */
+body{background:#edf1f9}
+x-dc,x-dc>div{font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{letter-spacing:-.01em;font-weight:700 !important}
+.card{border-radius:12px}
+.seg{background:#e6ebf6}
+.seg button[aria-pressed="true"]{background:#0b1b3a;color:#fff;box-shadow:none}
+.btn.pri{background:#0b1b3a;border-color:#0b1b3a}
+div:has(> .flbar){background-color:#edf1f9;background-image:radial-gradient(rgba(11,27,58,.14) 1px,transparent 1px);background-size:22px 22px}
+.flbar{background:none !important;border-bottom:0 !important;padding-top:12px !important;padding-bottom:4px !important}
+.flbar .seg,.flbar .cmpg,.flbar>.tb,.flbar>button,.flbar>.act{background:#fff;border:1px solid rgba(11,27,58,.12) !important;border-radius:12px !important;box-shadow:0 4px 16px rgba(11,27,58,.10)}
+.flbar .seg{padding:4px}
+.flbar>.act{background:#fff;color:#0b1b3a}
+div:has(> .flbar) .card{box-shadow:0 4px 16px rgba(11,27,58,.08)}
+</style>
+</helmet>
+<div style="max-width: 1440px; margin: 0 auto; padding: 32px; box-sizing: border-box; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0b1b3a; display: flex; flex-direction: column; gap: 20px">
+<div>
+<p class="lbl">BC Atlas · ArchiMate</p>
+<h1 style="margin: 4px 0 6px; font-size: 32px; font-weight: 650">BC Atlas spricht ArchiMate</h1>
+<p style="font-size: 15px">Es gibt kein eigenes Vokabular mehr. Jeder Knoten ist ein ArchiMate-Element, jede Kante eine ArchiMate-Beziehung, jede Ansicht ein Viewpoint. Was AL genauer weiß, etwa „Table“ oder „calls“, hängt als Eigenschaft am Element. Glossar und Einrichten bleiben und definieren alles lokal, mit Link auf <a href="https://pubs.opengroup.org/architecture/archimate32-doc/">die Spezifikation</a>.</p>
+</div><section class="card" style="border-style: dashed">
+<p class="lbl">Was geprüft ist und was nicht</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Geprüft: alle Namen.</b> Elemente, Beziehungen, Zugriffsarten und Viewpoints stehen wörtlich so im offiziellen <a href="https://www.opengroup.org/xsd/archimate/">ArchiMate Model Exchange File Format 3.1/3.2</a> der Open Group (<code>archimate3_Model.xsd</code>, <code>archimate3_View.xsd</code>).</p><p><b>Nicht geprüft: Definitionen und erlaubte Beziehungen.</b> Die Spezifikation liegt hinter einer Anmeldung bei der Open Group. Ob etwa Access von einem Interface auf ein Data Object zulässig ist, steht im Anhang B der Spezifikation und ist offen.</p><p><b>Deshalb „Vorschlag“.</b> Welches AL-Ding welches Element wird, ist an einigen Stellen eine Entscheidung. Sie wird fest, sobald die Spezifikation gelesen ist.</p><p><b>Layer und Aspect.</b> Die Zuordnung zu Layer (Business, Application, Technology) und Aspect (Active Structure, Behavior, Passive Structure) folgt den Elementnamen; die Spezifikation bestätigt sie nach der Anmeldung.</p></div>
+</section><section class="card">
+<p class="lbl">AL und Business Central → ArchiMate-Elemente · <span class="tag st">Vorschlag</span></p>
+<div style="overflow-x: auto"><table style="min-width: 1150px"><thead><tr><th>In AL und BC Atlas</th><th>ArchiMate-Element</th><th>Layer</th><th>Aspect</th><th>AL-Angabe am Element</th><th>Hinweis</th></tr></thead><tbody><tr><td>App (<code>app.json</code>)</td><td>Application Component</td><td>Application</td><td>Active Structure</td><td><code>al.kind = app</code></td><td></td></tr><tr><td>Modul (Namespace, Ordner)</td><td>Application Component</td><td>Application</td><td>Active Structure</td><td><code>al.kind = namespace</code></td><td>in der App per Composition</td></tr><tr><td>Codeunit</td><td>Application Component</td><td>Application</td><td>Active Structure</td><td><code>al.type = codeunit</code></td><td></td></tr><tr><td>Query</td><td>Application Component</td><td>Application</td><td>Active Structure</td><td><code>al.type = query</code></td><td></td></tr><tr><td>Prozedur, Trigger</td><td>Application Function</td><td>Application</td><td>Behavior</td><td><code>al.kind = procedure | trigger</code></td><td>dem Objekt per Assignment zugeordnet</td></tr><tr><td>Event (Publisher)</td><td>Application Event</td><td>Application</td><td>Behavior</td><td><code>al.kind = event</code></td><td></td></tr><tr><td>Interface</td><td>Application Interface</td><td>Application</td><td>Active Structure</td><td><code>al.type = interface</code></td><td></td></tr><tr><td>Methode eines Interface, öffentliche Prozedur</td><td>Application Service</td><td>Application</td><td>Behavior</td><td><code>al.access = public</code></td><td></td></tr><tr><td>Page, Pageextension, Request Page</td><td>Application Interface</td><td>Application</td><td>Active Structure</td><td><code>al.type = page</code></td><td>Zugang für Menschen</td></tr><tr><td>Report, XMLport</td><td>Application Interface</td><td>Application</td><td>Active Structure</td><td><code>al.type = report | xmlport</code></td><td></td></tr><tr><td>Table, Tableextension</td><td>Data Object</td><td>Application</td><td>Passive Structure</td><td><code>al.type = table</code></td><td></td></tr><tr><td>Enum, Enumextension</td><td>Data Object</td><td>Application</td><td>Passive Structure</td><td><code>al.type = enum</code></td><td></td></tr><tr><td>Datei <code>*.al</code></td><td>Artifact</td><td>Technology</td><td>Passive Structure</td><td><code>al.file</code>, Zeile</td><td>Realization zum Objekt; trägt den Quelltext-Link</td></tr><tr><td>Guide (aus einem UI-Test)</td><td>Business Process</td><td>Business</td><td>Behavior</td><td><code>al.docId</code></td><td></td></tr><tr><td>Journey</td><td>Business Process</td><td>Business</td><td>Behavior</td><td><code>al.journey</code></td><td>Guides per Composition</td></tr><tr><td>Rolle aus <code>[ROLE]</code></td><td>Business Role</td><td>Business</td><td>Active Structure</td><td></td><td></td></tr><tr><td>Permission Set</td><td>Business Role</td><td>Business</td><td>Active Structure</td><td><code>al.type = permissionset</code></td><td>entschieden</td></tr><tr><td>Fremde App, fremdes Objekt</td><td>wie oben</td><td>wie oben</td><td>wie oben</td><td><code>al.external = true</code></td><td></td></tr><tr><td>Gruppierung in der Karte</td><td>Grouping</td><td>Composite</td><td>–</td><td></td><td>Modul, Zyklus, berechnete Gruppe</td></tr><tr><td>Befund</td><td>Assessment</td><td>Motivation</td><td>–</td><td><code>al.rule</code>, Schwere</td><td></td></tr><tr><td>Regel, Schwelle, verbotene Abhängigkeit</td><td>Constraint</td><td>Motivation</td><td>–</td><td><code>al.rule</code></td><td></td></tr><tr><td>Stand in Git (Branch, Tag, Commit)</td><td>Plateau</td><td>Implementation and Migration</td><td>–</td><td><code>git.ref</code></td><td></td></tr><tr><td>Unterschied zweier Stände</td><td>Gap</td><td>Implementation and Migration</td><td>–</td><td></td><td>ersetzt „Änderungen“</td></tr></tbody></table></div><p class="srcl"><span class="tag keep">Name geprüft</span> für jeden Elementnamen. Mehrere AL-Typen teilen sich ein Element; die AL-Angabe unterscheidet sie und steuert Symbol und Farbe.</p>
+</section><section class="card">
+<p class="lbl">Beziehungen aus dem Quelltext → ArchiMate-Beziehungen · <span class="tag st">Vorschlag</span></p>
+<div style="overflow-x: auto"><table style="min-width: 1000px"><thead><tr><th>Heute in BC Atlas</th><th>ArchiMate-Beziehung</th><th>Von → nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><code>calls</code>, <code>runs</code></td><td>Triggering</td><td>Function → Function</td><td>auf Ebene Prozedur</td></tr><tr><td><code>calls</code>, zusammengefasst</td><td>Serving</td><td>Aufgerufenes → Aufrufer</td><td>Richtung kehrt sich um: wer bedient, zeigt auf den, der nutzt</td></tr><tr><td><code>uses</code> (Typ genannt)</td><td>Serving</td><td>Genanntes → Nennendes</td><td></td></tr><tr><td><code>dependson</code>, <code>declared</code></td><td>Serving</td><td>App → abhängige App</td><td><code>undeclared</code>, <code>implicit</code>, <code>unresolved</code> werden Eigenschaften der Beziehung</td></tr><tr><td><code>reads</code></td><td>Access · Read</td><td>Function oder Component → Data Object</td><td></td></tr><tr><td><code>writes</code></td><td>Access · Write</td><td>Function oder Component → Data Object</td><td></td></tr><tr><td><code>source</code> (SourceTable)</td><td>Access · ReadWrite</td><td>Interface → Data Object</td><td></td></tr><tr><td><code>relates</code> (TableRelation)</td><td>Association</td><td>Data Object → Data Object</td><td></td></tr><tr><td><code>implements</code></td><td>Realization</td><td>Component → Interface</td><td></td></tr><tr><td><code>extends</code></td><td>Specialization</td><td>Extension → Basisobjekt</td><td>entschieden</td></tr><tr><td><code>contains</code>, <code>part</code></td><td>Composition</td><td>Ganzes → Teil</td><td></td></tr><tr><td><code>includes</code></td><td>Aggregation</td><td>Permission Set → Permission Set</td><td></td></tr><tr><td><code>publishes</code></td><td>Triggering</td><td>Function → Event</td><td></td></tr><tr><td><code>subscribes</code></td><td>Triggering</td><td>Event → Function</td><td>Richtung kehrt sich um</td></tr><tr><td><code>selects</code></td><td>Association</td><td>Enum-Wert → Implementierung</td><td></td></tr><tr><td><code>permits</code></td><td>Association</td><td>Business Role → Objekt</td><td></td></tr><tr><td><code>documents</code></td><td>Serving</td><td>Application Interface → Business Process</td><td>die Page bedient den Ablauf</td></tr><tr><td>Prozedur gehört zum Objekt</td><td>Assignment</td><td>Component → Function</td><td>heute implizit</td></tr><tr><td>Rolle führt den Guide aus</td><td>Assignment</td><td>Business Role → Business Process</td><td>aus <code>[ROLE]</code></td></tr><tr><td>Datei enthält Objekt</td><td>Realization</td><td>Artifact → Component</td><td></td></tr></tbody></table></div><p class="srcl"><span class="tag keep">Name geprüft</span> für jeden Beziehungsnamen. Aus 21 eigenen Arten werden 8 der 11 ArchiMate-Beziehungen; Influence, Flow und Junction bleiben vorerst ungenutzt. Die AL-Art steht als Eigenschaft <code>al.relation</code> an der Beziehung. Beziehungen auf höheren Ebenen sind in ArchiMate abgeleitete Beziehungen.</p>
+</section><section class="card">
+<p class="lbl">Thema → Viewpoint · <span class="tag st">Vorschlag</span></p>
+<div style="overflow-x: auto"><table style="min-width: 800px"><thead><tr><th>Heute</th><th>ArchiMate-Viewpoint</th><th>Zeigt</th></tr></thead><tbody><tr><td>Alles</td><td>Layered</td><td>alle Layer</td></tr><tr><td>Daten</td><td>Information Structure</td><td>Data Objects und ihre Beziehungen</td></tr><tr><td>Aufrufe</td><td>Application Cooperation</td><td>Components und was sie einander liefern</td></tr><tr><td>Events</td><td>Application Cooperation</td><td>mit Application Events</td></tr><tr><td>Verträge</td><td>Application Structure</td><td>Interfaces und Services</td></tr><tr><td>Oberfläche</td><td>Application Usage</td><td>Interfaces und die Business Processes, denen sie dienen</td></tr><tr><td>Rechte</td><td>Organization</td><td>Business Roles</td></tr><tr><td>Guides, Journeys</td><td>Business Process Cooperation</td><td>Business Processes</td></tr><tr><td>Befunde, Regeln</td><td>Motivation</td><td>Assessments und Constraints</td></tr><tr><td>Vergleich mit Git</td><td>Implementation and Deployment</td><td>Plateaus und Gaps; Zuordnung offen</td></tr></tbody></table></div><p class="srcl"><span class="tag keep">Name geprüft</span> für jeden Viewpoint-Namen. Der Schalter „Thema“ heißt künftig „Viewpoint“.</p>
+</section><section class="card">
+<p class="lbl">Was sich am Produkt ändert</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 32px; margin-top: 10px"><p><b>Ein Modellformat.</b> <code>bca export --format archimate</code> schreibt das Modell als ArchiMate-Austauschdatei. Das eigene JSON-Schema <code>bc-atlas.view/1</code> und <code>--format json</code> für die Karte entfallen. Die HTML-Datei bleibt, sie ist die Oberfläche und kein Modellformat.</p><p><b>MCP und CLI.</b> Antworten nennen Elemente und Beziehungen mit ihren ArchiMate-Namen. SARIF für Befunde bleibt; das ist ein eigener Standard für Prüfergebnisse.</p><p><b>Notation.</b> Das Diagramm zeichnet Beziehungen in ArchiMate-Notation. Die Farben je AL-Typ und AL-Beziehung bleiben als Zusatz; ArchiMate schreibt keine Farben vor (nach Anmeldung prüfen).</p><p><b>Einrichten.</b> Die Tabellen „Knotentypen“ und „Beziehungen“ zeigen ArchiMate-Element und -Beziehung zuerst, die AL-Angabe darunter. Jeder Eintrag verlinkt die Spezifikation.</p><p><b>Was ArchiMate nicht kennt.</b> Zoom-Ebenen, Start, Karte, Filter, Status und Kennzahlen wie Instabilität sind Bedienung und Analyse, kein Modell. Sie behalten ihre Namen.</p><p><b>Drei Entscheidungen, getroffen.</b> Permission Set ist eine Business Role. Codeunit ist ein Application Component, ihre Prozeduren sind Application Functions. <code>extends</code> ist Specialization.</p></div>
+</section><section class="card" style="border-style: dashed">
+<p class="lbl">TOGAF · Bezug, nicht geprüft</p>
+<div style="overflow-x: auto"><table style="min-width: 1000px"><thead><tr><th>TOGAF</th><th>Was es dort ist</th><th>In BC Atlas</th></tr></thead><tbody><tr><td>Phase C · Application Architecture</td><td>Application Portfolio Catalog, Interface Catalog, Application Interaction Matrix, Application Communication Diagram</td><td>Application Components, Interfaces und Serving zwischen ihnen</td></tr><tr><td>Phase C · Data Architecture</td><td>Data Entity / Data Component Catalog, Application / Data Matrix</td><td>Data Objects und Access</td></tr><tr><td>Phase B · Business Architecture</td><td>Role / Application Matrix, Process Flow Diagram</td><td>Business Roles, Business Processes aus den Guides</td></tr><tr><td>Baseline Architecture</td><td>der Ist-Zustand</td><td>das gelesene Modell; ein Plateau</td></tr><tr><td>Target Architecture, Gap Analysis</td><td>Soll und Abstand</td><td>Constraints; Gap nur zwischen zwei Git-Ständen</td></tr></tbody></table></div><p class="srcl">TOGAF ist eine Methode; BC Atlas liefert Ergebnisse dafür, mehr nicht. Die Namen der Kataloge und Matrizen sind aus dem Gedächtnis geschrieben und nicht gegen den <a href="https://pubs.opengroup.org/togaf-standard/">TOGAF Standard</a> geprüft; auch er verlangt eine Anmeldung.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

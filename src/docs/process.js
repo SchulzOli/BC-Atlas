@@ -8,9 +8,7 @@
 //                     [REQUIRES] give the sequence, [ALTERNATIVE] branches
 //                     through an exclusive gateway
 //
-// layoutProcess() places both on a grid. The BPMN XML (render/bpmn.js) and
-// the SVG preview (render/process-svg.js) share that layout, so the file a
-// modeler opens looks like the picture in the documentation.
+// layoutProcess() places both on a grid; render/process-svg.js draws it.
 import { label, plainText } from "./phrases.js";
 
 const SIZE = Object.freeze({
