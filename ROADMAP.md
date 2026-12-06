@@ -185,8 +185,11 @@ message.
 - The exchange file is valid against the schema and follows the relationship
   table of the specification, but has not been opened in an ArchiMate tool
   yet.
-- Whether helper tools (the AL tool, an AL MCP server) can supply what the
-  parser does not have, such as resolved symbols of the platform.
+- Whether BC Atlas resolves the platform's objects once the System symbol
+  package is in `.alpackages`. Microsoft's AL tool and its MCP server were
+  looked at (18.1): they bring no platform symbols of their own and read the
+  same downloaded packages BC Atlas reads, so they add nothing here. Not
+  tried yet, for lack of a System package: BCApps with one.
 
 ## Not planned
 
