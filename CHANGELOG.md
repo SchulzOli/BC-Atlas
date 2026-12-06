@@ -216,6 +216,12 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 - A pipeline is three lines: `bca check`, `bca docs --check`, `bca export`
   ([example](./examples/pipeline.yml)).
 
+### Fixed
+
+- **A documentation rule set alone:** `page-without-guide` or
+  `undocumented-ui-test` turned on by its name in `check.severities` now reads
+  the user guides; before, it only did with `check.documentation` set.
+
 ### Removed
 
 - **The JSON output with a schema of our own:** `--format json` of `view`,

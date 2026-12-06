@@ -70,6 +70,10 @@ test("check.documentation reports pages without a guide and UI tests without doc
     ]);
     assert.match(found[0].message, /Warehouse Setup is shown in no user guide/u);
     assert.ok(found.every(({ fix }) => fix), "each with what to do");
+    // One of the two rules alone, by its name in check.severities: the guides are read for it as well.
+    writeFileSync(path.join(directory, ".bca.json"), JSON.stringify({ check: { severities: { "page-without-guide": "error" } } }));
+    const alone = (await runHealthCheck(directory)).report.findings.filter(({ rule }) => ["page-without-guide", "undocumented-ui-test"].includes(rule));
+    assert.deepEqual(alone.map(({ rule, severity, file }) => [rule, severity, file]), [["page-without-guide", "error", "Setup.al"]]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

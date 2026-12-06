@@ -9,7 +9,7 @@ import { renderSarif } from "../sarif.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { feeds } from "../config.js";
 import { earlier, findingKey } from "../against.js";
-import { rulesOf } from "../rules.js";
+import { rulesOf, severityOf } from "../rules.js";
 
 /**
  * Reads a project and assesses its health.
@@ -26,7 +26,8 @@ export async function runHealthCheck(input, values = {}, context = {}) {
   const levels = projectLevels(loaded);
   // The guides are read only for the rule that needs them: reading the UI tests costs a parse of their own.
   let guides;
-  if ((settings.documentation ?? "off") !== "off" && feeds(loaded.options.sources?.uiTests, "check")) {
+  const asksGuides = ["page-without-guide", "undocumented-ui-test"].some((rule) => severityOf(rule, settings) !== "off");
+  if (asksGuides && feeds(loaded.options.sources?.uiTests, "check")) {
     const found = await (context.guideCorpus ?? loadGuideCorpus)(loaded.options);
     guides = linkGuides(loaded.model, found, loaded.options);
   }
