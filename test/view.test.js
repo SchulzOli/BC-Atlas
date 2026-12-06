@@ -373,12 +373,12 @@ test("bca view prints to the terminal and writes files by their extension", () =
     const overview = run();
     assert.equal(overview.status, 0, overview.stderr);
     assert.match(overview.stdout, /^BC Atlas Purchasing Example: 16 objects in 1 app/u);
-    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 10 relations/u);
+    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 11 relations/u);
 
     const svg = path.join(directory, "out", "data.svg");
     const written = run("--level", "objects", "--viewpoint", "information", "--form", "diagram", "-o", svg);
     assert.equal(written.status, 0, written.stderr);
-    assert.match(written.stderr, /Information Structure: 7 node\(s\), 10 relation\(s\)\nWrote /u);
+    assert.match(written.stderr, /Information Structure: 7 node\(s\), 11 relation\(s\)\nWrote /u);
     assert.equal(written.stdout, "");
     assert.match(readFileSync(svg, "utf8"), /^<svg .*>Purchase Request Mgt\.<\/text>/su);
 

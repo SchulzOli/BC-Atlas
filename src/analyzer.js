@@ -91,6 +91,15 @@ async function objectsFromSource(source, file) {
     );
     relations.push(...subscriberRelations(members.procedures));
     relations.push(...runRelations(members.procedures));
+    // Codeunit::"X" in Codeunit.Run(...) or in [EventSubscriber(...)] is that
+    // relation already: it says more than "uses".
+    const said = new Set(relations
+      .filter(({ kind }) => kind === "runs" || kind === "subscribes")
+      .map(({ target, targetType }) => `${targetType}:${target}`.toLowerCase()));
+    for (let index = relations.length - 1; index >= 0; index -= 1) {
+      const { kind, property, target, targetType } = relations[index];
+      if (kind === "uses" && property === targetType && said.has(`${targetType}:${target}`.toLowerCase())) relations.splice(index, 1);
+    }
     const dataRelations = dataOperationRelations(members, {
       type,
       name,

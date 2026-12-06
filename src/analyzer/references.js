@@ -2,7 +2,18 @@
 // implements, its table relations and CalcFormulas, its permissions, and the
 // types of its variables and parameters.
 import { includedPermissionSets, permissionGrant } from "../permission-semantics.js";
-import { cleanName, containsNode, enclosingMember, fieldText, locationFor, memberExpressionParts, objectNameField, preprocessorConditions, typeReference, walk } from "./syntax.js";
+import { cleanName, containsNode, enclosingMember, fieldText, locationFor, memberExpressionParts, nodeText, objectNameField, preprocessorConditions, qualifiedNameAt, typeReference, walk } from "./syntax.js";
+
+const OBJECT_KEYWORDS = new Set(["table", "page", "codeunit", "report", "query", "xmlport"]);
+
+// Properties whose value is one object.
+const OBJECT_PROPERTIES = {
+  lookuppageid: "page",
+  drilldownpageid: "page",
+  cardpageid: "page",
+  rolecenter: "page",
+  tableno: "table"
+};
 
 function tableRelationCondition(node, source) {
   const branches = [];
@@ -226,13 +237,29 @@ export function referencesFor(objectNode, source, file) {
       return;
     }
 
+    // Database::Customer, Page::"Customer Card", Codeunit::"Sales-Post": an object by its type.
     if (node.type === "database_reference") {
       const target = objectNameField(node, "table_name", source);
       const keyword = fieldText(node, "keyword", source)?.toLowerCase();
-      if (target && keyword === "database") {
-        add(node, { target, targetType: "table", kind: "uses", property: "database" });
+      const targetType = keyword === "database" ? "table" : keyword;
+      if (target && OBJECT_KEYWORDS.has(targetType)) {
+        add(node, { target, targetType, kind: "uses", property: keyword });
       }
       return;
+    }
+
+    // Enum::"Sales Document Type" names an enum. "Sales Document Type"::Order
+    // may: the name before :: is an enum, or a variable or a field, which only
+    // the one who knows every type can tell. It counts where an enum of that
+    // name exists.
+    if (node.type === "qualified_enum_value") {
+      const [first, second] = node.namedChildren;
+      if (first?.type === "keyword_identifier" && /^enum$/iu.test(nodeText(first, source).trim())) {
+        const target = second && qualifiedNameAt(second, source);
+        if (target) add(node, { target, targetType: "enum", kind: "uses", property: "enum" });
+      } else if (["identifier", "quoted_identifier"].includes(first?.type) && second) {
+        add(node, { target: cleanName(nodeText(first, source)), targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true });
+      }
     }
 
     if (node.type === "property") {
@@ -251,8 +278,22 @@ export function referencesFor(objectNode, source, file) {
           property: name
         });
       }
+      if (OBJECT_PROPERTIES[name] && target) {
+        add(node, { target, targetType: OBJECT_PROPERTIES[name], kind: "uses", property: name });
+      }
       if (name === "tablerelation") {
         tableRelationRelations(valueNode, source, add);
+        // TableRelation = "Word Template": the table alone, by its primary key.
+        if (["identifier", "quoted_identifier"].includes(valueNode.type)) {
+          add(node, {
+            target,
+            targetType: "table",
+            kind: "relates",
+            property: "tablerelation",
+            relationClass: "schema",
+            sourceField: enclosingMember(node, source, ["field_declaration", "preproc_split_table_field"])
+          });
+        }
       }
       if (name === "calcformula") {
         calcFormulaRelation(valueNode, source, add);

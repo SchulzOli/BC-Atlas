@@ -56,3 +56,19 @@ What only the compiler found:
 - The library is usable from a small program: 90 lines, no private API.
 - Not measured: a run with symbol packages, other apps than the System
   Application, and versions other than 18.1.
+
+## What came of it
+
+BC Atlas now reads the three rows above that need no semantics, and three
+faults the comparison showed are fixed (a subscriber with a comment after
+its attribute, a preprocessor line in a list of permission sets, a dot in
+the quoted name of a qualified type). The same comparison afterwards:
+
+| | BC Atlas | Compiler library |
+|---|---:|---:|
+| Pairs of objects in the source that refer to each other | 3489 | 3530 |
+| Found by both | 3485 | 3485 |
+| Found by one only | 4 | 45 |
+
+The 45 are the two rows that need the type of a field. On all of BCApps the
+resolved references went from 24280 to 26697.

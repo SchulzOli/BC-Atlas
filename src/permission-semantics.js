@@ -45,7 +45,9 @@ export function includedPermissionSets(value) {
   let entries;
   if (Array.isArray(value)) entries = value.map(includedEntry);
   else {
-    entries = [...String(value ?? "").matchAll(
+    // Preprocessor lines inside the list are not names, and their # is not the one around an app ID.
+    const names = String(value ?? "").replace(/^[ \t]*#(?:if|elif|else|endif|pragma|region|endregion)\b.*$/gimu, "");
+    entries = [...names.matchAll(
       /(?:#([^#]+)#\s*)?(?:"((?:""|[^"])*)"|([A-Za-z_][\w.]*))/gu
     )].map((match) => ({
       target: (match[2] ?? match[3]).replaceAll('""', '"'),

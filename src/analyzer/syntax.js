@@ -180,7 +180,19 @@ export function objectNameField(node, field, source) {
   if (!child) return undefined;
   // Some nodes (Database::) end after the first segment, so read past them.
   const qualified = source.slice(child.startIndex, child.startIndex + 400).match(QUALIFIED_NAME)?.[0];
-  return qualified ? qualified.replace(/\s*\.\s*/gu, ".") : fieldText(node, field, source);
+  return qualified ? joinQualified(qualified) : fieldText(node, field, source);
+}
+
+// The segments joined by one dot; a dot inside a quoted name is part of the name.
+function joinQualified(text) {
+  return text.match(/"(?:""|[^"])*"|[A-Za-z_]\w*/gu).join(".");
+}
+
+/** The object name that starts at a node, with its namespace where it has one. */
+export function qualifiedNameAt(node, source) {
+  const text = source.slice(node.startIndex, node.startIndex + 400);
+  const qualified = text.match(QUALIFIED_NAME)?.[0];
+  return qualified ? joinQualified(qualified) : cleanName(source.slice(node.startIndex, node.endIndex));
 }
 
 export function nodeText(node, source) {
@@ -364,7 +376,8 @@ export function memberExpressionParts(node, source) {
 
 export function attributesFor(node, source) {
   const prefix = source.slice(Math.max(0, node.startIndex - 4000), node.startIndex);
-  const block = prefix.match(/(?:\[[^\]\r\n]+\]\s*)+$/u)?.[0] ?? "";
+  // A comment may follow an attribute, on its line or on lines of its own.
+  const block = prefix.match(/(?:\[[^\]\r\n]+\]\s*(?:\/\/[^\r\n]*\s*)*)+$/u)?.[0] ?? "";
   return [...block.matchAll(/\[[^\]\r\n]+\]/gu)].map(([attribute]) => attribute);
 }
 

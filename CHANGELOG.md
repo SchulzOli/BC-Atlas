@@ -145,6 +145,15 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Changed
 
+- **More of what an object refers to is read**, found by comparing with
+  Microsoft's AL compiler (`experiments/al-compiler`): `Page::"X"`,
+  `Codeunit::"X"`, `Report::`, `Query::`, and `XmlPort::` in code,
+  `Enum::"X"` and `"X"::Value` where an enum of that name exists, the
+  properties `LookupPageId`, `DrillDownPageId`, `CardPageId`, `RoleCenter`,
+  and `TableNo`, and a `TableRelation` that names a table alone. On BCApps
+  that is 2400 more resolved references. Expect more relations, and with
+  them changed numbers in the views, the documentation, and `bca check`.
+
 - **Breaking: the lenses are gone.** `bca view --lens` and `--color` are
   replaced by `--level`, `--viewpoint`, and `--status`, and so are the
   parameters of the MCP tool `bc_atlas_view`. Every lens is a combination
@@ -221,6 +230,14 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 - **A documentation rule set alone:** `page-without-guide` or
   `undocumented-ui-test` turned on by its name in `check.severities` now reads
   the user guides; before, it only did with `check.documentation` set.
+- **Subscribers with a comment after the attribute** are read: a `//` behind
+  `[EventSubscriber(...)]` hid the subscription. The event is read without
+  quotes as well.
+- **A preprocessor line inside `IncludedPermissionSets`** is no longer taken
+  for a name: the set behind `#if` was missing and `endif` was reported as an
+  unresolved permission set.
+- **A dot inside the quoted name of a namespace-qualified type**
+  (`Enum System.Storage."Ext. File Connector"`) is kept, so the type resolves.
 
 ### Removed
 

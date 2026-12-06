@@ -2055,3 +2055,83 @@ test("an object that refers to itself is not a dependency cycle", async () => {
   assert.deepEqual(findCycles(objects, [{ from: "a", to: "a" }]), []);
   assert.deepEqual(findCycles(objects, [{ from: "a", to: "b" }, { from: "b", to: "a" }, { from: "c", to: "c" }]), [["a", "b"]]);
 });
+
+test("reads the objects an expression or a property names, as the AL compiler does", async () => {
+  const source = `
+    namespace Demo;
+    enum 50100 "Doc. Kind" { value(0; Order) { } }
+    enum 50101 State { value(0; Open) { } }
+    table 50102 Header {
+      LookupPageId = "Header List";
+      DrillDownPageId = Headers;
+      fields {
+        field(1; Code; Code[10]) { }
+        field(2; Kind; Enum "Doc. Kind") { }
+        field(3; Parent; Code[10]) { TableRelation = Header; }
+        field(4; State; Enum State) { }
+      }
+    }
+    page 50103 "Header List" { CardPageId = "Header Card"; SourceTable = Header; }
+    page 50104 "Header Card" { SourceTable = Header; }
+    page 50105 Headers { }
+    profile Clerk { RoleCenter = Headers; }
+    permissionset 50106 Base { }
+    permissionset 50107 Old { }
+    permissionset 50108 All {
+      IncludedPermissionSets = Base,
+#if not CLEAN1
+                               Old,
+#endif
+                               Base;
+    }
+    codeunit 50109 Publisher {
+      [IntegrationEvent(false, false)]
+      procedure OnDone() begin end;
+    }
+    codeunit 50110 Work {
+      TableNo = Header;
+      procedure Run(Kind: Enum Demo."Doc. Kind")
+      var
+        Header: Record Header;
+        Status: Option A,B;
+        Id: Integer;
+      begin
+        Id := Page::"Header Card";
+        Codeunit.Run(Codeunit::Publisher);
+        Kind := Enum::"Doc. Kind".FromInteger(0);
+        if Kind = "Doc. Kind"::Order then;
+        if Status = Status::A then;
+        if Header.State = Header.State::Open then;
+      end;
+
+      [EventSubscriber(ObjectType::Codeunit, Codeunit::Publisher, OnDone, '', false, false)] // why
+      local procedure Done() begin end;
+    }
+  `;
+  const result = await testing.objectsFromSource(source, "sample.al");
+  const model = resolveModel({ root: ".", objects: result.objects, diagnostics: [] });
+  const name = new Map(model.objects.map(({ key, name }) => [key, name]));
+  const from = (object) => model.edges
+    .filter(({ from }) => name.get(from) === object)
+    .map(({ to, kind, unresolved, property }) => `${kind} ${name.get(to) ?? `?${unresolved?.name}`}${property ? ` (${property})` : ""}`);
+
+  assert.deepEqual(from("Header").filter((edge) => /pageid|relates/u.test(edge)), [
+    "uses Header List (lookuppageid)", "uses Headers (drilldownpageid)", "relates Header (tablerelation)"
+  ]);
+  assert.ok(from("Header List").includes("uses Header Card (cardpageid)"));
+  assert.deepEqual(from("Clerk"), ["uses Headers (rolecenter)"]);
+  assert.deepEqual(from("All"), ["includes Base", "includes Old", "includes Base"], "a preprocessor line in a list is not a name");
+
+  const work = from("Work");
+  assert.ok(work.includes("uses Header (tableno)"));
+  assert.ok(work.includes("uses Header Card (page)"));
+  assert.ok(work.includes("uses Doc. Kind (enum)"), "Enum::\"X\"");
+  assert.ok(work.includes("uses Doc. Kind (enumvalue)"), "\"X\"::Value, where X is an enum");
+  assert.ok(work.includes("uses Doc. Kind"), "a type with its namespace and a dot in its name");
+  assert.ok(!work.some((edge) => /Status/u.test(edge)), "a variable before :: is no object, and nothing unresolved");
+  assert.ok(!work.some((edge) => edge.startsWith("?")), `nothing unresolved: ${work.join("; ")}`);
+  assert.deepEqual(work.filter((edge) => /Publisher/u.test(edge)), ["subscribes Publisher", "runs Publisher"],
+    "what is run or subscribed to is that relation alone, also with a comment after the attribute and the event without quotes");
+  const subscribes = model.edges.find(({ kind }) => kind === "subscribes");
+  assert.equal(subscribes.event, "OnDone");
+});

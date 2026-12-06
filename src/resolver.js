@@ -153,6 +153,8 @@ export function resolveModel(model) {
         ? { type: relation.targetType ?? "object" }
         : undefined;
       const target = wildcard ? undefined : resolve(object, relation);
+      // A name that may be an object or something else counts only where the object exists.
+      if (!target && relation.ifKnown) continue;
       const cardinality = inferredCardinality(target, relation);
       if (!target && !wildcard) {
         diagnostics.push({

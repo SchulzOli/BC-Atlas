@@ -572,14 +572,15 @@ export function subscriberRelations(procedures) {
   const relations = [];
   for (const procedure of procedures) {
     for (const attribute of procedure.attributes ?? []) {
-      const match = attribute.match(/^\[\s*EventSubscriber\s*\(\s*ObjectType::(Codeunit|Table|Page|Report|XmlPort)\s*,\s*(?:Codeunit|Database|Page|Report|XmlPort)::\s*(?:"((?:""|[^"])*)"|([^,\]\s]+))(?:\s*,\s*'((?:''|[^'])*)')?/iu);
+      const match = attribute.match(/^\[\s*EventSubscriber\s*\(\s*ObjectType::(Codeunit|Table|Page|Report|XmlPort)\s*,\s*(?:Codeunit|Database|Page|Report|XmlPort)::\s*(?:"((?:""|[^"])*)"|([^,\]\s]+))(?:\s*,\s*(?:'((?:''|[^'])*)'|([A-Za-z_]\w*)))?/iu);
       if (!match) continue;
       relations.push({
         target: (match[2] ?? match[3]).replaceAll('""', '"'),
         targetType: match[1].toLowerCase(),
         kind: "subscribes",
         member: procedure.name,
-        ...(match[4] ? { event: match[4].replaceAll("''", "'") } : {}),
+        // The event by its name in quotes, or as an identifier.
+        ...(match[4] ?? match[5] ? { event: (match[4] ?? match[5]).replaceAll("''", "'") } : {}),
         location: procedure.location
       });
     }
