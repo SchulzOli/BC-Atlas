@@ -45,7 +45,7 @@ bca: .bca.json:4: "paths" is now sources.al.paths; run "bca init" to rewrite the
 | [`elements`, `relationships`](#elements-and-relationships) | Per ArchiMate element and relationship: whether it shows and counts as a dependency; per AL type its color and symbol |
 | [`important`, `map`, `filters`, `dashboard`](#the-view) | What counts in the project, what the map opens with, named filters, the tiles of the start page |
 | [`docs`](#shape-the-generated-documentation) | Where and how the documentation is written |
-| `export` | Where `bca export` writes, and in which formats |
+| [`export`](#export) | Where `bca export` writes, and in which formats |
 
 ## Sources: what is read
 
@@ -70,7 +70,10 @@ bca: .bca.json:4: "paths" is now sources.al.paths; run "bca init" to rewrite the
 Every source has `use`: the tasks it feeds, of `view`, `check`, `docs`, and
 `export`. Without `use` it feeds every task. UI tests with
 `"use": ["docs"]` are written as guides but are not part of the view and
-not checked by `check.documentation`.
+not checked by `check.documentation`. The AL source is what every task
+reads: a task that `sources.al.use` does not name stops and says so. A task
+that `sources.project.use` does not name reads the project without the
+`workspaceFile` named there.
 
 ### Compare with Git
 
@@ -241,10 +244,19 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
 
 | Key | Does |
 | --- | --- |
-| `show` | `false` leaves the element, the relationship, or one AL type out of the map |
-| `dependency` | Whether a relationship counts as a dependency: for cycles, fan-in, and fan-out |
+| `show` | `false` leaves the element, the relationship, one AL type, or one relation out of the map, the list, and the exported files. Setup still lists it, with how many there are |
+| `dependency` | Whether a relationship counts as a dependency: `false` takes its relations out of the cycles and out of the fan-in and fan-out of `bca check`. The map still draws them |
 | `al.<type>.color`, `al.<type>.symbol` | The color (`#RRGGBB`) and the symbol (`box`, `circle`, `hexagon`, `diamond`, `cylinder`, `document`, `person`) of an AL type |
 | `al.<relation>.color`, `al.<relation>.dash` | The color and the line of a relation |
+
+Every node has a symbol next to its color, so what it is reads without the
+color too: on the map, in the diagram, in the list, and in the filter.
+Without a setting a table is a `cylinder`, an enum a `diamond`, a codeunit
+and a query a `hexagon`, a page a `box`, a report and an XMLport a
+`document`, a permission set and a profile a `person`, and the rest a
+`circle`. In VS Code, Setup edits all of this: a change is shown as the
+lines of `.bca.json` it changes, and a value set back to its default leaves
+the file.
 
 ## The view
 
@@ -262,14 +274,22 @@ BC Atlas speaks [ArchiMate](./archimate.md). The keys of `elements` and
 
 | Section | Does |
 | --- | --- |
-| `important` | The terms and metrics that count in this project: the glossary of Setup marks those that are `true` (a metric such as `instability`, an element such as `DataObject`, a relationship, a level, a viewpoint, a status) |
-| `map` | What the map opens with: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint`, `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy`, and `maxNodes` (default 2,000): a map never draws more nodes. Above it each namespace stands for its objects, then each app, and where no group can (a focus, the inside of a namespace) the most connected nodes stay; the map says so and names the next step. Text, Markdown, and CSV of `bca view` list everything |
+| `important` | The terms and metrics that count in this project: the glossary of Setup marks those that are `true` (a metric such as `instability` or `propagationCost`, an element such as `DataObject`, a relationship, a level, a viewpoint, a status). What is `false` does not count here: a status of that name is not offered, a tile, a way into the map, a number, or an AL type of that name is not on Start, and a rule of that name has no finding in the view (`bca check` still reports it; `check.severities` turns a rule off) |
+| `map` | What the map opens with, in the page, in an exported file, and for `bca view` without the option: `level` (`apps`, `modules`, `objects`), the ArchiMate `viewpoint` by its name or id (`Information Structure`, `information`), `status` (`none`, `health`, `changes`, `guides`), `form` (`2d`, `diagram`, `3d`, `list`), `groupBy` (what `--group` takes: `namespace` or `module`, `app`, `kind`, `element`, `layer`, `aspect`, `cycle`, `community`, `none`), and `maxNodes` (default 2,000): a map never draws more nodes. Above it each namespace stands for its objects, then each app, and where no group can (a focus, the inside of a namespace) the most connected nodes stay; the map says so and names the next step. Text, Markdown, and CSV of `bca view` list everything |
 | `filters` | Named filters of the map. `scope` by selector (`app:Contoso Core`, `namespace:Contoso.Core`, `table:Customer`, a name with `*`), `elements` and `relationships` by ArchiMate name or by what AL calls them (`DataObject` or `table`, `Triggering` or `calls`), each with `include` and `exclude`; `state` (the worst finding of a node: `error`, `warning`, `info`, `none`; the reach of the user guides: `documented`, `reached`, `unreached`; the permission: `permitted`, `unpermitted`; or a rule of the check by its name); `focus` (`node`, `depth`, `direction`: `both`, `in`, `out`, and `path` to another node); `mode` (`hide`, the default, or `dim`). The Filter panel of the view writes them (**Save in .bca.json**) and lists them, Start shows them as ways into the map, and `bca view --filter <name>` and `#filter=<name>` in an exported file show the same nodes |
 | `dashboard` | The tiles of Start in their order: `tile` (`health`: the state of the check; `todo`: the rules with findings, the most severe first; `guides`: documentation from tests; `map`: the ways into the map; `permissions`; `metrics`: the numbers of the project; `sources`: what is read; `changes`: what is new, changed, removed, and affected against Git), `size` (`normal`, `wide`), and for the map tile a `filter` of `filters` it counts and opens through. Without it Start shows `health`, `todo`, `guides`, `permissions`, `map`, `metrics`, and `sources`, and `changes` after `health` when there is a comparison. Every tile names its source, and every number is a way to the nodes or findings behind it |
 
-All four sections are read and checked. The view applies `filters`,
-`dashboard`, and `important` today; `map` follows as the
-[redesign](../ROADMAP.md) moves on.
+All four sections are read, checked, and applied.
+
+## Export
+
+```json
+{ "export": { "outputDir": "docs/atlas", "formats": ["html", "archimate"] } }
+```
+
+`bca export` without `--format` and `--output` writes every format of
+`formats` (default `html`) into `outputDir`: `bc-atlas.html` and
+`bc-atlas.archimate.xml`.
 
 ## Shape the generated documentation
 

@@ -6,6 +6,27 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Every setting of `.bca.json` does something.** `elements` and
+  `relationships` are applied: `show: false` leaves an element, a
+  relationship, an AL type, or a relation out, `color`, `symbol`, and `dash`
+  set how it looks, and `dependency: false` takes a relationship out of the
+  cycles and the fan-in and fan-out of the check. `map` (`level`,
+  `viewpoint`, `status`, `form`, `groupBy`) is what the map opens with, in
+  the page and for `bca view`; `groupBy` takes what `--group` takes, with the
+  new group `layer`. `important: false` keeps a status, a tile of Start, or
+  the findings of a rule out of the view. `bca export` writes every format
+  of `export.formats`, and a task `sources.al.use` does not name says so.
+- **A symbol per node.** Next to its color every node has a symbol for what
+  it is: a cylinder for a table, a hexagon for a codeunit, a box for a page,
+  a document for a report, a person for a permission set. On the map, in the
+  diagram, in the list, in the filter, and in the pictures `bca view` and
+  `bca docs` write.
+- **Setup edits the whole file.** In VS Code every term has a switch for
+  whether it counts, and every element, relationship, AL type, and relation
+  one for whether it shows, with its color, symbol, and line. A value set
+  back to its default leaves `.bca.json`. Setup has a search and **Only what
+  counts**.
+
 - **Compare with Git, in the page.** A switch **Compare** next to Viewpoint
   and Status, and on Start, chooses the branch, tag, or commit the working
   copy is compared with: in VS Code and the MCP app without touching

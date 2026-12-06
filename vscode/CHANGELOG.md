@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **A symbol per node.** A table is a cylinder, a codeunit a hexagon, a page
+  a box, a report a document, a permission set a person: on the map, in the
+  diagram, in the list, and in the filter.
+- **Setup edits elements, relationships, and what counts.** Whether an
+  element, a relationship, an AL type, or a relation shows, its color, its
+  symbol, and its line; whether a relationship is a dependency for the
+  check; and a switch per term for whether it counts in the project. A
+  value set back to its default leaves `.bca.json`. With a search and **Only
+  what counts**.
+- **`map` in `.bca.json` is what the map opens with**: level, viewpoint,
+  status, form, and group.
+
 - **Compare with Git from the map.** The new **Compare** switch chooses a
   branch, a tag, or a commit: the map shows what is new, changed, removed,
   and affected, marks new relations, and lists it all in a panel. Nothing is

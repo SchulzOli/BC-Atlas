@@ -8,7 +8,7 @@ export const FAIL_LEVELS = Object.freeze(["error", "warning", "info", "never"]);
 // What the map shows (the three switches of src/app/atlas.js), its forms, and what `bca view` writes.
 export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objects", "procedures"]);
 export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "organization"]);
-export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
+export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "none"]);
 export const VIEW_STATUSES = Object.freeze(["health", "changes", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
 export const VIEW_FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
 export const VIEW_FORMATS = Object.freeze(["text", "md", "csv", "svg", "png", "link"]);
@@ -176,7 +176,7 @@ export function createCapabilities(version) {
           form: string("The form: a graph in a plane, boxes in layers in the direction of the relations, a graph in space, or a list (a table of the same nodes, grouped like the map; text formats only). Without it, the form the level reads best in: a diagram for the landscape and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
           sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest.", { group: RENDERING, enum: ["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"], default: "name" }),
           size: string("Size the nodes by this.", { group: RENDERING, enum: ["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"] }),
-          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, aspect), or what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest).", { group: RENDERING, enum: VIEW_GROUPS }),
+          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, layer, aspect), or what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest).", { group: RENDERING, enum: VIEW_GROUPS }),
           select: string("The selected node of a picture: it and its relations stand out.", { group: RENDERING, value: "node" }),
           theme: string("Colors of a picture.", { group: RENDERING, enum: ["light", "dark"], default: "light" }),
           width: string("Width of a picture in pixels.", { group: RENDERING, value: "px", default: "1440" }),

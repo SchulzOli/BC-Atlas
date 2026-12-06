@@ -39,7 +39,7 @@ export function addGuides(graph, linked) {
       line: guide.line
     }).filter(([, value]) => value !== undefined)));
     for (const page of guide.pages) {
-      if (!graph.has(page.key)) continue;
+      if (!graph.has(page.key) || !graph.has(id)) continue;
       graph.edge(id, page.key, "documents", page.steps);
       const node = graph.nodes[graph.at(page.key)];
       node.guides = (node.guides ?? 0) + 1;

@@ -30,8 +30,9 @@ function countBy(items, key) {
 function distinctDegrees(model, internal) {
   const incoming = new Map();
   const outgoing = new Map();
+  const loose = new Set(model.insights?.loose ?? []);
   for (const edge of model.edges) {
-    if (!edge.to || edge.from === edge.to) continue;
+    if (!edge.to || edge.from === edge.to || loose.has(edge.kind)) continue;
     if (!internal.has(edge.from) || !internal.has(edge.to)) continue;
     if (!outgoing.has(edge.from)) outgoing.set(edge.from, new Set());
     if (!incoming.has(edge.to)) incoming.set(edge.to, new Set());

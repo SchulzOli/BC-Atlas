@@ -6,6 +6,26 @@
 
   const { TAU, LINK, MAX_LABELS, random, seed, step, layered } = root.BCA_GRAPH_LAYOUT;
 
+  // --------------------------------------------------------------- symbols
+  // A node has a symbol next to its color (`symbol` of `elements` in .bca.json): what holds data is a
+  // cylinder, what holds behavior a hexagon, a role a person. Each is a few outlines around the middle,
+  // about as large as a circle of radius 1; a circle is no outline at all.
+  const bow = (cx, cy, rx, ry, from, to, steps = 8) => Array.from({ length: steps + 1 }, (_, at) => {
+    const angle = from + ((to - from) * at) / steps;
+    return [cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry];
+  });
+  const SYMBOLS = Object.freeze({
+    box: [[[-0.86, -0.86], [0.86, -0.86], [0.86, 0.86], [-0.86, 0.86]]],
+    hexagon: [bow(0, 0, 1.08, 1.08, 0, TAU * 5 / 6, 5)],
+    diamond: [[[0, -1.12], [1.12, 0], [0, 1.12], [-1.12, 0]]],
+    cylinder: [[...bow(0, -0.62, 0.84, 0.36, Math.PI, TAU), ...bow(0, 0.62, 0.84, 0.36, 0, Math.PI)]],
+    document: [[[-0.8, -1], [0.8, -1], [0.8, 0.72], ...bow(0.4, 0.72, 0.4, 0.26, 0, -Math.PI, 5).slice(1), ...bow(-0.4, 0.72, 0.4, 0.26, 0, Math.PI, 5).slice(1)]],
+    person: [bow(0, -0.56, 0.46, 0.46, 0, TAU, 12), [...bow(0, 1, 0.94, 0.9, Math.PI, TAU, 10)]]
+  });
+  /** The outlines of a symbol as the `d` of an SVG path around (x, y); undefined for a circle. */
+  const symbolPath = (symbol, x = 0, y = 0, radius = 1, number = (value) => Math.round(value * 100) / 100) => SYMBOLS[symbol]
+    ?.map((outline) => `${outline.map(([px, py], at) => `${at ? "L" : "M"}${number(x + px * radius)} ${number(y + py * radius)}`).join("")}Z`).join("");
+
   // ------------------------------------------------------------------ pens
   // A picture is drawn through a pen, so the canvas and the SVG export show the same.
   function canvasPen(context) {
@@ -67,6 +87,22 @@
       circle(x, y, radius, fill, opacity, stroke, strokeWidth) {
         context.beginPath();
         context.arc(x, y, radius, 0, TAU);
+        if (fill) {
+          context.fillStyle = rgba(fill, opacity);
+          context.fill();
+        }
+        if (stroke) {
+          context.lineWidth = strokeWidth;
+          context.strokeStyle = stroke;
+          context.stroke();
+        }
+      },
+      shape(outlines, x, y, radius, fill, opacity, stroke, strokeWidth) {
+        context.beginPath();
+        for (const outline of outlines) {
+          for (let at = 0; at < outline.length; at++) context[at ? "lineTo" : "moveTo"](x + outline[at][0] * radius, y + outline[at][1] * radius);
+          context.closePath();
+        }
         if (fill) {
           context.fillStyle = rgba(fill, opacity);
           context.fill();
@@ -150,6 +186,10 @@
       },
       circle(x, y, radius, fill, opacity, strokeColor, strokeWidth) {
         parts.push(`<circle cx="${number(x)}" cy="${number(y)}" r="${number(radius)}" fill="${fill ? fill.slice(0, 7) : "none"}"${fill ? ` fill-opacity="${number(opacity * 100) / 100}"` : ""}${strokeColor ? ` stroke="${strokeColor}" stroke-width="${strokeWidth}"` : ""}/>`);
+      },
+      shape(outlines, x, y, radius, fill, opacity, strokeColor, strokeWidth) {
+        const d = outlines.map((outline) => `${outline.map(([px, py], at) => `${at ? "L" : "M"}${number(x + px * radius)} ${number(y + py * radius)}`).join("")}Z`).join("");
+        parts.push(`<path d="${d}" fill="${fill ? fill.slice(0, 7) : "none"}"${fill ? ` fill-opacity="${number(opacity * 100) / 100}"` : ""}${strokeColor ? ` stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"` : ""}/>`);
       },
       ring(x, y, radius, color, opacity, width) {
         parts.push(`<circle cx="${number(x)}" cy="${number(y)}" r="${number(radius)}" ${stroke(color, opacity, width)}/>`);
@@ -421,14 +461,25 @@
         const h = box.h * v.camera.zoom;
         if (v.rings?.[index]) pen.box(item.x - w / 2 - 3, item.y - h / 2 - 3, w + 6, h + 6, 7 * v.camera.zoom + 3, "none", opacity, v.rings[index].color, v.rings[index].width);
         pen.box(item.x - w / 2, item.y - h / 2, w, h, 7 * v.camera.zoom, look.surface, opacity, marked ? look.text : color, marked ? 2 : 1.2, color);
-        if (12 * v.camera.zoom >= 5) pen.text(v.labels[index], item.x + 3 * v.camera.zoom, item.y, 12 * v.camera.zoom, look.text, opacity, undefined, look.font, "middle");
+        // The symbol of the node, after the bar of its color.
+        const glyph = 5.5 * v.camera.zoom;
+        const outlines = SYMBOLS[v.nodes[index].symbol];
+        if (glyph >= 2.5) {
+          const gx = item.x - w / 2 + Math.max(3, h * 0.13) + glyph + 5 * v.camera.zoom;
+          if (outlines) pen.shape(outlines, gx, item.y, glyph, color, opacity);
+          else pen.circle(gx, item.y, glyph * 0.9, color, opacity);
+        }
+        if (12 * v.camera.zoom >= 5) pen.text(v.labels[index], item.x + 10 * v.camera.zoom, item.y, 12 * v.camera.zoom, look.text, opacity, undefined, look.font, "middle");
         continue;
       }
       const size = Math.max(1.6, radiusOf(v, index) * grown(item));
       reaches[index] = size;
       if (v.rings?.[index]) pen.ring(item.x, item.y, size + 3.5, v.rings[index].color, opacity, v.rings[index].width);
       // A ring of the surface keeps overlapping v.nodes apart.
-      pen.circle(item.x, item.y, size, color, opacity, marked ? look.text : look.background, index === v.selected ? 2.5 : 1);
+      // In a plane a node has the symbol of what it is; in space every node is a ball.
+      const outlines = flat && size > 2.2 ? SYMBOLS[v.nodes[index].symbol] : undefined;
+      if (outlines) pen.shape(outlines, item.x, item.y, size * 1.06, color, opacity, marked ? look.text : look.background, index === v.selected ? 2.5 : 1);
+      else pen.circle(item.x, item.y, size, color, opacity, marked ? look.text : look.background, index === v.selected ? 2.5 : 1);
       // In space a node is a ball: light falls on it from the upper left.
       if (!flat && size > 3 && order.length <= 1500) pen.circle(item.x - size * 0.3, item.y - size * 0.32, size * 0.36, "#FFFFFF", 0.34 * opacity);
       if (v.pinned.has(index) && size > 4) pen.circle(item.x, item.y, Math.max(1.2, size * 0.3), look.background, 1);
@@ -466,7 +517,7 @@
   }
 
   const NO_ROUTES = new Map();
-  const boxWidthOf = (textWidth) => Math.min(260, Math.max(64, textWidth + 30));
+  const boxWidthOf = (textWidth) => Math.min(274, Math.max(64, textWidth + 44));
 
   /**
    * A picture without a page: the scene laid out and drawn as SVG. The same
@@ -532,5 +583,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}" role="img" aria-label="${String(scene.title ?? "Graph").replace(/[&<>"]/gu, "")}">${parts.join("")}</svg>`;
   }
 
-  root.BCA_GRAPH_DRAW = { canvasPen, svgPen, shorten, extentOf, distanceOf, projectOn, radiusOf, frameOn, freeOf, picture, NO_ROUTES, boxWidthOf, drawing };
+  root.BCA_GRAPH_DRAW = { SYMBOLS, symbolPath, canvasPen, svgPen, shorten, extentOf, distanceOf, projectOn, radiusOf, frameOn, freeOf, picture, NO_ROUTES, boxWidthOf, drawing };
 })(globalThis);

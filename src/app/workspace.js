@@ -7,7 +7,7 @@ import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
-import { changedLines, setSetting } from "../config-edit.js";
+import { changedLines, setSetting, unsetSetting } from "../config-edit.js";
 import { changeCounts, gitRefs, verifyRef } from "../git.js";
 import { earlier, findingKey } from "../against.js";
 import { openParseCache } from "../parse-cache.js";
@@ -33,8 +33,10 @@ export class Workspace {
    * @param values the shared CLI options: projectRoot, config, filters, paths
    * @param live whether the files on disk can be opened and changed
    */
-  constructor(input, values = {}, { live = true } = {}) {
+  /** @param task what the project is read for (view, check, docs, export): `use` of a source in .bca.json names the tasks it feeds */
+  constructor(input, values = {}, { live = true, task = "view" } = {}) {
     this.input = path.resolve(input);
+    this.task = task;
     this.values = pick(values, SHARED);
     this.live = live;
     this.generation = 0;
@@ -72,7 +74,7 @@ export class Workspace {
   health() {
     return this.remember("health", async () => {
       const parseCache = await this.parseCache();
-      const result = await runHealthCheck(this.input, this.values, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
+      const result = await runHealthCheck(this.input, { ...this.values, task: this.task }, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
       this.scheduleSave(parseCache);
       return result;
     });
@@ -169,7 +171,8 @@ export class Workspace {
   }
 
   /**
-   * Changes one setting of .bca.json and leaves the rest of the file as it is. Without `write`
+   * Changes one setting of .bca.json and leaves the rest of the file as it is; without a value (null)
+   * the setting leaves the file, and has its default again. Without `write`
    * nothing is written: the lines that would change come back, to show them first.
    * @param setting the keys from the root, such as ["check", "severities", "high-fan-in"]
    * @returns { file, lines: [{ line, before?, after? }], written }
@@ -185,7 +188,8 @@ export class Workspace {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-    const after = setSetting(before, setting, value);
+    // No value: the setting has its default again and leaves the file.
+    const after = value === undefined || value === null ? unsetSetting(before, setting) : setSetting(before, setting, value);
     // What would be written is read like the file itself: a value the schema does not allow is not kept.
     parseConfig(after, file);
     const lines = changedLines(before, after);

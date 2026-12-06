@@ -33,7 +33,7 @@
   const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]);
   // What holds nodes together on the map: where they are, what they are, or what their relations say.
-  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
+  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "none"]);
   // The numbers of an app or a namespace, the same for each, so two of them compare.
   // What a procedure does, as columns of the list inside an object: the kinds of relation each column tells.
   const MEMBER_COLUMNS = Object.freeze([
@@ -680,6 +680,9 @@
       return { nodes: shows.entries.length, relations: shows.edges.length };
     };
     const story = (id) => (atlas.stories.some((entry) => entry.id === id) ? { area: "map", story: id, step: "0" } : undefined);
+    // What .bca.json says does not count here (`important: false`) is not on Start.
+    const out = new Set((atlas.unimportant ?? []).map(plain));
+    const counts_ = (...names) => !names.some((name) => out.has(plain(name)));
     const counted = (status) => {
       const counts = {};
       for (const at of own) {
@@ -736,8 +739,8 @@
         const way = (item, view) => ({ id: item.id, title: item.title, summary: item.summary, ...size({ ...view, ...named }), go: { area: "map", ...view, ...named } });
         return {
           filter: named.filter,
-          levels: atlas.levels.filter(({ id }) => id !== "procedures").map((level) => way(level, { level: level.id, viewpoint: "layered" })),
-          viewpoints: atlas.viewpoints.filter(({ id }) => id !== "layered").map((viewpoint) => way(viewpoint, { level: "objects", viewpoint: viewpoint.id })),
+          levels: atlas.levels.filter(({ id, title }) => id !== "procedures" && counts_(id, title)).map((level) => way(level, { level: level.id, viewpoint: "layered" })),
+          viewpoints: atlas.viewpoints.filter(({ id, title }) => id !== "layered" && counts_(id, title)).map((viewpoint) => way(viewpoint, { level: "objects", viewpoint: viewpoint.id })),
           filters: named.filter ? [] : Object.keys(atlas.filters ?? {}).map((name) => ({ id: name, title: name, ...size({ level: "objects", filter: name }), go: { ...MAP, filter: name } })),
           stories: atlas.stories.filter((entry) => entry.kind !== "journey" && entry.id !== "fix").map((entry) => ({ id: entry.id, title: entry.title, summary: entry.summary, count: entry.steps.length, go: story(entry.id) }))
         };
@@ -752,8 +755,8 @@
             { id: "modules", title: "namespaces", count: atlas.nodes.filter((node) => node.kind === "module").length, go: level("modules") },
             { id: "objects", title: "objects", count: own.length, go: MAP },
             { id: "relations", title: "relations", count: atlas.summary.relations, go: { ...MAP, form: "list", sort: "in" } }
-          ],
-          types: [...types].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([type, count]) => ({ id: type, title: type, count, go: { ...MAP, only: type } }))
+          ].filter(({ id, title }) => counts_(id, title)),
+          types: [...types].filter(([type]) => counts_(type, atlas.nodes.find((node) => node.type === type)?.element)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([type, count]) => ({ id: type, title: type, count, go: { ...MAP, only: type } }))
         };
       },
       sources: () => ({ sources: atlas.sources, go: { area: "setup" } }),
@@ -780,7 +783,7 @@
     };
     // A comparison is told first when there is one, unless .bca.json places the tiles.
     const tiles = atlas.dashboard?.length ? atlas.dashboard : atlas.changes ? [DASHBOARD[0], { tile: "changes" }, ...DASHBOARD.slice(1)] : DASHBOARD;
-    return tiles.filter(({ tile }) => facts[tile]).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
+    return tiles.filter(({ tile }) => facts[tile] && counts_(tile)).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
   }
 
   /**
@@ -1148,7 +1151,7 @@
     const titled = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
     const related = groupBy === "cycle" || groupBy === "community" ? relationGroups(shownEntries.map(({ node }) => String(node.label)), edges, groupBy) : undefined;
     const relatedOf = related && new Map(shownEntries.map(({ node }, at) => [node, related[at]]));
-    const groupOf = (node) => (byColumn ? columnOf(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
+    const groupOf = (node) => (byColumn ? columnOf(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" || groupBy === "layer" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
     const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? FLOW.findIndex(({ title: name }) => name === a) - FLOW.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
     const groupPosition = new Map(groups.map((group, at) => [group, at]));
     // Grouped by app or namespace, a group has the numbers of the app or namespace it is.
@@ -1202,7 +1205,7 @@
       // Each with its id, so a node keeps its place when what shows changes.
       nodes: shownEntries.map(({ node }, at) => {
         const rank = ranks.get(node.id);
-        return { id: node.id, label: node.label, group: groupPosition.get(String(groupOf(node))), color: own[at] ?? classed[at].color,
+        return { id: node.id, label: node.label, group: groupPosition.get(String(groupOf(node))), color: own[at] ?? classed[at].color, symbol: symbolOf(atlas, node),
           ...(rank === undefined ? {} : typeof rank === "number" ? { rank } : rank) };
       }),
       // The overview: its columns, and relations that stay quiet until something is selected.
@@ -1598,15 +1601,33 @@
   /** The state a story step, a page of the documentation, or --open asks for: the switches it names, the rest at their start. */
   const viewState = (view = {}) => ({ level: view.level ?? DEFAULTS.level, viewpoint: view.viewpoint ?? DEFAULTS.viewpoint, status: view.status ?? DEFAULTS.status });
 
-  /** The address of a state: only what differs from the start. */
-  function stateHash(state) {
+  /**
+   * What the switches stand on before anything is chosen: the start of every view, and for a project
+   * what `map` of .bca.json opens with (level, viewpoint, status, form, groupBy).
+   */
+  const starts = new WeakMap();
+  function defaultsOf(atlas) {
+    if (!atlas?.map) return DEFAULTS;
+    if (!starts.has(atlas)) {
+      const { level, viewpoint, status, form, group } = atlas.map;
+      const own = { level, viewpoint, status: status === "none" ? "" : status, form: FORMS.includes(form) ? form : undefined, group: GROUPS.includes(group) ? group : undefined };
+      starts.set(atlas, Object.freeze({ ...DEFAULTS, ...Object.fromEntries(Object.entries(own).filter(([, value]) => value !== undefined)) }));
+    }
+    return starts.get(atlas);
+  }
+
+  /** The address of a state: only what differs from the start (`base`: defaultsOf of the atlas). */
+  function stateHash(state, base = DEFAULTS) {
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(state)) if (key in DEFAULTS && value !== DEFAULTS[key] && value !== undefined) params.set(key, value);
+    for (const [key, value] of Object.entries(state)) if (key in DEFAULTS && value !== base[key] && value !== undefined) params.set(key, value);
     return `#${params}`;
   }
 
+  /** The symbol of a node (`symbol` of `elements` in .bca.json, else that of its type): box, circle, hexagon, ... */
+  const symbolOf = (atlas, node) => atlas.looks?.types[kindOf(node)]?.symbol ?? (node.kind === "area" ? "box" : "circle");
+
   root.BCA_SCENE = {
-    DEFAULTS, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, defaultsOf, symbolOf, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

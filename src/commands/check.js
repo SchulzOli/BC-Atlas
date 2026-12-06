@@ -17,7 +17,7 @@ import { rulesOf, severityOf } from "../rules.js";
  */
 export async function runHealthCheck(input, values = {}, context = {}) {
   // Strict mode becomes a fail threshold so the report is still produced.
-  const loaded = await loadProject(input, { ...values, strict: false }, context);
+  const loaded = await loadProject(input, { ...values, task: values.task ?? "check", strict: false }, context);
   const settings = { ...(loaded.options.check ?? {}) };
   if (values.strict) settings.failOn = "warning";
   for (const name of ["failOn", "maxFanIn", "maxFanOut"]) {

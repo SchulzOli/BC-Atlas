@@ -46,15 +46,21 @@ const DEFAULT_FILES = { html: "bc-atlas.html", archimate: "bc-atlas.archimate.xm
  */
 export async function writeExport(input, values = {}, { log = () => {} } = {}) {
   if (values.output === "-") throw new UsageError("bca export writes a file; -o - is not supported. For text on stdout, use bca view");
-  // The format: --format, or what the name of the file says.
-  const format = values.format ?? (/\.(xml|archimate)$/iu.test(values.output ?? "") ? "archimate" : "html");
-  if (!EXPORT_FORMATS.includes(format)) throw new UsageError(`--format must be one of: ${EXPORT_FORMATS.join(", ")} (received "${format}")`);
+  const settings = (await loadConfig(path.resolve(values.projectRoot ?? input), values.config)).values.export ?? {};
+  // The format: --format, or what the name of the file says; without both, every format export.formats of .bca.json names.
+  const formats = values.format ? [values.format] : values.output ? [/\.(xml|archimate)$/iu.test(values.output) ? "archimate" : "html"] : settings.formats ?? ["html"];
+  for (const format of formats) if (!EXPORT_FORMATS.includes(format)) throw new UsageError(`--format must be one of: ${EXPORT_FORMATS.join(", ")} (received "${format}")`);
+  if (values.open && !formats.includes("html")) throw new UsageError("--open says where the HTML file opens; an ArchiMate file has no such place");
+  const workspace = new Workspace(input, values, { live: false, task: "export" });
+  const written = [];
+  for (const format of formats) written.push(...await writeFormat(input, values, { log, workspace, format, folder: values.output ? undefined : settings.outputDir }));
+  return written;
+}
+
+async function writeFormat(input, values, { log, workspace, format, folder }) {
   // Where the file goes: --output, or the folder export.outputDir of .bca.json names, or here.
-  const folder = values.output ? undefined : (await loadConfig(path.resolve(values.projectRoot ?? input), values.config)).values.export?.outputDir;
   const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, DEFAULT_FILES[format]) : DEFAULT_FILES[format]));
-  const workspace = new Workspace(input, values, { live: false });
   if (format === "archimate") {
-    if (values.open) throw new UsageError("--open says where the HTML file opens; an ArchiMate file has no such place");
     const atlas = await workspace.atlas();
     const model = renderExchange(atlas, { title: values.title ?? atlas.title });
     await fs.mkdir(path.dirname(output), { recursive: true });

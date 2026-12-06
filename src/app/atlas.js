@@ -19,8 +19,9 @@
 import { addGuides, GUIDE_COLOR, journeyStories, withGuides } from "./atlas-guides.js";
 import path from "node:path";
 import { findingKey } from "../against.js";
-import { AL_TYPE_ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIONSHIP_DEFINITIONS, RELATION_RELATIONSHIPS, elementOf, relationshipOf } from "../archimate.js";
-import { RELATION_STYLES, TYPE_STYLES } from "../styles.js";
+import { AL_TYPE_ELEMENTS, ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIONSHIP_DEFINITIONS, RELATION_RELATIONSHIPS, elementOf, relationshipOf } from "../archimate.js";
+import { RELATION_STYLES, SYMBOLS } from "../styles.js";
+import { createLooks } from "../looks.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
 
 const NEUTRAL = "#64748B";
@@ -142,8 +143,11 @@ export function sourceUrl(template, options, file, line) {
 }
 
 /** Collects nodes and relations by name, and hands out their indexes. */
-function builder() {
+function builder(looks = createLooks({}, ATLAS_RELATIONS)) {
   const nodes = [];
+  // What .bca.json leaves out (`show: false` of elements and relationships), counted: Setup can show it again.
+  const hidden = { types: new Map(), relations: new Map() };
+  const count = (map, key, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
   const index = new Map();
   const relations = [];
   const relationIndex = new Map();
@@ -153,13 +157,21 @@ function builder() {
     nodes,
     relations,
     edges,
+    hidden,
+    looks,
     has: (id) => index.has(id),
     at: (id) => index.get(id),
     node(node) {
       if (!index.has(node.id)) {
-        index.set(node.id, nodes.length);
         // Every node is an ArchiMate element (src/archimate.js).
-        nodes.push({ ...node, ...elementOf(node) });
+        const element = elementOf(node);
+        const type = node.kind === "object" ? node.type : node.kind;
+        if (!looks.type(type, element.element).show) {
+          count(hidden.types, type);
+          return undefined;
+        }
+        index.set(node.id, nodes.length);
+        nodes.push({ ...node, ...element });
       }
       return index.get(node.id);
     },
@@ -168,8 +180,13 @@ function builder() {
       const b = index.get(to);
       if (a === undefined || b === undefined || a === b) return;
       if (!relationIndex.has(kind)) {
+        const style = looks.relation(kind);
+        if (!style.show) {
+          relationshipOf(kind);
+          count(hidden.relations, kind, weight);
+          return;
+        }
         relationIndex.set(kind, relations.length);
-        const style = ATLAS_RELATIONS[kind] ?? RELATION_STYLES[kind] ?? { color: NEUTRAL };
         relations.push({ kind, ...relationshipOf(kind), color: style.color, ...(style.dash ? { dash: true } : {}) });
       }
       const relation = relationIndex.get(kind);
@@ -217,7 +234,7 @@ async function structure(workspace, graph) {
       kind: "object",
       label: node.label,
       type: node.type,
-      color: own ? TYPE_STYLES[node.type]?.[1] ?? NEUTRAL : "#94A3B8",
+      color: own ? graph.looks.type(node.type).color : "#94A3B8",
       objectId: node.objectId,
       namespace: node.namespace,
       app: appLabel.get(node.app),
@@ -283,9 +300,11 @@ async function structure(workspace, graph) {
 }
 
 /** The health findings: every rule a node, pointing at the objects it found. */
-async function health(workspace, graph, findings) {
+async function health(workspace, graph, findings, out = new Set()) {
   const report = await workspace.healthReport();
   for (const finding of report.findings) {
+    // A rule .bca.json says does not count here (`important: false`) is no finding of the view; `bca check` still reports it.
+    if (out.has(finding.rule.toLowerCase().replace(/[\s_-]+/gu, ""))) continue;
     const rule = `rule::${finding.rule}`;
     graph.node({ id: rule, kind: "rule", label: finding.rule, color: SEVERITY_COLORS[finding.severity] ?? NEUTRAL, severity: finding.severity });
     const target = finding.object && graph.has(finding.object) ? finding.object : undefined;
@@ -295,7 +314,7 @@ async function health(workspace, graph, findings) {
       rule: finding.rule,
       message: finding.message,
       fix: finding.fix ?? finding.help,
-      nodes: [graph.at(rule), ...(target ? [graph.at(target)] : [])],
+      nodes: [graph.at(rule), ...(target ? [graph.at(target)] : [])].filter((at) => at !== undefined),
       // With forward slashes on every system, so the same source gives the same pages.
       file: finding.file?.replaceAll("\\", "/"),
       line: finding.line,
@@ -411,18 +430,67 @@ function stories({ graph, findings, report, title }) {
   return result;
 }
 
+/** The looks as the page reads them: every AL type and relation of the project, shown or left out. */
+function looksOf(graph, looks) {
+  const types = {};
+  const counts = new Map();
+  for (const node of graph.nodes) {
+    const type = node.kind === "object" ? node.type : node.kind;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  for (const [type, count] of [...counts, ...graph.hidden.types]) {
+    const element = (AL_TYPE_ELEMENTS[type] ?? KIND_ELEMENTS[type])?.[0];
+    const now = looks.type(type, element);
+    const was = looks.typeDefault(type);
+    // The settings name AL types; an app, a namespace, a guide, and a rule have their element only.
+    types[type] = { element, count, ...now, was: { color: was.color, symbol: was.symbol }, ...(AL_TYPE_ELEMENTS[type] ? { al: true } : {}) };
+  }
+  // What is inside an object: its symbol and color are set the same way.
+  for (const type of ["procedure", "trigger", "subscriber", "action", "event"]) {
+    const was = looks.typeDefault(type);
+    types[type] ??= { element: AL_TYPE_ELEMENTS[type][0], count: 0, ...looks.type(type), was: { color: was.color, symbol: was.symbol }, al: true, member: true };
+  }
+  const relations = {};
+  const weights = new Map();
+  for (const [, , relation, weight] of graph.edges) weights.set(graph.relations[relation].kind, (weights.get(graph.relations[relation].kind) ?? 0) + weight);
+  for (const [kind, count] of [...weights, ...graph.hidden.relations]) {
+    const was = looks.relationDefault(kind);
+    relations[kind] = { relationship: RELATION_RELATIONSHIPS[kind][0], count, ...looks.relation(kind), was: { color: was.color, dash: was.dash } };
+  }
+  const elements = Object.fromEntries([...new Set(Object.values(types).map(({ element }) => element))].sort().map((name) => [name, looks.element(name)]));
+  const relationships = Object.fromEntries([...new Set(Object.values(relations).map(({ relationship }) => relationship))].sort().map((name) => [name, looks.relationship(name)]));
+  return { symbols: SYMBOLS, elements, types, relationships, relations };
+}
+
+/** `map` of .bca.json as the switches name it: { level, viewpoint, status, form, group, maxNodes }, only what is set and offered. */
+function opensWith(map = {}, { levels, viewpoints, statuses }) {
+  const plain = (value) => String(value ?? "").toLowerCase().replace(/[\s_-]+/gu, "");
+  const viewpoint = map.viewpoint && viewpoints.find(({ id, title }) => plain(id) === plain(map.viewpoint) || plain(title) === plain(map.viewpoint));
+  return compact({
+    level: levels.some(({ id }) => id === map.level) ? map.level : undefined,
+    viewpoint: viewpoint ? viewpoint.id : undefined,
+    status: map.status === "none" ? "none" : statuses.some(({ id }) => id === map.status) ? map.status : undefined,
+    form: map.form,
+    // What holds the nodes together, as the view calls it: a module is a namespace there.
+    group: map.groupBy === "module" ? "namespace" : map.groupBy,
+    maxNodes: map.maxNodes
+  });
+}
+
 /**
  * The whole atlas of one analyzed project.
  * @param workspace the analyzed project (workspace.js)
  */
 export async function createAtlas(workspace) {
-  const graph = builder();
+  const settings = (await workspace.model()).context.config?.settings ?? {};
+  const looks = createLooks(settings, ATLAS_RELATIONS);
+  const graph = builder(looks);
   const findings = [];
   const { model, context } = await structure(workspace, graph);
   // The user guides: a project without documented UI tests has none.
   const guides = await workspace.guides().catch(() => undefined);
   addGuides(graph, guides);
-  const report = await health(workspace, graph, findings);
+  const report = await health(workspace, graph, findings, new Set(Object.entries(settings.important ?? {}).filter(([, yes]) => !yes).map(([name]) => name.toLowerCase().replace(/[\s_-]+/gu, ""))));
   const overview = await workspace.overview();
   const unread = [...new Set(report.findings.filter(({ rule }) => rule === "parse-error").map(({ file }) => file).filter(Boolean))].sort();
   // Git: what is new, changed, removed, and affected against another state, and how often each object changes.
@@ -455,7 +523,15 @@ export async function createAtlas(workspace) {
     coupling: true,
     visibility: graph.nodes.some(({ level }) => level)
   };
-  const statuses = STATUSES.filter(({ id }) => has[id]);
+  // What .bca.json says does not count here (`important: false`) is no status.
+  const plainName = (value) => String(value ?? "").toLowerCase().replace(/[\s_-]+/gu, "");
+  const out = new Set(Object.entries(settings.important ?? {}).filter(([, yes]) => !yes).map(([name]) => plainName(name)));
+  const counts = ({ id, title }) => !out.has(plainName(id)) && !out.has(plainName(title));
+  const statuses = STATUSES.filter(({ id }) => has[id]).filter(counts);
+
+  const opens = opensWith(settings.map, { levels, viewpoints, statuses });
+  // Every AL type and relation of the project, also those .bca.json leaves out: Setup lists them all.
+  const looked = looksOf(graph, looks);
 
   return {
     schema: "bc-atlas.atlas/1",
@@ -479,16 +555,23 @@ export async function createAtlas(workspace) {
     // What the words of the map mean: the metrics, and the ArchiMate elements and relationships in use.
     glossary: {
       metrics: METRICS,
-      elements: Object.fromEntries([...new Set(graph.nodes.map(({ element }) => element))].sort().map((element) => [element, ELEMENT_DEFINITIONS[element] ?? ""])),
-      relationships: Object.fromEntries([...new Set(graph.relations.map(({ relationship }) => relationship))].sort().map((relationship) => [relationship, RELATIONSHIP_DEFINITIONS[relationship] ?? ""])),
-      relations: Object.fromEntries(graph.relations.map(({ kind }) => [kind, RELATION_RELATIONSHIPS[kind]?.[3] ?? ""])),
-      types: Object.fromEntries([...new Set(graph.nodes.map((node) => (node.kind === "object" ? node.type : node.kind)))].sort().map((type) => [type, (AL_TYPE_ELEMENTS[type] ?? KIND_ELEMENTS[type])?.[1] ?? ""]))
+      elements: Object.fromEntries(Object.keys(looked.elements).map((element) => [element, ELEMENT_DEFINITIONS[element] ?? ""])),
+      // The layer and the aspect of each element.
+      places: Object.fromEntries(Object.keys(looked.elements).map((element) => [element, ELEMENTS[element]])),
+      relationships: Object.fromEntries(Object.keys(looked.relationships).map((relationship) => [relationship, RELATIONSHIP_DEFINITIONS[relationship] ?? ""])),
+      relations: Object.fromEntries(Object.keys(looked.relations).map((kind) => [kind, RELATION_RELATIONSHIPS[kind]?.[3] ?? ""])),
+      types: Object.fromEntries(Object.entries(looked.types).filter(([, { member }]) => !member).map(([type]) => type).sort().map((type) => [type, (AL_TYPE_ELEMENTS[type] ?? KIND_ELEMENTS[type])?.[1] ?? ""]))
     },
     // The terms and metrics .bca.json marks as the ones that count here.
-    important: Object.entries(context.config?.settings?.important ?? {}).filter(([, yes]) => yes).map(([name]) => name),
+    important: Object.entries(settings.important ?? {}).filter(([, yes]) => yes).map(([name]) => name),
+    // And those it says do not count: they are not on Start, no status, and no finding.
+    unimportant: Object.entries(settings.important ?? {}).filter(([, yes]) => !yes).map(([name]) => name),
+    // How each element and relationship looks, and what .bca.json leaves out: the map draws by it, Setup edits it.
+    looks: looked,
     ...(changes ? { changes } : {}),
     // What the map draws at most (map.maxNodes): above it a group stands for its nodes.
-    ...(context.config?.settings?.map?.maxNodes ? { map: { maxNodes: context.config.settings.map.maxNodes } } : {}),
+    // And what it opens with (map.level, viewpoint, status, form, groupBy), as the switches name them.
+    ...(Object.keys(opens).length ? { map: opens } : {}),
     // The files with a syntax error: what is in them may be missing on the map.
     ...(unread.length ? { unread } : {}),
     // The tiles of Start, when .bca.json names them: their order and size.
@@ -624,6 +707,7 @@ export async function createInside(workspace, id) {
   });
   const object = index.objects.get(id);
   if (!object) return undefined;
+  const looks = createLooks((await workspace.model()).context.config?.settings, ATLAS_RELATIONS);
   // Against another Git state: a procedure changed when a changed line is one of its own; in a new object all are new.
   const changes = await workspace.changes().catch(() => undefined);
   const touched = changes?.base && object.file ? changes.files.get(path.resolve((await workspace.model()).options.projectRoot, object.file)) : undefined;
@@ -635,8 +719,12 @@ export async function createInside(workspace, id) {
   const add = (name, type, facts = {}) => {
     const key = `${id}::${type}::${name}`;
     if (!member.has(name)) {
+      const element = elementOf({ kind: "member", type });
+      const look = looks.type(type, element.element);
+      // What .bca.json leaves out is not inside either.
+      if (!look.show) return undefined;
       member.set(name, key);
-      nodes.push(compact({ id: key, kind: "member", label: name, type, ...elementOf({ kind: "member", type }), color: TYPE_STYLES[type]?.[1] ?? NEUTRAL, parent: id, ...facts }));
+      nodes.push(compact({ id: key, kind: "member", label: name, type, ...element, color: look.color, parent: id, ...facts }));
     }
     return member.get(name);
   };
@@ -658,11 +746,12 @@ export async function createInside(workspace, id) {
   const seen = new Set();
   const edge = (from, to, kind) => {
     const key = `${from}>${to}>${kind}`;
-    if (from === to || seen.has(key)) return;
+    if (!from || !to || from === to || seen.has(key)) return;
     seen.add(key);
     let relation = relations.findIndex((entry) => entry.kind === kind);
     if (relation < 0) {
-      const style = ATLAS_RELATIONS[kind] ?? RELATION_STYLES[kind] ?? { color: NEUTRAL };
+      const style = looks.relation(kind);
+      if (!style.show) return;
       relation = relations.push({ kind, ...relationshipOf(kind), color: style.color, ...(style.dash ? { dash: true } : {}) }) - 1;
     }
     edges.push([from, to, relation, 1]);

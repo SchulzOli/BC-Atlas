@@ -11,6 +11,12 @@
   // `code` and **bold** in generated text.
   const rich = (text) => esc(text).replace(/`([^`]+)`/gu, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/gu, "<b>$1</b>");
 
+  /** The symbol of a node in its color, as the map draws it (src/app/ui/graph-draw.js). */
+  const sym = (symbol, color) => {
+    const d = globalThis.BCA_GRAPH_DRAW.symbolPath(symbol);
+    return `<svg class="sym" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true" style="color:${esc(color)}">${d ? `<path d="${d}" fill="currentColor"/>` : '<circle r="1" fill="currentColor"/>'}</svg>`;
+  };
+
   const FACTS = [
     ["objectId", "ID"], ["namespace", "Namespace"], ["app", "App"], ["origin", "Origin"],
     ["publisher", "Publisher"], ["version", "Version"], ["access", "Access"], ["obsolete", "Obsolete"], ["severity", "Severity"],
@@ -47,7 +53,7 @@
     const kind = node.kind === "object" || node.kind === "member" ? node.type : kindNames[node.kind] ?? node.kind;
     return `
       <header>
-        <div style="flex:1;min-width:0"><div class="kind" data-part="kind"><i style="background:${esc(scene.nodes[index].color)}"></i>${esc(kind)}${node.external ? " · other app" : ""}${node.element ? ` <span class="element" title="The ArchiMate element: ${esc(node.layer)}, ${esc(node.aspect)}">${esc(String(node.element).replace(/([a-z])([A-Z])/gu, "$1 $2"))}</span>` : ""}</div><h2>${esc(node.label)}</h2></div>
+        <div style="flex:1;min-width:0"><div class="kind" data-part="kind">${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(kind)}${node.external ? " · other app" : ""}${node.element ? ` <span class="element" title="The ArchiMate element: ${esc(node.layer)}, ${esc(node.aspect)}">${esc(String(node.element).replace(/([a-z])([A-Z])/gu, "$1 $2"))}</span>` : ""}</div><h2>${esc(node.label)}</h2></div>
         <button class="close" data-close aria-label="Close" title="Close (Esc)">×</button>
       </header>
       ${node.about || node.caption ? `<p class="about">${rich(node.about ?? node.caption)}</p>` : ""}
@@ -130,7 +136,7 @@
     story: ({ atlas, state }) => `${atlas.stories.map((story) => `<button class="item" role="menuitem" data-set-story="${esc(story.id)}" ${story.id === state.story ? 'aria-current="true"' : ""}><b>${esc(story.title)}</b><span>${plural(story.steps.length, "step")}</span><small>${esc(story.summary)}</small></button>`).join("")}
       <hr><p class="text" style="color:var(--muted);font-size:12.5px">A story is generated from the source. It explains, documents, tests, or demonstrates the system on the graph, and saves as Markdown.</p>`,
     view: ({ state }) => {
-      const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
+      const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["layer", "Layer"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
       const select = (name, options, value) => `<label class="field"><span>${name}</span><select data-view="${name.toLowerCase()}">${options.map(([key, label]) => `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
       return `${select("Group", groups, state.group)}${select("Size", SIZES, state.size)}
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
@@ -146,7 +152,7 @@
       const states = new Set(asked.length ? asked : S.SEVERITIES);
       const scope = S.split(now.in);
       const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
-      const chip = (attribute, key, label, out, color, count, line) => `<button class="chip ${out ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!out}" title="Show or leave out">${color ? `<i ${line ? `class="line ${line === "dash" ? "dash" : ""}" ` : ""}style="color:${esc(color)}"></i>` : ""}${esc(label)}${count ? ` <small>${fmt(count)}</small>` : ""}</button>`;
+      const chip = (attribute, key, label, out, color, count, line, symbol) => `<button class="chip ${out ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!out}" title="Show or leave out">${symbol ? sym(symbol, color) : color ? `<i ${line ? `class="line ${line === "dash" ? "dash" : ""}" ` : ""}style="color:${esc(color)}"></i>` : ""}${esc(label)}${count ? ` <small>${fmt(count)}</small>` : ""}</button>`;
       // How many of each show now: the nodes of this project by what they are, the relations by their kind.
       const shown = new Map();
       for (const { node } of scene.entries) {
@@ -179,7 +185,7 @@
           : `<p class="text" style="color:var(--muted)">${names.selected ? "" : "Select a node first. "}Only a node and what is near it, where it leads, or the way to another node.</p>${names.selected ? `<div class="actions"><button class="btn" data-filter-act="focus">Focus on ${esc(names.selected)}</button></div>` : ""}`}
         ${status ? `<h3>Status: ${esc(status.title)}</h3><div class="chips" data-part="classes">${scene.classes.map(classChip).join("")}</div>` : ""}
         <h3>Elements</h3>
-        <div class="chips" data-part="elements">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()) || hide.has(type), color, shown.get(type))).join("")}${others.map(classChip).join("")}</div>
+        <div class="chips" data-part="elements">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()) || hide.has(type), color, shown.get(type), undefined, atlas.looks?.types[type]?.symbol ?? "circle")).join("")}${others.map(classChip).join("")}</div>
         <h3>Relationships</h3>
         <div class="chips" data-part="relationships">${relations.map(({ kind, color, dash }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()) || off.has(kind), color, drawn.get(kind), dash ? "dash" : "solid")).join("")}</div>
         <h3>State</h3>
@@ -232,7 +238,7 @@
     const { columns, groups, sort, descending } = table;
     const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
     const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name"
-      ? `<th scope="row"><i style="background:${scene.nodes[index].color}"></i>${esc(cells.name)}</th>`
+      ? `<th scope="row">${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(cells.name)}</th>`
       : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
     const S = globalThis.BCA_SCENE;
     const body = groups.map(({ title, rows, metrics }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small>${metrics ? `<span class="metrics">${esc(S.metricsText(metrics))}</span>` : ""}</th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
@@ -319,17 +325,49 @@
     };
     const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
     const MAP = { area: "map", level: "objects", viewpoint: "layered" };
-    const important = new Set((atlas.important ?? []).map((name) => name.toLowerCase().replace(/[\s_-]+/gu, "")));
-    const marked = (...names) => (names.some((name) => important.has(String(name).toLowerCase().replace(/[\s_-]+/gu, ""))) ? ' class="important" title="Counts in this project (important in .bca.json)"' : "");
+    // A metric is named as the glossary names it or as people write it: propagationCost is propagation.
+    const norm = (name) => String(name).toLowerCase().replace(/[\s_-]+/gu, "").replace(/^propagationcost$/u, "propagation");
+    const important = new Set((atlas.important ?? []).map(norm));
+    const unimportant = new Set((atlas.unimportant ?? []).map(norm));
+    const marked = (...names) => (names.some((name) => important.has(norm(name))) ? ' class="important" title="Counts in this project (important in .bca.json)"'
+      : names.some((name) => unimportant.has(norm(name))) ? ' class="unimportant" title="Does not count in this project (important: false in .bca.json): not on Start, no status, no finding"' : "");
     const setting = (path) => esc(JSON.stringify(path));
+    // A switch per term: it counts here, it does not, or .bca.json says nothing about it.
+    const counts = (...names) => {
+      if (!edit) return "";
+      const written = [...(atlas.important ?? []), ...(atlas.unimportant ?? [])].find((name) => names.some((own) => norm(own) === norm(name))) ?? names[0];
+      const now = names.some((name) => important.has(norm(name))) ? "true" : names.some((name) => unimportant.has(norm(name))) ? "false" : "";
+      return ` <select class="counts" data-setting='${setting(["important", written])}' data-kind="tri" aria-label="Whether ${esc(names[0])} counts in this project">${[["", "as it is"], ["true", "counts"], ["false", "does not count"]].map(([value, label]) => `<option value="${value}" ${value === now ? "selected" : ""}>${label}</option>`).join("")}</select>`;
+    };
+    // How an AL type and a relation look, and whether they show (`elements` and `relationships` of .bca.json).
+    const looks = atlas.looks ?? { symbols: [], elements: {}, types: {}, relationships: {}, relations: {} };
+    const onOff = (path, on, label, title) => (edit
+      ? `<label class="switch" title="${esc(title)}"><input type="checkbox" data-setting='${setting(path)}' data-kind="bool" data-default="true" ${on ? "checked" : ""}> ${label}</label>`
+      : on ? "" : ` <small class="out">${label === "shown" ? "left out" : `no ${label}`}</small>`);
+    const typeLook = (element, type) => {
+      const look = looks.types[type];
+      if (!edit || !look?.al) return "";
+      const path = ["elements", element, "al", type];
+      return `<span class="look">${onOff([...path, "show"], look.show, "shown", "Whether this AL type is on the map")}
+        <input type="color" value="${esc(look.color)}" data-setting='${setting([...path, "color"])}' data-kind="color" data-default='${esc(JSON.stringify(look.was.color.toUpperCase()))}' aria-label="Color of ${esc(type)}">
+        <select data-setting='${setting([...path, "symbol"])}' data-default='${esc(JSON.stringify(look.was.symbol))}' aria-label="Symbol of ${esc(type)}">${looks.symbols.map((symbol) => `<option ${symbol === look.symbol ? "selected" : ""}>${symbol}</option>`).join("")}</select></span>`;
+    };
+    const relationLook = (relationship, kind) => {
+      const look = looks.relations[kind];
+      if (!edit || !look) return "";
+      const path = ["relationships", relationship, "al", kind];
+      return `<span class="look">${onOff([...path, "show"], look.show, "shown", "Whether this relation is on the map")}
+        <input type="color" value="${esc(look.color)}" data-setting='${setting([...path, "color"])}' data-kind="color" data-default='${esc(JSON.stringify(look.was.color.toUpperCase()))}' aria-label="Color of ${esc(kind)}">
+        <label class="switch" title="A dashed line"><input type="checkbox" data-setting='${setting([...path, "dash"])}' data-kind="bool" data-default='${JSON.stringify(look.was.dash)}' ${look.dash ? "checked" : ""}> dashed</label></span>`;
+    };
     const { failOn, rules } = atlas.check;
 
     // The check: what it fails on, and every rule.
     const level = (rule) => (edit
-      ? `<select data-setting='${setting(rule.setting)}' aria-label="Severity of ${esc(rule.id)}">${[...(rule.default === "found" && !["error", "warning", "info", "off"].includes(rule.severity) ? [["found", "as found"]] : []), ["error", "error"], ["warning", "warning"], ["info", "info"], ["off", "off"]].map(([value, label]) => `<option value="${value}" ${value === rule.severity ? "selected" : ""}>${label}</option>`).join("")}</select>`
+      ? `<select data-setting='${setting(rule.setting)}'${rule.default && rule.default !== "found" ? ` data-default='${esc(JSON.stringify(rule.default))}'` : ""} aria-label="Severity of ${esc(rule.id)}">${[...(rule.default === "found" && !["error", "warning", "info", "off"].includes(rule.severity) ? [["found", "as found"]] : []), ["error", "error"], ["warning", "warning"], ["info", "info"], ["off", "off"]].map(([value, label]) => `<option value="${value}" ${value === rule.severity ? "selected" : ""}>${label}</option>`).join("")}</select>`
       : `<span class="level ${esc(rule.severity)}">${rule.severity === "found" ? "as found" : esc(rule.severity)}</span>`);
     const limit = (rule) => (!rule.threshold ? "" : edit
-      ? `<label class="limit">more than <input type="number" min="1" step="1" value="${rule.threshold.value}" data-setting='${setting(rule.threshold.setting)}' data-number aria-label="Limit of ${esc(rule.id)}"> ${esc(rule.threshold.unit)}</label>`
+      ? `<label class="limit">more than <input type="number" min="1" step="1" value="${rule.threshold.value}" data-setting='${setting(rule.threshold.setting)}' data-number${rule.threshold.default ? ` data-default="${rule.threshold.default}"` : ""} aria-label="Limit of ${esc(rule.id)}"> ${esc(rule.threshold.unit)}</label>`
       : `<span class="limit">more than <b>${fmt(rule.threshold.value)}</b> ${esc(rule.threshold.unit)}</span>`);
     const findings = (rule) => (rule.findings
       ? `<button class="link" ${to({ ...MAP, status: "health", state: rule.id })} title="Show the nodes on the map">${fmt(rule.findings)}</button>`
@@ -337,7 +375,7 @@
     const check = `
       <section class="tile wide" data-tile="check"><h2>Check</h2>
         <p>The rules of <code>bca check</code>. The check fails on ${edit
-    ? `<select data-setting='${setting(["check", "failOn"])}' aria-label="The check fails on">${["error", "warning", "info", "never"].map((value) => `<option ${value === failOn ? "selected" : ""}>${value}</option>`).join("")}</select>`
+    ? `<select data-setting='${setting(["check", "failOn"])}' data-default='"error"' aria-label="The check fails on">${["error", "warning", "info", "never"].map((value) => `<option ${value === failOn ? "selected" : ""}>${value}</option>`).join("")}</select>`
     : `<b>${esc(failOn)}</b>`}${failOn === "never" ? "" : " and above"}. ${edit ? "A change is shown before it is written to <code>.bca.json</code>." : "The <code>check</code> section of <code>.bca.json</code> sets them."}</p>
         <table class="rules"><thead><tr><th>Rule</th><th>What it finds</th><th>Severity</th><th class="number">Findings</th></tr></thead><tbody>${rules.map((rule) => `
           <tr data-rule="${esc(rule.id)}" class="${rule.severity === "off" ? "off" : ""}"><th scope="row"><b>${esc(rule.title)}</b><code>${esc(rule.id)}</code></th>
@@ -347,7 +385,7 @@
       </section>`;
 
     // The glossary: every word of the map with what it means.
-    const words = (title, text, items, id) => `<section class="tile wide" data-tile="${id}"><h2>${title}</h2><p>${text}</p><dl class="facts">${items.map(({ id: key, title: name, summary: about }) => `<dt${marked(key, name)}>${esc(name)}</dt><dd>${esc(about)}</dd>`).join("")}</dl></section>`;
+    const words = (title, text, items, id) => `<section class="tile wide" data-tile="${id}"><h2>${title}</h2><p>${text}</p><dl class="facts">${items.map(({ id: key, title: name, summary: about }) => `<dt${marked(key, name)}>${esc(name)}${counts(key, name)}</dt><dd>${esc(about)}</dd>`).join("")}</dl></section>`;
     const nodes = counted(atlas.nodes, (node) => node.element);
     const types = new Map();
     for (const node of atlas.nodes) {
@@ -355,20 +393,28 @@
       const entry = types.get(type) ?? types.set(type, { element: node.element, count: 0 }).get(type);
       entry.count++;
     }
+    // What .bca.json leaves out is listed too: here it can be shown again.
+    for (const [type, look] of Object.entries(looks.types)) if (!types.has(type) && !look.member) types.set(type, { element: look.element, count: look.count });
     const elements = Object.entries(atlas.glossary.elements).map(([name, definition]) => {
-      const [layer, aspect] = [atlas.nodes.find((node) => node.element === name)?.layer, atlas.nodes.find((node) => node.element === name)?.aspect];
+      const [layer, aspect] = atlas.glossary.places?.[name] ?? [atlas.nodes.find((node) => node.element === name)?.layer, atlas.nodes.find((node) => node.element === name)?.aspect];
       const own = [...types].filter(([, entry]) => entry.element === name).sort((a, b) => b[1].count - a[1].count);
-      return `<tr data-element="${esc(name)}"><th scope="row"${marked(name, titled(name))}>${esc(titled(name))}<small>${esc(layer)}, ${esc(aspect)}</small></th><td>${esc(definition)}
-        <dl class="in-al">${own.map(([type, entry]) => `<dt><button class="link" ${to({ ...MAP, only: type })} title="Show on the map">${esc(type)}</button> <small>${fmt(entry.count)}</small></dt><dd>${esc(atlas.glossary.types[type] ?? "")}</dd>`).join("")}</dl></td>
+      const shown = looks.elements[name]?.show !== false;
+      return `<tr data-element="${esc(name)}" class="${shown ? "" : "off"}"><th scope="row"${marked(name, titled(name))}>${esc(titled(name))}<small>${esc(layer)}, ${esc(aspect)}</small>${onOff(["elements", name, "show"], shown, "shown", "Whether this element is on the map")}${counts(name)}</th><td>${esc(definition)}
+        <dl class="in-al">${own.map(([type, entry]) => `<dt class="${looks.types[type]?.show === false ? "off" : ""}">${sym(looks.types[type]?.symbol ?? "circle", looks.types[type]?.color ?? "currentColor")} <button class="link" ${to({ ...MAP, only: type })} title="Show on the map">${esc(type)}</button> <small>${fmt(entry.count)}</small>${edit ? "" : looks.types[type]?.show === false ? ' <small class="out">left out</small>' : ""}${typeLook(name, type)}</dt><dd>${esc(atlas.glossary.types[type] ?? "")}</dd>`).join("")}</dl></td>
         <td class="number"><button class="link" ${to({ ...MAP, only: name })} title="Show on the map">${fmt(nodes.get(name) ?? 0)}</button></td></tr>`;
     });
     const kinds = new Map();
     for (const relation of atlas.relations) (kinds.get(relation.relationship) ?? kinds.set(relation.relationship, []).get(relation.relationship)).push(relation);
-    const relationships = Object.entries(atlas.glossary.relationships).map(([name, definition]) => `<tr data-relationship="${esc(name)}"><th scope="row"${marked(name)}>${esc(name)}</th><td>${esc(definition)}
-        <dl class="in-al">${(kinds.get(name) ?? []).map((relation) => `<dt><i class="line" style="color:${esc(relation.color)}"></i>${esc(relation.kind)}${relation.access ? ` <small>${esc(relation.access)}</small>` : ""}${relation.reversed ? " <small>reversed</small>" : ""}</dt><dd>${esc(atlas.glossary.relations[relation.kind] ?? "")}</dd>`).join("")}</dl></td></tr>`);
+    // The relations .bca.json leaves out are listed too.
+    for (const [kind, look] of Object.entries(looks.relations)) if (!look.show) (kinds.get(look.relationship) ?? kinds.set(look.relationship, []).get(look.relationship)).push({ kind, color: look.color, dash: look.dash, out: true });
+    const relationships = Object.entries(atlas.glossary.relationships).map(([name, definition]) => {
+      const look = looks.relationships[name] ?? { show: true, dependency: true };
+      return `<tr data-relationship="${esc(name)}" class="${look.show ? "" : "off"}"><th scope="row"${marked(name)}>${esc(name)}${onOff(["relationships", name, "show"], look.show, "shown", "Whether this relationship is on the map")}${onOff(["relationships", name, "dependency"], look.dependency, "dependency", "Whether it counts as a dependency: for cycles, fan-in, and fan-out of the check")}${counts(name)}</th><td>${esc(definition)}
+        <dl class="in-al">${(kinds.get(name) ?? []).map((relation) => `<dt class="${relation.out ? "off" : ""}"><i class="line ${relation.dash ? "dash" : ""}" style="color:${esc(relation.color)}"></i>${esc(relation.kind)}${relation.access ? ` <small>${esc(relation.access)}</small>` : ""}${relation.reversed ? " <small>reversed</small>" : ""}${!edit && relation.out ? ' <small class="out">left out</small>' : ""}${relationLook(name, relation.kind)}</dt><dd>${esc(atlas.glossary.relations[relation.kind] ?? "")}</dd>`).join("")}</dl></td></tr>`;
+    });
 
     return `
-      <header><h1>Setup</h1><p>What BC Atlas reads for ${esc(atlas.title)}, what the check asks for, and what the words of the map mean. ${edit ? "Every setting of the project is in <code>.bca.json</code>; a change here is shown first and then written there." : live ? "Every setting of the project is in <code>.bca.json</code>." : "Every setting of the project is in <code>.bca.json</code>; this page shows them and changes nothing."}</p></header>
+      <header><h1>Setup</h1><div class="sift"><input type="search" id="setup-search" placeholder="Search Setup" aria-label="Search Setup"><label class="switch" title="Only the terms .bca.json marks as important"><input type="checkbox" id="setup-counts"> Only what counts</label></div><p>What BC Atlas reads for ${esc(atlas.title)}, what the check asks for, and what the words of the map mean. ${edit ? "Every setting of the project is in <code>.bca.json</code>; a change here is shown first and then written there." : live ? "Every setting of the project is in <code>.bca.json</code>." : "Every setting of the project is in <code>.bca.json</code>; this page shows them and changes nothing."}</p></header>
       <div class="tiles">
         <section class="tile wide" data-tile="sources"><h2>Read from</h2><dl class="facts">${atlas.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl></section>
         ${check}
@@ -376,7 +422,7 @@
         ${words("Viewpoints", "Which elements and relationships show, by the name of the ArchiMate viewpoint.", atlas.viewpoints, "viewpoints")}
         ${words("Statuses", "What the colors say, on every level and in every viewpoint.", atlas.statuses, "statuses")}
         ${words("Metrics", "The numbers of a node: its size on the map, and the columns of the list.", atlas.glossary.metrics, "metrics")}
-        <section class="tile wide" data-tile="elements"><h2>Elements</h2><p>Every node is an ArchiMate element. What AL knows more exactly, such as table or codeunit, is a fact of the node.</p>
+        <section class="tile wide" data-tile="elements"><h2>Elements</h2><p>Every node is an ArchiMate element. What AL knows more exactly, such as table or codeunit, is a fact of the node${edit ? ", and has its color and its symbol here" : ""}.</p>
           <table class="glossary"><thead><tr><th>Element</th><th>What it is, and what it is in AL</th><th class="number">Nodes</th></tr></thead><tbody>${elements.join("")}</tbody></table>
           <small class="source">Elements of the ArchiMate specification; the mapping is docs/archimate.md</small></section>
         <section class="tile wide" data-tile="relationships"><h2>Relationships</h2><p>Every relation is an ArchiMate relationship; its kind in AL stays next to it. Reversed: BC Atlas draws "A uses B", ArchiMate says "B serves A".</p>
@@ -395,5 +441,5 @@
       </form>`;
   }
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, chips, scope, change, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, chips, scope, change, menus, start, setup };
 })();

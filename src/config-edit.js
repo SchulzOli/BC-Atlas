@@ -100,6 +100,43 @@ export function setSetting(text, path, value) {
   return text;
 }
 
+/**
+ * The text without one setting: a value that is set back to its default leaves the file, and with
+ * it every section that would stay empty. A setting that is not in the text leaves it as it is.
+ */
+export function unsetSetting(text, path) {
+  if (!text.trim()) return text;
+  let node = scan(text);
+  const chain = [];
+  for (const key of path) {
+    const member = node.type === "object" ? node.members.find((entry) => entry.key === key) : undefined;
+    if (!member) return text;
+    chain.push({ parent: node, member });
+    node = member.value;
+  }
+  // The section that would stay empty goes too, up to the root.
+  let at = chain.length - 1;
+  while (at > 0 && chain[at].parent.members.length === 1) at--;
+  const { parent, member } = chain[at];
+  let start = member.start;
+  let end = member.value.end;
+  const comma = /^[ \t]*,/u.exec(text.slice(end));
+  if (comma) end += comma[0].length;
+  else {
+    // The last of its section: the comma before it goes.
+    const before = /,\s*$/u.exec(text.slice(0, start));
+    if (before && parent.members.length > 1) start = before.index;
+  }
+  // A line of its own goes as a whole; on a shared line the space after it.
+  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  const lineEnd = text.indexOf("\n", end);
+  if (!text.slice(lineStart, start).trim() && lineEnd >= 0 && !text.slice(end, lineEnd).trim()) return text.slice(0, lineStart) + text.slice(lineEnd + 1);
+  const rest = text.slice(end);
+  const cut = text.slice(0, start) + (comma ? rest.replace(/^ +/u, "") : rest);
+  // A section on one line that is empty now: {  } is {}.
+  return parent.members.length === 1 ? cut.slice(0, parent.start) + cut.slice(parent.start).replace(/^\{\s*\}/u, "{}") : cut;
+}
+
 /** The lines two texts differ in: [{ line, before?, after? }], line by line from both ends. */
 export function changedLines(before, after) {
   const old = before.split("\n");

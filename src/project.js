@@ -4,10 +4,11 @@
 import { statSync } from "node:fs";
 import path from "node:path";
 import { analyze } from "./analyzer.js";
-import { loadConfig } from "./config.js";
+import { feeds, loadConfig } from "./config.js";
 import { filterModel, objectFilter, pathMatcher } from "./filters.js";
 import { dependencyLens } from "./graph/lenses/dependency.js";
 import { addInsights } from "./insights.js";
+import { createLooks } from "./looks.js";
 import { openParseCache } from "./parse-cache.js";
 import { resolveModel } from "./resolver.js";
 
@@ -61,6 +62,12 @@ async function analyzeProject(projectRoot, options = {}, { fileFilter, parseCach
 async function projectContext(input, values = {}) {
   const config = await loadConfig(values.projectRoot ?? input, values.config);
   const options = mergeOptions(config.values, values);
+  // `use` of a source in .bca.json names the tasks it feeds: the AL source is what every task reads,
+  // so a task it does not feed has nothing to read; the workspace file then is the one that is found.
+  if (values.task && !feeds(options.sources?.al, values.task)) {
+    throw new Error(`sources.al in .bca.json feeds ${options.sources.al.use.join(", ") || "no task"}, not ${values.task}: bca ${values.task} has no AL source to read. Add "${values.task}" to sources.al.use`);
+  }
+  if (values.task && !feeds(options.sources?.project, values.task)) delete options.al;
   const requestedRoot = path.resolve(options.projectRoot ?? input);
   const projectRoot = statSync(requestedRoot, { throwIfNoEntry: false })?.isFile() ? path.dirname(requestedRoot) : requestedRoot;
   const selectedPath = path.resolve(input);
@@ -109,7 +116,9 @@ export async function loadProject(input, values = {}, { cache, parseCache } = {}
   if (cache && !cache.has(key)) cache.set(key, await read());
   const project = cache ? cache.get(key) : await read();
   // The shared model is only read (test/project-cache.test.js freezes it).
-  const model = addInsights(filterModel({ ...project, projectRoot, selectedPath }, options), options.forbiddenDependencies ?? []);
+  // `relationships.<name>.dependency: false` of .bca.json: such a relation is in no cycle and no fan-in or fan-out.
+  const looks = createLooks({ relationships: options.relationships });
+  const model = addInsights(filterModel({ ...project, projectRoot, selectedPath }, options), options.forbiddenDependencies ?? [], looks.dependencies ? looks.dependency : undefined);
   if (!model.objects.length) {
     throw new Error(noProject(selectedPath, project.objects?.length ? options : undefined));
   }

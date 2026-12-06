@@ -149,7 +149,12 @@ function findCyclePaths(objects, edges) {
   });
 }
 
-export function addInsights(model, forbidden = []) {
+/**
+ * @param counts whether a kind of relation counts as a dependency (`relationships.<name>.dependency`
+ *   of .bca.json); what does not is in no cycle and no fan-in or fan-out
+ */
+export function addInsights(model, forbidden = [], counts) {
+  const depends = counts ? model.edges.filter(({ kind }) => counts(kind)) : model.edges;
   const degree = new Map(model.objects.map(({ key }) => [key, { incoming: 0, outgoing: 0 }]));
   for (const edge of model.edges) {
     if (degree.has(edge.from)) degree.get(edge.from).outgoing++;
@@ -196,8 +201,10 @@ export function addInsights(model, forbidden = []) {
       unresolvedEdges: model.edges.filter(({ to, wildcard }) => !to && !wildcard).length,
       orphans,
       hubs,
-      cycles: findCycles(model.objects, model.edges),
-      cyclePaths: findCyclePaths(model.objects, model.edges)
+      cycles: findCycles(model.objects, depends),
+      cyclePaths: findCyclePaths(model.objects, depends),
+      // The kinds of relation that are no dependency here.
+      ...(counts ? { loose: [...new Set(model.edges.filter(({ kind }) => !counts(kind)).map(({ kind }) => kind))].sort() } : {})
     }
   };
 }

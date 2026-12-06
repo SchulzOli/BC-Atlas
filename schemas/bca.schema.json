@@ -389,13 +389,18 @@
           ]
         },
         "groupBy": {
+          "description": "What holds the nodes together, as the view names it (--group); module is namespace.",
           "enum": [
             "none",
             "app",
             "module",
+            "namespace",
+            "kind",
+            "element",
             "layer",
             "aspect",
-            "element"
+            "cycle",
+            "community"
           ]
         },
         "maxNodes": {

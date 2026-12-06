@@ -61,7 +61,8 @@ const oneOf = (value, allowed, name) => {
  * @param options { level, viewpoint, status, form, inside, focus, depth, select, find, check, story, step, size, group, hide, off }
  */
 export function viewState(atlas, options = {}) {
-  const state = { ...S.DEFAULTS };
+  // What the project opens with (`map` of .bca.json), unless an option says otherwise.
+  const state = { ...S.defaultsOf(atlas) };
   const story = options.story ? atlas.stories.find(({ id, title }) => id === options.story || normal(title) === normal(options.story)) : undefined;
   if (options.story && !story) throw new UsageError(`unknown story "${options.story}"; this project has: ${atlas.stories.map(({ id }) => id).join(", ")}`);
   if (story) {
@@ -125,13 +126,13 @@ export function viewState(atlas, options = {}) {
   }
   if (options.select) state.sel = findNode(atlas, options.select, "--select").id;
   // Without --form a level is drawn in the form it reads best in.
-  state.form = oneOf(options.form, S.FORMS, "--form") || "";
+  state.form = oneOf(options.form, S.FORMS, "--form") || state.form;
   if (options.sort !== undefined) {
     if (options.form !== "list") throw new UsageError("--sort sorts the list: add --form list");
     state.sort = oneOf(options.sort, S.SORTS, "--sort");
   }
   state.size = oneOf(options.size, S.SIZES, "--size");
-  state.group = oneOf(options.group, S.GROUPS, "--group");
+  state.group = oneOf(options.group, S.GROUPS, "--group") || state.group;
   state.q = options.find ?? "";
   state.check = options.check ? "1" : "";
   state.hide = several(options.hide).join("|");
@@ -277,7 +278,7 @@ export async function renderView(workspace, options = {}) {
   // The toolbar itself: what there is to see.
   if (!asked && format === "text") return { content: overviewText(atlas, found), format, state, atlas };
   if (!asked && format === "json") return { content: `${JSON.stringify(atlas, null, 2)}\n`, format, state, atlas };
-  if (format === "link") return { content: `${S.stateHash(state)}\n`, format, state, atlas };
+  if (format === "link") return { content: `${S.stateHash(state, S.defaultsOf(atlas))}\n`, format, state, atlas };
 
   const story = atlas.stories.find(({ id }) => id === state.story);
   const pictures = format === "svg" || format === "png";

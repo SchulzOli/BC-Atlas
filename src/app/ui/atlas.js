@@ -37,8 +37,12 @@
   const insides = new Map();
   /** Reads the atlas, and what follows from it: where each node is, and its findings. */
   async function load() {
+    const first = !atlas;
     atlas = LIVE ? await call("atlas") : SNAPSHOT.atlas;
     found = S.index(atlas);
+    // The address is read with what the project opens with; a change of that later leaves the view where it is.
+    DEFAULTS = S.defaultsOf(atlas);
+    if (first) state = readState();
     ({ position, findingsOf } = found);
     insides.clear();
   }
@@ -51,7 +55,8 @@
   }
   // ----------------------------------------------------------------- state
   // The whole view, as it is in the address: #level=objects&viewpoint=information&form=diagram&sel=...
-  const { DEFAULTS } = S;
+  // What the switches stand on before anything is chosen: `map` of .bca.json sets it for a project.
+  let DEFAULTS = S.DEFAULTS;
   function readState() {
     // An exported file opens where it was exported to start (bca export --open), unless its address names a view.
     const hash = location.hash.replace(/^#\/?/u, "") || (BOOT.start ?? "");
@@ -61,7 +66,7 @@
     return { ...DEFAULTS, ...Object.fromEntries([...params].filter(([key]) => key in DEFAULTS)) };
   }
   let state = readState();
-  const stateHash = (from = state) => S.stateHash(from);
+  const stateHash = (from = state) => S.stateHash(from, DEFAULTS);
   // Where the view is: a step to another place is one the Back key takes back; anything else changes the place it is at.
   const placeOf = (from) => (from.story ? `story\n${from.story}` : [from.area, from.level, from.viewpoint, from.inside, from.focus].join("\n"));
   let place;
@@ -335,6 +340,7 @@
       const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE, edit: EDIT });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
+      if (id === "setup") sift();
     }
   }
   /** The tiles of Start with their numbers: counted once for an atlas. */
@@ -347,10 +353,13 @@
   /** A setting changed in Setup: the lines of .bca.json that would change are shown, then written. */
   async function changeSetting(control) {
     const setting = JSON.parse(control.dataset.setting);
-    const value = control.dataset.number === undefined ? control.value : Number(control.value);
+    const kind = control.dataset.kind;
+    let value = kind === "bool" ? control.checked : kind === "tri" ? (control.value === "" ? null : control.value === "true") : kind === "color" ? control.value.toUpperCase() : control.dataset.number === undefined ? control.value : Number(control.value);
+    // Back at its default a setting leaves the file.
+    if (control.dataset.default !== undefined && JSON.stringify(value) === control.dataset.default) value = null;
     const again = () => { $("#setup").dataset.of = ""; areas(); };
     try {
-      if (control.dataset.number !== undefined && !(Number.isInteger(value) && value > 0)) throw new Error("a limit is a whole number above 0");
+      if (control.dataset.number !== undefined && value !== null && !(Number.isInteger(value) && value > 0)) throw new Error("a limit is a whole number above 0");
       const shown = await call("changeSetting", { setting, value });
       const dialog = $("#change");
       dialog.innerHTML = P.change(shown);
@@ -376,6 +385,44 @@
   $("#setup").addEventListener("change", (event) => {
     const control = event.target.closest("[data-setting]");
     if (control && EDIT) changeSetting(control);
+    if (event.target.id === "setup-counts") sift();
+  });
+  // Setup, searched: a row, a term, or a rule stays when it has the words; "Only what counts" keeps what .bca.json marks as important.
+  const sifted = { q: "", counts: false };
+  function sift() {
+    const page = $("#setup");
+    const search = page.querySelector("#setup-search");
+    if (!search) return;
+    if (document.activeElement !== search) search.value = sifted.q;
+    else sifted.q = search.value;
+    const only = page.querySelector("#setup-counts");
+    if (document.activeElement === only) sifted.counts = only.checked;
+    else only.checked = sifted.counts;
+    const words = sifted.q.trim().toLowerCase().split(/ +/u).filter(Boolean);
+    const has = (...parts) => {
+      const text = parts.map((part) => part?.textContent ?? "").join(" ").toLowerCase();
+      return words.every((word) => text.includes(word));
+    };
+    const counts = (part) => !sifted.counts || Boolean(part.matches(".important") || part.querySelector(".important"));
+    for (const tile of page.querySelectorAll(".tile")) {
+      let rows = 0;
+      let shown = 0;
+      for (const row of tile.querySelectorAll("tbody > tr")) {
+        rows++;
+        row.hidden = !(has(row) && counts(row));
+        if (!row.hidden) shown++;
+      }
+      for (const term of tile.querySelectorAll(":scope > dl.facts > dt")) {
+        rows++;
+        const about = term.nextElementSibling;
+        term.hidden = about.hidden = !(has(term, about) && counts(term));
+        if (!term.hidden) shown++;
+      }
+      tile.hidden = Boolean(words.length || sifted.counts) && (rows ? !shown : !has(tile) || sifted.counts);
+    }
+  }
+  $("#setup").addEventListener("input", (event) => {
+    if (event.target.id === "setup-search") sift();
   });
   for (const id of ["start", "setup"]) {
     $(`#${id}`).addEventListener("click", (event) => {

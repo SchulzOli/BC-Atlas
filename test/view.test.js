@@ -339,7 +339,10 @@ test("a picture is drawn without a browser, in every form, the same every time",
   assert.equal(diagram, await picture({ level: "objects", viewpoint: "information", form: "diagram" }), "the same options give the same picture");
 
   const flat = await picture({ level: "objects", viewpoint: "information" });
-  assert.equal([...flat.matchAll(/<circle /gu)].length, 7, "one dot per node");
+  // Every node in the symbol of what it is: a cylinder for a table, a hexagon for a codeunit, a circle for the rest.
+  const symbols = [...flat.matchAll(/<path d="[^"]+" fill="#[0-9A-Fa-f]{6}" fill-opacity="[\d.]+" stroke="[^"]+" stroke-width="[\d.]+" stroke-linejoin="round"\/>/gu)].length;
+  assert.equal([...flat.matchAll(/<circle /gu)].length + symbols, 7, "one symbol per node");
+  assert.ok(symbols >= 2, "tables and codeunits have a symbol of their own");
   assert.notEqual(flat, await picture({ level: "objects", viewpoint: "information", form: "3d" }), "3D is another picture of the same nodes");
   // Dark, another size, a selection, and what a search finds standing out.
   const dark = await picture({ level: "objects", viewpoint: "organization", form: "diagram", theme: "dark", width: 800, height: 600, select: "codeunit:50220" });

@@ -240,6 +240,22 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 .tile dl.in-al dd { margin: 0; }
 .tile dl.in-al i.line { display: inline-block; width: 14px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px; }
 .tile .important::after { content: " ★"; color: var(--warn); }
+/* Setup edits what .bca.json says: a switch per term, and per element and relationship whether it shows and how it looks. */
+.page > header .sift { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 2px; }
+#setup-search { width: min(320px, 100%); height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.switch { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12.5px; font-weight: 400; white-space: nowrap; }
+.tile th .switch { display: flex; margin-top: 4px; }
+.tile .look { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; }
+.tile .look input[type="color"] { width: 24px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; }
+.tile .look select, .tile select.counts { font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.tile select.counts { margin-left: 8px; font-weight: 400; }
+.tile th select.counts { display: block; margin: 4px 0 0; }
+.tile table.glossary tr.off > th, .tile dl.in-al dt.off > :is(.sym, .link, i.line) { opacity: 0.5; }
+.tile .out { color: var(--muted); font-style: italic; }
+.tile .unimportant { color: var(--muted); text-decoration: line-through; }
+.tile dl.in-al i.line.dash { border-top-style: dashed; }
+.tile dl.in-al .sym { margin-right: 4px; }
+.tile [hidden] { display: none; }
 #change .diff { overflow: auto; padding: 4px 20px 12px; font-size: 12.5px; }
 #change .diff div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); border-radius: 4px; }
 #change .diff span { color: var(--muted); text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; }
@@ -352,6 +368,10 @@ button.pill.set { border-color: var(--accent); }
 #list th, #list td { padding: 7px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 #list tbody th { font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
 #list tbody th i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; }
+/* The symbol of a node in its color: what the map draws, small. */
+.sym { display: inline-block; width: 11px; height: 11px; flex: none; vertical-align: -1px; }
+#list tbody th .sym { margin-right: 8px; }
+#inspector .kind .sym { width: 10px; height: 10px; }
 #list thead th { position: sticky; top: -64px; z-index: 1; padding: 0; background: var(--panel-solid); border-bottom: 1px solid var(--border-strong); }
 #list thead th:first-child { border-top-left-radius: 12px; }
 #list thead th:last-child { border-top-right-radius: 12px; }

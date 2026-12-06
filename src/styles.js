@@ -40,3 +40,37 @@ export const RELATION_STYLES = {
   starts: { color: "#15803D" },
   events: { color: "#A21CAF", dash: 3 }
 };
+
+/** The symbols a node can have (`symbol` of `elements` in .bca.json). */
+export const SYMBOLS = Object.freeze(["box", "circle", "hexagon", "diamond", "cylinder", "document", "person"]);
+
+// The symbol of each AL type and kind of node, next to its color: what holds
+// data is a cylinder, what holds behavior a hexagon, what a person works with
+// a box or a document, a role a person. What is not here is a circle.
+export const TYPE_SYMBOLS = {
+  table: "cylinder",
+  tableextension: "cylinder",
+  enum: "diamond",
+  enumextension: "diamond",
+  codeunit: "hexagon",
+  query: "hexagon",
+  page: "box",
+  pageextension: "box",
+  pagecustomization: "box",
+  requestpage: "box",
+  controladdin: "box",
+  report: "document",
+  reportextension: "document",
+  xmlport: "document",
+  permissionset: "person",
+  permissionsetextension: "person",
+  profile: "person",
+  profileextension: "person",
+  entitlement: "person",
+  event: "diamond",
+  app: "box",
+  module: "box",
+  area: "box",
+  guide: "document",
+  rule: "diamond"
+};

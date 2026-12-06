@@ -204,24 +204,11 @@ The thirteen steps shipped with 0.30. A comparison of the boards in
 concept shows and the product does not do yet. The steps are ordered by what
 a user misses most; each ships on its own.
 
-Done since: 14, comparing with Git in the page (the **Compare** switch).
-
-### 15. Settings that are in the schema and do nothing
-
-- `elements` and `relationships` are read: `show`, `color`, `symbol`, `dash`,
-  and `dependency` (whether a relationship counts for cycles and coupling).
-- A shape per element type next to its colour, so the type reads in
-  greyscale: on the map, in the list, in the filter, and in the diagram.
-- `map.level`, `map.viewpoint`, `map.status`, `map.form`, and `map.groupBy`
-  decide what the map opens with; `groupBy` names the groups the view has.
-- `export.formats`, `use` of `sources.al` and `sources.project`, and
-  `important` beyond the glossary: what is not important is not on Start,
-  not a status, and not a finding.
-- Setup edits all of it, not only the check: a switch per term, show and
-  appearance per element and relationship, a search, "only what counts".
-  A value set back to its default leaves the file.
-
-Done when: a test fails for a key the schema accepts and no code reads.
+Done since: 14, comparing with Git in the page (the **Compare** switch);
+15, every setting of the schema does something (`elements`, `relationships`,
+`map`, `important`, `export.formats`, `use` of a source), every node has a
+symbol next to its color, and Setup edits it all (`test/settings.test.js`
+fails for a key the schema accepts and no code reads).
 
 ### 16. Groups that show on the graph
 
