@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Check opens the findings as a table**, with tabs by severity, a filter
+  by rule and scope, and only what is new against the compared state. A row
+  leads to the node on the map, the place in the source, and the rule in
+  Setup.
+- **A fuller Start**: the state by stability, security, and quality, the
+  single findings with file and line, documented UI tests and pages with a
+  guide, and a tile for hotspots. **Customize** chooses, orders, and sizes
+  the tiles and writes them to `.bca.json`.
+
 - **The list, complete.** More columns to choose (visibility, guides, file,
   object ID, instability, changed), groups that fold and order themselves by
   the column that sorts, and the relationships as a list of their own. User

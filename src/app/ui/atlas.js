@@ -242,9 +242,20 @@
   /** The list: the same nodes as a table, in place of the graph. */
   function listing(listed, lit) {
     const element = $("#list");
-    $("#stage").dataset.form = listed ? "list" : "graph";
-    element.hidden = !listed;
-    $("#graph").style.visibility = listed ? "hidden" : "";
+    // Check opens the findings as a table, in place of the map.
+    const finds = state.check === "list";
+    $("#stage").dataset.form = finds ? "findings" : listed ? "list" : "graph";
+    element.hidden = !listed && !finds;
+    $("#graph").style.visibility = listed || finds ? "hidden" : "";
+    if (finds) {
+      const top = element.dataset.shown === "findings" ? element.scrollTop : 0;
+      element.innerHTML = P.findings(S.findingsTable(atlas, found, state), { state });
+      element.scrollTop = top;
+      element.dataset.shown = "findings";
+      // The finding Start led to is in sight.
+      if (state.sel) element.querySelector(`[data-find-node="${CSS.escape(state.sel)}"]`)?.closest("tr")?.classList.add("lit");
+      return;
+    }
     if (!listed) {
       element.innerHTML = "";
       return;
@@ -260,9 +271,45 @@
     row?.scrollIntoView({ block: "center" });
     element.dataset.shown = `${scene.key}\n${state.sel}`;
   }
+  /** The table of the findings: a tab, a node, a place in the source, a rule of Setup. */
+  function findingClick(event) {
+    const on = (name) => event.target.closest(`[data-${name}]`);
+    if (on("find-sev")) return set({ sev: on("find-sev").dataset.findSev });
+    const act = on("find-act")?.dataset.findAct;
+    if (act === "reset") return set({ sev: "", rule: "", where: "", fresh: "" });
+    // On the map the findings are rings on the nodes.
+    if (act === "map") return set({ check: "1", level: "objects", viewpoint: "layered", inside: "", form: state.form === "list" ? "" : state.form });
+    if (on("find-rule")) {
+      const rule = on("find-rule").dataset.findRule;
+      return set({ area: "setup" }).then(() => {
+        const entry = $(`#setup [data-rule="${CSS.escape(rule)}"]`);
+        entry?.scrollIntoView({ block: "center" });
+        entry?.classList.add("lit");
+      });
+    }
+    if (on("find-place")) {
+      const finding = atlas.findings[Number(on("find-place").dataset.findPlace)];
+      const node = finding.nodes.map((at) => atlas.nodes[at]).find(({ kind }) => kind !== "rule");
+      return source(finding.file ? { file: finding.file, line: finding.line, url: node?.file === finding.file ? node.url : undefined } : node);
+    }
+    if (on("find-node")) {
+      const id = on("find-node").dataset.findNode;
+      const node = atlas.nodes[position.get(id)];
+      const level = node.kind === "app" ? "apps" : node.kind === "module" ? "modules" : "objects";
+      return set({ check: "1", level, viewpoint: "layered", inside: "", focus: "", filter: "", in: "", only: "", state: "", form: state.form === "list" ? "" : state.form, sel: id })
+        .then(() => { if (scene.place.has(id)) graph.center([scene.place.get(id)]); });
+    }
+    return undefined;
+  }
+  $("#list").addEventListener("change", (event) => {
+    const field = event.target.dataset.find;
+    if (state.check !== "list" || !field) return;
+    set({ [field]: event.target.type === "checkbox" ? (event.target.checked ? "1" : "") : event.target.value });
+  });
   // The groups that are folded, by name: for this page, not for the address.
   const folded = new Set();
   $("#list").addEventListener("click", (event) => {
+    if (state.check === "list") return findingClick(event);
     const fold = event.target.closest("[data-fold]");
     if (fold) {
       const name = fold.dataset.fold;
@@ -353,7 +400,7 @@
       page.hidden = state.area !== id;
       if (page.hidden) continue;
       closeMenu();
-      const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE, edit: EDIT });
+      const html = id === "start" ? P.start({ atlas, tiles: dashboard(), edit: EDIT, custom }) : P.setup({ atlas, live: LIVE, edit: EDIT });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
       if (id === "setup") sift();
@@ -361,7 +408,38 @@
   }
   /** The tiles of Start with their numbers: counted once for an atlas. */
   let tiles;
-  const dashboard = () => (tiles ??= S.dashboard(atlas, found));
+  // Customize: the tiles as they are being chosen, ordered, and sized, until they are written or left.
+  let custom;
+  const dashboard = () => (custom ? S.dashboard({ ...atlas, dashboard: custom }, found) : (tiles ??= S.dashboard(atlas, found)));
+  const startAgain = () => { $("#start").dataset.of = ""; areas(); };
+  $("#start").addEventListener("click", (event) => {
+    const act = event.target.closest("[data-custom]")?.dataset.custom;
+    if (!act || !EDIT) return;
+    const at = Number(event.target.closest("[data-at]")?.dataset.at);
+    if (act === "start") custom = dashboard().map(({ tile, size, filter }) => ({ tile, ...(size === "wide" ? { size } : {}), ...(filter ? { filter } : {}) }));
+    else if (act === "cancel") custom = undefined;
+    else if (act === "up" && at > 0) custom.splice(at - 1, 2, custom[at], custom[at - 1]);
+    else if (act === "down" && at < custom.length - 1) custom.splice(at, 2, custom[at + 1], custom[at]);
+    else if (act === "remove") custom.splice(at, 1);
+    else if (act === "save" || act === "usual") {
+      // The usual tiles are no setting: `dashboard` leaves the file.
+      const value = act === "usual" || !custom.length ? null : custom;
+      custom = undefined;
+      writeSetting(["dashboard"], value, startAgain);
+      return;
+    }
+    startAgain();
+  });
+  $("#start").addEventListener("change", (event) => {
+    if (!custom) return;
+    const at = Number(event.target.closest("[data-at]")?.dataset.at);
+    if (event.target.dataset.customSize !== undefined) custom[at] = { ...custom[at], size: event.target.value === "wide" ? "wide" : undefined };
+    else if (event.target.dataset.customFilter !== undefined) custom[at] = { ...custom[at], filter: event.target.value || undefined };
+    else if (event.target.dataset.customAdd !== undefined && event.target.value) custom.push({ tile: event.target.value });
+    else return;
+    custom = custom.map((entry) => Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== undefined)));
+    startAgain();
+  });
   $("#areas").addEventListener("click", (event) => {
     const area = event.target.closest("button")?.dataset.area;
     if (area) set({ area });
@@ -374,8 +452,15 @@
     // Back at its default a setting leaves the file.
     if (control.dataset.default !== undefined && JSON.stringify(value) === control.dataset.default) value = null;
     const again = () => { $("#setup").dataset.of = ""; areas(); };
+    if (control.dataset.number !== undefined && value !== null && !(Number.isInteger(value) && value > 0)) {
+      again();
+      return toast("a limit is a whole number above 0");
+    }
+    return writeSetting(setting, value, again);
+  }
+  /** One setting of .bca.json: what would change is shown, then written; `again` draws the page as the file is. */
+  async function writeSetting(setting, value, again) {
     try {
-      if (control.dataset.number !== undefined && value !== null && !(Number.isInteger(value) && value > 0)) throw new Error("a limit is a whole number above 0");
       const shown = await call("changeSetting", { setting, value });
       const dialog = $("#change");
       dialog.innerHTML = P.change(shown);
@@ -472,8 +557,8 @@
     badge.textContent = fmt(total);
     badge.className = `count ${counts.error ? "error" : counts.warning ? "warning" : ""}`;
     const check = $("#check-button");
-    check.setAttribute("aria-pressed", String(S.checks(state)));
-    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Show them on the map (C)`;
+    check.setAttribute("aria-pressed", String(state.area === "map" && S.checks(state)));
+    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Open them as a list (C)`;
     $("#story-button").setAttribute("aria-pressed", String(Boolean(state.story)));
     const sync = $("#sync-button");
     sync.className = `tool status menu ${LIVE ? "live" : ""}`;
@@ -976,7 +1061,10 @@
     if (form) set({ form }).then(refreshMenu);
   });
   /** Check: the findings on the nodes, on and off; the status Health shows them too. */
-  const check = () => set(S.checks(state) ? { check: "", status: state.status === "health" ? "" : state.status } : { check: "1" });
+  const check = () => {
+    stop();
+    return set(state.area === "map" && state.check === "list" ? { check: "" } : { area: "map", check: "list", story: "" });
+  };
   $("#check-button").addEventListener("click", check);
   let cursor = -1;
   $("#search").addEventListener("input", (event) => {

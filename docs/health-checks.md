@@ -10,6 +10,12 @@ bca check ./app
 ```text
 BC Atlas health check - BC Atlas Warehouse Example 1.0.0.0
 
+Read from
+  AL source         4 files with 9 objects
+  app.json          BC Atlas Warehouse Example 1.0.0.0
+  Symbol packages   none
+  Settings          no .bca.json; defaults
+
   Files          4
   Objects        9 (codeunit 3, enum 1, interface 1, page 1, ...)
   Relationships  28 (uses 8, permits 6, writes 5, reads 4, ...)
@@ -21,13 +27,23 @@ Most connected objects
   ...
 
 Findings
-  INFO   codeunit 50101 Warehouse Processor: 2 public procedure(s) without a /// summary: Process, Process (Inventory.al:35)
-  INFO   interface Handles Warehouse Activity: 1 public procedure(s) without a /// summary: Process (Inventory.al:5)
+  INFO   undocumented-public-api  codeunit 50101 Warehouse Processor: 2 public procedure(s) without a /// summary: Process, Process (Inventory.al:35)
+  INFO   undocumented-public-api  interface Handles Warehouse Activity: 1 public procedure(s) without a /// summary: Process (Inventory.al:5)
 
 Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 ```
 
+The report names what it read, and every finding is a line with its
+severity and its rule. A hint that many findings of a rule share is said once,
+below the last of them (`These 2: ...`).
+
 ## Rules
+
+Every rule is about one of three things, and Start tells the state by them:
+**stability** (cycles, fan-in and fan-out, undeclared and forbidden
+dependencies, contracts, and contexts), **security** (permissions), and
+**quality** (everything else: documentation, objects without relations,
+references, and what could not be read).
 
 | Rule | Default severity | Trigger |
 | --- | --- | --- |
@@ -43,6 +59,7 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 | `undocumented-public-api` | info | Public procedures of public codeunits and interfaces without a `///` summary. `Access = Internal` objects and test codeunits are not API. |
 | `page-without-guide` | off; opt in with `check.documentation` | A page a user opens (not a part, an API page, or a role center) that no user guide from the AL UI tests shows. On the page, with what to write. |
 | `undocumented-ui-test` | off; opt in with `check.documentation` | A UI test that drives a `TestPage` but has no `// [SCENARIO]`, so it documents nothing. On the test. |
+| `table-without-permission` | off; opt in with `check.severities` | A table of the project that no permission set permits, where the project has permission sets of its own: no user can read or write its data. Not a temporary table, and not where a permission set permits by a wildcard (`tabledata * = R`). On the table. |
 | `orphan-objects` | info | Objects without any relationship. |
 | `unresolved-references` | info | References to objects outside the analyzed source. Add `.alpackages` symbols to resolve them. A wildcard permission (`tabledata * = R`) is not one. |
 

@@ -273,12 +273,42 @@
   }
 
   /**
+   * The findings of the check as a table: what Check opens. A row opens the node, the place the source,
+   * the rule its entry in Setup.
+   * @param table BCA_SCENE.findingsTable(...)
+   */
+  function findings(table, { state }) {
+    const choice = (value, title, count) => `<option value="${esc(value)}" ${value === state.rule || value === state.where ? "selected" : ""}>${esc(title)}${count === undefined ? "" : ` (${fmt(count)})`}</option>`;
+    const filtered = Boolean(state.sev || state.rule || state.where || state.fresh);
+    return `<div class="findings">
+      <header><h2>Findings</h2><p data-part="count">${table.rows.length === table.total ? plural(table.total, "finding") : `${fmt(table.rows.length)} of ${plural(table.total, "finding")}`} of <code>bca check</code>.</p>
+        <div class="segments tabs" role="tablist" aria-label="Severity">${table.tabs.map((tab) => `<button role="tab" data-find-sev="${tab.id}" aria-selected="${tab.id === state.sev}" class="${tab.id}">${esc(tab.title)} <small>${fmt(tab.count)}</small></button>`).join("")}</div>
+        <div class="bar">
+          <label class="field"><span>Rule</span><select data-find="rule"><option value="">Every rule</option>${table.areas.length ? `<optgroup label="About">${table.areas.map((area) => choice(area.id, area.title, area.count)).join("")}</optgroup>` : ""}<optgroup label="Rule">${table.rules.map((rule) => choice(rule.id, rule.title, rule.count)).join("")}</optgroup></select></label>
+          <label class="field"><span>Scope</span><select data-find="where"><option value="">Everywhere</option>${table.scopes.map((scope) => choice(scope.id, scope.title)).join("")}</select></label>
+          ${table.compared ? `<label class="switch" title="Only the findings that were not there in the compared state"><input type="checkbox" data-find="fresh" ${state.fresh ? "checked" : ""}> Only new</label>` : ""}
+          ${filtered ? `<button class="btn" data-find-act="reset">Every finding</button>` : ""}
+          <button class="btn" data-find-act="map" title="The findings as rings on the nodes">Show on the map</button>
+        </div>
+      </header>
+      ${table.rows.length ? `<table><thead><tr><th scope="col">Severity</th><th scope="col">Rule</th><th scope="col">Finding</th><th scope="col">Place</th><th scope="col">Node</th></tr></thead><tbody>${table.rows.map((row) => `
+        <tr data-finding="${row.index}" class="${esc(row.severity)}"><td class="severity"><b>${esc(row.severity)}</b>${row.fresh ? " <small>new</small>" : ""}</td>
+          <td><button class="link" data-find-rule="${esc(row.rule)}" title="${esc(row.title)}: its entry in Setup"><code>${esc(row.rule)}</code></button></td>
+          <td class="message">${esc(row.message)}${row.fix ? `<small>${esc(row.fix)}</small>` : ""}</td>
+          <td>${row.file ? `<button class="link" data-find-place="${row.index}" title="Open the source"><code>${esc(row.file)}${row.line ? `:${row.line}` : ""}</code></button>` : ""}</td>
+          <td>${row.node ? `<button class="link" data-find-node="${esc(row.node)}" title="Show the node on the map">${esc(row.label)}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="none"><b>${table.total ? "No finding here." : "No finding."}</b> ${table.total ? "Another tab, rule, or scope has them." : "The check has nothing to report."}</p>`}
+    </div>`;
+  }
+
+  /**
    * Start: the dashboard of the project. Every tile names its source, and every number is a way to
    * the nodes or the findings behind it.
    * @param tiles what BCA_SCENE.dashboard gives: the tiles of `dashboard` in .bca.json with their facts
    */
-  function start({ atlas, tiles }) {
+  function start({ atlas, tiles, edit = false, custom }) {
     const { summary } = atlas;
+    const S = globalThis.BCA_SCENE;
     const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
     // A number with what it counts: a button when something is behind it.
     const number = ({ count, title, go, id }, tone = "") => (go && count
@@ -291,17 +321,24 @@
       health: (tile) => `
         <p class="big">${tile.passed ? "Check passed" : "Check failed"}</p>
         <div class="nums">${tile.severities.map((severity) => number({ ...severity, title: plural(severity.count, severity.id).replace(/^[\d.,\s]+/u, "") }, severity.id)).join("")}</div>
+        <ul class="areas">${tile.areas.map((area) => `<li class="${esc(area.worst || "good")}" data-area="${esc(area.id)}">${area.go
+    ? `<button ${to(area.go)} title="Show the findings about ${esc(area.title.toLowerCase())}"><b>${esc(area.title)}</b><span>${plural(area.count, "finding")}, the worst ${area.worst === "info" ? "an info" : `${area.worst === "error" ? "an" : "a"} ${esc(area.worst)}`}</span></button>`
+    : `<span><b>${esc(area.title)}</b><span>no finding</span></span>`}</li>`).join("")}</ul>
         <p>It fails on ${esc(tile.failOn)}.</p>
-        <div class="actions"><button class="btn primary" ${to(tile.go)}>Show on the map</button></div>`,
+        <div class="actions"><button class="btn primary" ${to(tile.list)}>Open the findings</button><button class="btn" ${to(tile.go)}>Show on the map</button></div>`,
       todo: (tile) => (tile.rules.length ? `
-        <ol class="todo">${tile.rules.slice(0, tile.size === "wide" ? 12 : 6).map((rule) => `<li class="${esc(rule.severity)}"><button ${to(rule.go)} data-number="${esc(rule.id)}" title="Show the nodes of ${esc(rule.title)}"><b>${fmt(rule.count)}</b><span><code>${esc(rule.title)}</code>${rule.fix && rule.count === 1 ? `<small>${esc(rule.fix)}</small>` : ""}</span></button></li>`).join("")}</ol>
+        <ol class="todo">${tile.rules.slice(0, tile.size === "wide" ? 12 : 6).map((rule) => `<li class="${esc(rule.severity)}"><button ${to(rule.go)} data-number="${esc(rule.id)}" title="Show the findings of ${esc(rule.title)}"><b>${fmt(rule.count)}</b><span><code>${esc(rule.title)}</code>${rule.fix && rule.count === 1 ? `<small>${esc(rule.fix)}</small>` : ""}</span></button></li>`).join("")}</ol>
         ${tile.rules.length > (tile.size === "wide" ? 12 : 6) ? `<p>And ${plural(tile.rules.length - (tile.size === "wide" ? 12 : 6), "more rule")}.</p>` : ""}
+        <h3>The findings</h3>
+        <ol class="todo single">${tile.findings.slice(0, tile.size === "wide" ? 10 : 5).map((finding) => `<li class="${esc(finding.severity)}"><button ${to(finding.go)} data-finding="${finding.index}" title="Open this finding in the list"><b>${esc(finding.severity === "warning" ? "warn" : finding.severity)}</b><span>${esc(finding.message)}${finding.file ? `<small><code>${esc(finding.file)}${finding.line ? `:${finding.line}` : ""}</code></small>` : ""}</span></button></li>`).join("")}</ol>
+        ${tile.findings.length > (tile.size === "wide" ? 10 : 5) ? `<p><button class="link" ${to(tile.list)}>All ${plural(tile.findings.length, "finding")}</button></p>` : ""}
         ${tile.story ? `<div class="actions"><button class="btn" ${to(tile.story)}>What to fix, step by step</button></div>` : ""}` : `<p class="big">Nothing to do</p><p>No rule of the check has a finding.</p>`),
       guides: (tile) => (tile.guides.count ? `
         <div class="nums">${number({ ...tile.guides, id: "guides", title: tile.guides.count === 1 ? "user guide" : "user guides" })}</div>
         <p>Of ${plural(tile.objects, "object")}, the guides reach ${share(tile.reach[0].count + tile.reach[1].count, tile.objects)}.</p>
         ${bar(tile.reach, tile.objects)}
         <div class="nums small">${tile.reach.map((entry) => number(entry, entry.id)).join("")}</div>
+        ${tile.tests || tile.pages ? `<dl class="facts">${tile.tests ? `<dt>UI tests</dt><dd data-part="tests">${fmt(tile.tests.documented)} of ${fmt(tile.tests.total)} documented</dd>` : ""}${tile.pages ? `<dt>Pages</dt><dd data-part="pages">${tile.pages.go ? `<button class="link" ${to(tile.pages.go)}>${fmt(tile.pages.guided)} of ${fmt(tile.pages.total)} with a guide</button>` : `${fmt(tile.pages.guided)} of ${fmt(tile.pages.total)} with a guide`}${tile.pages.missing ? `, <button class="link" ${to(tile.pages.missing)}>${fmt(tile.pages.total - tile.pages.guided)} without</button>` : ""}</dd>` : ""}</dl>` : ""}
         ${tile.stories.map((story) => way(story, "step")).join("")}` : `<p class="big">No user guide yet</p><p>A guide is written from an AL UI test with documentation tags. <code>bca docs tag</code> drafts the tags of the tests that have none.</p>`),
       permissions: (tile) => (tile.sets.count || tile.needing ? `
         <div class="nums">${number({ ...tile.sets, id: "sets", title: tile.sets.count === 1 ? "permission set" : "permission sets" })}</div>
@@ -316,6 +353,13 @@
       metrics: (tile) => `
         <div class="nums">${tile.totals.map((total) => number({ ...total, title: total.count === 1 ? total.title.replace(/s$/u, "") : total.title })).join("")}</div>
         <div class="nums small">${tile.types.map((type) => number(type)).join("")}</div>`,
+      hotspots: (tile) => (tile.spots.length ? `
+        <p>What changes often and is used by many: a change there is likely, and it reaches far.</p>
+        <table class="spots"><thead><tr><th>Object</th><th class="number">Commits</th><th class="number">Used by</th><th class="number">Hotspot</th></tr></thead><tbody>${tile.spots.map((spot) => `
+          <tr><th scope="row"><button class="link" ${to(spot.go)} data-number="${esc(spot.id)}" title="Show what uses it">${esc(spot.title)}</button> <small>${esc(spot.type)}</small></th><td class="number">${fmt(spot.commits)}</td><td class="number">${fmt(spot.usedBy)}</td><td class="number"><b>${fmt(spot.count)}</b></td></tr>`).join("")}</tbody></table>
+        ${tile.more ? `<p>And ${plural(tile.more, "more object")}.</p>` : ""}
+        <div class="actions"><button class="btn" ${to(tile.go)}>Open as a list</button></div>`
+        : `<p class="big">No hotspot</p><p>${tile.history ? "Nothing that changed is used by another object." : "The history of Git is not read: <code>sources.git</code> in .bca.json turns it on."}</p>`),
       sources: (tile) => `<dl class="facts">${tile.sources.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl><div class="actions"><button class="btn" ${to(tile.go)}>Open Setup</button></div>`,
       changes: (tile) => (tile.classes ? `
         <p>The working copy against <b>${esc(tile.against)}</b> (${esc(tile.commit)}).</p>
@@ -329,8 +373,17 @@
     const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
     return `
       <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p>
-        <button class="btn compare" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span> <b>${esc(atlas.changes?.against ?? "Off")}</b></button></header>
+        <button class="btn compare" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span> <b>${esc(atlas.changes?.against ?? "Off")}</b></button>${edit && !custom ? `<button class="btn customize" data-custom="start" title="Choose, order, and size the tiles">Customize</button>` : ""}</header>
       ${atlas.unread?.length ? `<p class="notice" data-notice="unread"><b>${plural(atlas.unread.length, "file")} with a syntax error:</b> ${esc(atlas.unread.slice(0, 5).join(", "))}${atlas.unread.length > 5 ? `, and ${fmt(atlas.unread.length - 5)} more` : ""}. The map shows what could be read of ${atlas.unread.length === 1 ? "it" : "them"}; fix the syntax in the AL editor and the rest appears.</p>` : ""}
+      ${custom ? `<section class="customize" data-custom-panel aria-label="Customize Start">
+        <h2>Customize Start</h2><p>The tiles in their order. What is saved is <code>dashboard</code> in .bca.json; the change is shown before it is written.</p>
+        <ol>${custom.map((entry, at) => `<li data-at="${at}"><b>${esc(S.TILES[entry.tile]?.title ?? entry.tile)}</b>
+          <select data-custom-size aria-label="Size of ${esc(S.TILES[entry.tile]?.title ?? entry.tile)}"><option value="">Normal</option><option value="wide" ${entry.size === "wide" ? "selected" : ""}>Wide</option></select>
+          ${entry.tile === "map" && Object.keys(atlas.filters ?? {}).length ? `<select data-custom-filter aria-label="Filter of the map tile"><option value="">No filter</option>${Object.keys(atlas.filters).map((name) => `<option ${name === entry.filter ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>` : ""}
+          <button class="btn" data-custom="up" ${at ? "" : "disabled"} title="Earlier" aria-label="Move ${esc(entry.tile)} earlier">↑</button><button class="btn" data-custom="down" ${at < custom.length - 1 ? "" : "disabled"} title="Later" aria-label="Move ${esc(entry.tile)} later">↓</button><button class="btn" data-custom="remove" title="Take this tile away" aria-label="Remove ${esc(entry.tile)}">Remove</button></li>`).join("")}</ol>
+        ${Object.keys(S.TILES).some((tile) => !custom.some((entry) => entry.tile === tile)) ? `<label class="field"><span>Add a tile</span><select data-custom-add><option value="">Choose</option>${Object.entries(S.TILES).filter(([tile]) => !custom.some((entry) => entry.tile === tile)).map(([tile, { title }]) => `<option value="${esc(tile)}">${esc(title)}</option>`).join("")}</select></label>` : ""}
+        <div class="actions"><button class="btn primary" data-custom="save">Save in .bca.json</button><button class="btn" data-custom="usual" title="Take dashboard out of .bca.json">The usual tiles</button><button class="btn" data-custom="cancel">Cancel</button></div>
+      </section>` : ""}
       <div class="tiles">${tiles.map((tile) => `
         <section class="tile ${tile.size === "wide" ? "wide" : ""}${tone(tile)}" data-tile="${esc(tile.tile)}">
           <h2>${esc(tile.title)}</h2>${body[tile.tile](tile)}
@@ -468,5 +521,5 @@
       </form>`;
   }
 
-  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, chips, scope, change, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, findings, chips, scope, change, menus, start, setup };
 })();

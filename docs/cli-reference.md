@@ -196,7 +196,9 @@ bca check [app-root] [options]
 
 Analyzes the project and evaluates health rules: diagnostics, forbidden
 dependencies, dependency cycles, fan-in/fan-out hot spots, orphan objects, and
-unresolved references. Exits with `1` when a finding reaches `--fail-on`. See
+unresolved references. The report names what it read, puts the rule on every
+line, and says a hint many findings share once. Exits with `1` when a finding
+reaches `--fail-on`. See
 [Architecture health checks](./health-checks.md).
 
 ```text
@@ -322,7 +324,7 @@ that an ArchiMate tool opens.
 
 The file opens on **Start**, the dashboard of the project: the state of the
 check, what to do now, documentation from tests, permissions, the map, and
-the numbers of the project. Its tiles, their order and their size come from
+the numbers of the project. **Check** opens every finding as a table. Its tiles, their order and their size come from
 `dashboard` in `.bca.json`; every tile names its source, and every number
 leads to the nodes or findings behind it. `--open` opens the file on a part
 of the map, a story, or a user guide instead.

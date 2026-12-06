@@ -544,7 +544,9 @@ export async function createAtlas(workspace) {
       files: report.summary.files,
       objects: report.summary.objects,
       relations: report.summary.relationships,
-      health: { passed: report.passed, failOn: report.failOn, ...report.counts }
+      health: { passed: report.passed, failOn: report.failOn, ...report.counts },
+      // The AL UI tests a guide is written from, those without documentation, and the pages no guide shows.
+      ...(guides ? { uiTests: { documented: guides.guides?.length ?? 0, undocumented: guides.undocumented?.length ?? 0 }, pages: { uncovered: guides.uncovered?.length ?? 0 } } : {})
     },
     sources: commonSources({ model, context }),
     config: overview.config,

@@ -218,6 +218,15 @@
                 "off"
               ]
             },
+            "table-without-permission": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "off"
+            },
             "orphan-objects": {
               "enum": [
                 "error",
@@ -587,6 +596,7 @@
               "guides",
               "map",
               "permissions",
+              "hotspots",
               "changes",
               "sources",
               "metrics"

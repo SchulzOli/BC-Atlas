@@ -214,24 +214,12 @@ and line each take a metric (the display panel, also in the list); 17, the
 list has chosen columns, groups that fold and order themselves by the sort
 column, the relationships as rows, and for user guides their own columns and
 groups, and a saved filter keeps all of it (`test/list.test.js` sorts the
-guides of the purchasing example by reach and groups them by journey).
-
-### 18. Findings as a list, and a fuller Start
-
-- **Check** opens a table of the findings: severity, rule, finding, place,
-  node; tabs by severity, a filter by rule and scope, "only new" against the
-  compared state. A row opens the node, the place the source, the rule its
-  entry in Setup.
-- `bca check` names its sources, puts the rule ID on every line, and merges
-  the same hint on many objects.
-- Start: the state by stability, security, and quality; single findings with
-  file and line under what to do now; documented UI tests and pages with a
-  guide; a tile for hotspots (changes times what depends on it); a rule for
-  tables no permission set permits.
-- **Customize** on Start: choose, order, and size the tiles, written to
-  `dashboard` from VS Code.
-
-Done when: every finding of `bca check` is one click from Start.
+guides of the purchasing example by reach and groups them by journey); 18,
+**Check** opens the findings as a table with tabs, a filter by rule and
+scope, and only what is new, `bca check` names its sources and the rule of
+every line, Start tells the state by stability, security, and quality, the
+single findings, the UI tests and pages, and the hotspots, and **Customize**
+writes `dashboard` (`test/findings.test.js`).
 
 ### 19. Guides and roles on the map
 

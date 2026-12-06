@@ -106,6 +106,27 @@ function documentationFindings(guides, model, severity) {
 }
 
 /**
+ * A table of the project that no permission set permits: no user can read or
+ * write its data. Only where the project has permission sets of its own, and
+ * not for a temporary table, which needs none.
+ */
+function unpermittedTables(model, objects, severity) {
+  if (severity === "off" || !objects.some(({ type }) => type === "permissionset")) return [];
+  // A permission set that permits by a wildcard (tabledata *) permits every table.
+  if (model.edges.some(({ kind, wildcard }) => kind === "permits" && wildcard)) return [];
+  const permitted = new Set(model.edges.filter(({ kind, to }) => kind === "permits" && to).map(({ to }) => to));
+  return objects
+    .filter((object) => object.type === "table" && !permitted.has(object.key) && String(object.metadata?.tableType ?? "").toLowerCase() !== "temporary")
+    .map((object) => finding(SEVERITIES.includes(severity) ? severity : "info", "table-without-permission",
+      `${objectLabel(object)} is in no permission set`, {
+        object: objectLabel(object),
+        fix: "Add tabledata permissions for the table to a permission set of the app.",
+        ...(object.file && !String(object.file).includes("#") ? { file: object.file } : {}),
+        ...(object.location?.line ? { line: object.location.line } : {})
+      }));
+}
+
+/**
  * Builds a health report for the model of a project (src/project.js).
  * Thresholds come from CLI options or the `check` section of .bca.json.
  * @param context { levels, guides }: what depends on what, for the rules
@@ -195,6 +216,7 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
   findings.push(...contextResponsibilities.findings);
   // Documentation of the public API (what the AL analyzers do not check).
   findings.push(...qualityFindings(objects, settings));
+  findings.push(...unpermittedTables(model, objects, severityOf("table-without-permission", settings)));
 
   // check.severities sets any rule: off takes its findings away, a level gives them that severity.
   for (let at = findings.length - 1; at >= 0; at--) {
@@ -304,12 +326,19 @@ export function healthResultLine(report) {
   return `Result: ${report.passed ? "PASSED" : "FAILED"} - ${counts.error} error(s), ${counts.warning} warning(s), ${counts.info} info (fail on: ${report.failOn})`;
 }
 
-export function formatHealthText(report, { limit = 50 } = {}) {
+/**
+ * The report as text. Every finding is a line with its rule, and a hint many findings share is
+ * said once below them.
+ * @param sources [[name, value]]: what the check read, named above the numbers
+ */
+export function formatHealthText(report, { limit = 50, sources = [] } = {}) {
   const { summary } = report;
   const labels = { error: "ERROR", warning: "WARN ", info: "INFO " };
+  const wide = Math.max(14, ...sources.map(([name]) => name.length + 2));
   const lines = [
     `BC Atlas health check - ${appLine(summary)}`,
     "",
+    ...(sources.length ? ["Read from", ...sources.map(([name, value]) => `  ${name.padEnd(wide)} ${value}`), ""] : []),
     `  Files          ${summary.files}`,
     `  Objects        ${summary.objects} (${list(summary.objectsByType)})`,
     `  Relationships  ${summary.relationships} (${list(summary.relationshipsByKind)})`,
@@ -325,14 +354,24 @@ export function formatHealthText(report, { limit = 50 } = {}) {
     lines.push("");
   }
   lines.push(report.findings.length ? "Findings" : "Findings: none");
-  for (const item of report.findings.slice(0, limit)) {
+  const shown = report.findings.slice(0, limit);
+  const rules = Math.max(0, ...shown.map(({ rule }) => rule.length));
+  shown.forEach((item, at) => {
     const location = item.file ? ` (${item.file}${item.line ? `:${item.line}` : ""})` : "";
     const metadata = item.basis
       ? ` [basis: ${item.basis}]`
       : "";
-    lines.push(`  ${labels[item.severity]}  ${item.message}${location}${metadata}`);
+    lines.push(`  ${labels[item.severity]}  ${item.rule.padEnd(rules)}  ${item.message}${location}${metadata}`);
     for (const detail of evidenceSummary(item)) lines.push(`      ${detail}`);
-  }
+    // The hint of a rule is said once, below the last finding it belongs to.
+    const hint = item.fix ?? item.help;
+    const same = (other) => other && other.rule === item.rule && other.severity === item.severity && (other.fix ?? other.help) === hint;
+    if (hint && !same(shown[at + 1])) {
+      let count = 1;
+      while (same(shown[at - count])) count++;
+      lines.push(`      ${count > 1 ? `These ${count}: ` : ""}${hint}`);
+    }
+  });
   if (report.findings.length > limit) {
     lines.push(`  ... ${report.findings.length - limit} more; --format markdown lists them all`);
   }

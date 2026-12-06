@@ -403,6 +403,56 @@ button.pill.set { border-color: var(--accent); }
 #stage[data-form="list"] #zoom [data-zoom] { display: none; }
 #stage[data-form="list"] #zoom button { border-top: 0; }
 #stage[data-form="list"]:has(#inspector:not([hidden])) #list { padding-right: calc(340px + 2 * var(--gap)); }
+/* The findings of the check: a table in place of the map. */
+#stage[data-form="findings"] :is(#where, #how, #zoom, #inspector, #story, #message) { display: none; }
+#stage[data-form="findings"] #list { padding-top: var(--gap); }
+.findings { width: min(100%, 1240px); margin: 0 auto; }
+.findings header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.findings header h2 { margin: 0; font-size: 18px; }
+.findings header p { margin: 0; color: var(--muted); }
+.findings .tabs { margin-left: auto; }
+.findings .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+.findings .tabs small { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.findings .bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; width: 100%; }
+.findings .bar .field { margin: 0; }
+.findings .bar .btn:last-child { margin-left: auto; }
+#list .findings table { width: 100%; }
+#list .findings td { white-space: normal; vertical-align: top; color: var(--text); }
+#list .findings td.severity { white-space: nowrap; text-transform: uppercase; font-size: 11.5px; letter-spacing: 0.05em; color: var(--muted); }
+#list .findings tr.error td.severity b { color: var(--error); }
+#list .findings tr.warning td.severity b { color: var(--warn); }
+#list .findings td.message { min-width: 280px; }
+#list .findings thead th { position: static; padding: 9px 14px; font-size: 12px; font-weight: 600; color: var(--muted); }
+#list .findings td:nth-child(2) code { white-space: nowrap; }
+.findings .bar .field { display: flex; align-items: center; gap: 8px; }
+.findings .bar .field span { color: var(--muted); font-size: 12.5px; }
+#list .findings td small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+#list .findings td.severity small { display: inline; color: var(--accent); }
+#list .findings code { font-size: 12.5px; overflow-wrap: anywhere; }
+#list .findings tr.lit, #setup tr.lit { background: var(--accent-soft); }
+.findings .none { padding: 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-solid); color: var(--muted); }
+button.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; cursor: pointer; }
+button.link:hover { color: var(--accent); }
+/* Start: the state by what the rules are about, the single findings, the hotspots, and Customize. */
+.tile .areas { list-style: none; margin: 0 -10px 8px; padding: 0; }
+.tile .areas li > * { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 5px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; }
+.tile .areas button:hover { background: var(--hover); }
+.tile .areas li > * > span { color: var(--muted); font-size: 12.5px; }
+.tile .areas b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #009E73; }
+.tile .areas li.error b::before { background: var(--error); }
+.tile .areas li.warning b::before { background: var(--warn); }
+.tile .areas li.info b::before { background: #2A78D6; }
+.todo.single button { grid-template-columns: 44px minmax(0, 1fr); }
+.todo.single b { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.tile .spots small { color: var(--muted); }
+.page header .btn.customize { margin-left: 8px; }
+.customize { margin: 0 0 var(--gap); padding: 18px 20px; border: 1px solid var(--accent); border-radius: 12px; background: var(--panel-solid); }
+.customize h2 { margin: 0 0 6px; font-size: 15px; }
+.customize p { margin: 0 0 10px; color: var(--muted); }
+.customize ol { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.customize li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.customize li b { flex: 1 1 180px; }
+.customize .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .chip {

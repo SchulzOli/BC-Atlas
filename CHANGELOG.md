@@ -6,6 +6,26 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Check opens the findings as a table.** Severity, rule, finding, place,
+  and node, with tabs by severity, a filter by rule or by what the rules are
+  about, a scope (an app or a namespace), and **Only new** against the
+  compared state. The node of a row opens it on the map, the place the
+  source, the rule its entry in Setup; **Show on the map** draws the rings
+  as before. `#check=list` is its address.
+- **`bca check` says more per line.** The report names what it read, every
+  finding has its rule on its line, and a hint that many findings of a rule
+  share is said once. The text of the report changed: a script that reads
+  it reads the rule after the severity now.
+- **A fuller Start.** The state is told by stability, security, and
+  quality; under what to do now are the single findings with file and line;
+  the guides tile says how many UI tests are documented and how many pages
+  have a guide; **Hotspots** lists what changes often times how many objects
+  use it (with the history of Git). Every finding is one click away.
+  **Customize** (VS Code) chooses, orders, and sizes the tiles and writes
+  `dashboard`.
+- **A rule for tables in no permission set**: `table-without-permission`,
+  off until `check.severities` sets it.
+
 - **The list, complete.** The display panel chooses more columns:
   visibility, guides, file, object ID, instability, and changed. A group
   folds with a click on its name, and sorted by a number the groups order

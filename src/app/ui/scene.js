@@ -16,7 +16,7 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "", cols: "", rows: "" });
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "", cols: "", rows: "", sev: "", rule: "", where: "", fresh: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
     changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
@@ -738,11 +738,58 @@
     guides: { title: "Documentation from tests", source: "From the AL UI tests and their documentation tags (bca docs)" },
     map: { title: "The map", source: "From the AL source and app.json" },
     permissions: { title: "Permissions", source: "From the permission sets of the AL source" },
+    hotspots: { title: "Hotspots", source: "From the history of Git and the relations: how often an object changed times how many objects use it" },
     changes: { title: "Changes", source: "From Git: the working copy against `--against` or `sources.git.against` in .bca.json" },
     sources: { title: "Read from", source: "From `sources` in .bca.json" },
     metrics: { title: "Numbers", source: "Counted in the AL source" }
   });
-  const DASHBOARD = Object.freeze([{ tile: "health" }, { tile: "todo" }, { tile: "guides" }, { tile: "permissions" }, { tile: "map", size: "wide" }, { tile: "metrics" }, { tile: "sources" }]);
+  const DASHBOARD = Object.freeze([{ tile: "health" }, { tile: "todo" }, { tile: "guides" }, { tile: "permissions" }, { tile: "hotspots" }, { tile: "map", size: "wide" }, { tile: "metrics" }, { tile: "sources" }]);
+  // What a rule of the check is about: Start tells the state by these.
+  const AREAS = Object.freeze([["stability", "Stability"], ["security", "Security"], ["quality", "Quality"]]);
+  const areaOf = (atlas, rule) => atlas.check?.rules?.find(({ id }) => id === rule)?.area ?? "quality";
+
+  /**
+   * The findings of the check as a table: what Check opens. Tabs by severity, a filter by rule (or by
+   * what the rules are about), by the app or namespace a finding is in, and only what is new against
+   * the compared state.
+   * @returns { tabs: [{ id, title, count }], rules: [{ id, title, count }], areas: [{ id, title, count }], scopes: [{ id, title }],
+   *   compared, total, rows: [{ index, severity, rule, title, area, message, fix?, file?, line?, node?, label?, fresh }] }
+   */
+  function findingsTable(atlas, found, state) {
+    const titles = new Map((atlas.check?.rules ?? []).map(({ id, title }) => [id, title]));
+    const holders = (at) => [found.holderOf.app[at], found.holderOf.module[at]].filter((holder) => holder >= 0);
+    const all = atlas.findings.map((finding, index) => {
+      const at = finding.nodes.find((node) => atlas.nodes[node].kind !== "rule");
+      const node = at === undefined ? undefined : atlas.nodes[at];
+      return {
+        index, severity: finding.severity, rule: finding.rule, title: titles.get(finding.rule) ?? finding.rule, area: areaOf(atlas, finding.rule),
+        message: finding.message, fix: finding.fix, file: finding.file ?? node?.file, line: finding.file ? finding.line : node?.line,
+        node: node?.id, label: node ? String(node.label) : undefined, at, fresh: Boolean(finding.new)
+      };
+    });
+    // The apps and namespaces that hold a finding: the scope to choose from.
+    const scopes = new Map();
+    for (const row of all) if (row.at !== undefined) for (const holder of holders(row.at)) scopes.set(atlas.nodes[holder].id, `${atlas.nodes[holder].kind === "app" ? "App" : "Namespace"}: ${atlas.nodes[holder].label}`);
+    const where = state.where && found.position.has(state.where) ? found.position.get(state.where) : -1;
+    const isArea = AREAS.some(([id]) => id === state.rule);
+    const passes = (row, { rule = true } = {}) => (!rule || !state.rule || (isArea ? row.area === state.rule : row.rule === state.rule))
+      && (where < 0 || (row.at !== undefined && holders(row.at).includes(where)))
+      && (!state.fresh || !atlas.changes || row.fresh);
+    const scoped = all.filter((row) => passes(row));
+    const count = (rows, key, value) => rows.filter((row) => row[key] === value).length;
+    const offered = all.filter((row) => passes(row, { rule: false }));
+    const rows = scoped.filter((row) => !state.sev || row.severity === state.sev)
+      .sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.rule.localeCompare(b.rule) || String(a.file ?? "").localeCompare(String(b.file ?? "")) || (a.line ?? 0) - (b.line ?? 0) || a.message.localeCompare(b.message));
+    return {
+      tabs: [{ id: "", title: "All", count: scoped.length }, ...["error", "warning", "info"].map((id) => ({ id, title: id === "info" ? "Info" : `${id[0].toUpperCase()}${id.slice(1)}s`, count: count(scoped, "severity", id) }))],
+      rules: [...new Set(offered.map(({ rule }) => rule))].sort().map((id) => ({ id, title: titles.get(id) ?? id, count: count(offered, "rule", id) })),
+      areas: AREAS.map(([id, title]) => ({ id, title, count: count(offered, "area", id) })).filter(({ count: has }) => has),
+      scopes: [...scopes].map(([id, title]) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title)),
+      compared: Boolean(atlas.changes),
+      total: all.length,
+      rows: rows.map(({ at, ...row }) => row)
+    };
+  }
   /**
    * Start: the tiles of the project in the order of `dashboard` in .bca.json, and behind every number
    * the state of the page that shows its nodes (`go`).
@@ -750,6 +797,8 @@
    */
   function dashboard(atlas, found) {
     const MAP = { area: "map", level: "objects", viewpoint: "layered" };
+    // The findings as a table: what Check opens.
+    const LIST = { area: "map", check: "list" };
     const own = atlas.nodes.flatMap((node, at) => (node.kind === "object" && !node.external && !node.removed ? [at] : []));
     const has = (id, list) => list.some((item) => item.id === id);
     const size = (view) => {
@@ -774,9 +823,15 @@
         const severities = ["error", "warning", "info"].map((severity) => {
           const findings = atlas.findings.filter((finding) => finding.severity === severity);
           const onNode = findings.some((finding) => finding.nodes.some((at) => atlas.nodes[at].kind !== "rule"));
-          return { id: severity, title: severity, count: findings.length, go: findings.length ? (onNode ? { ...MAP, status: "health", state: severity } : story("fix")) : undefined };
+          return { id: severity, title: severity, count: findings.length, go: findings.length ? { ...LIST, sev: severity } : undefined, map: findings.length && onNode ? { ...MAP, status: "health", state: severity } : undefined };
         });
-        return { passed: atlas.summary.health.passed, failOn: atlas.summary.health.failOn ?? "error", severities, story: story("fix"), go: { ...MAP, status: "health" } };
+        // By what the rules are about: the worst finding of each, and how many.
+        const areas = AREAS.map(([id, title]) => {
+          const findings = atlas.findings.filter((finding) => areaOf(atlas, finding.rule) === id);
+          const worst = findings.reduce((best, { severity }) => (RANK[severity] > (RANK[best] ?? 0) ? severity : best), "");
+          return { id, title, count: findings.length, worst, go: findings.length ? { ...LIST, rule: id } : undefined };
+        });
+        return { passed: atlas.summary.health.passed, failOn: atlas.summary.health.failOn ?? "error", severities, areas, story: story("fix"), go: { ...MAP, status: "health" }, list: LIST };
       },
       todo() {
         const rank = { error: 3, warning: 2, info: 1 };
@@ -788,7 +843,9 @@
           if (finding.nodes.some((at) => atlas.nodes[at].kind !== "rule")) rule.onNode = true;
         }
         const sorted = [...rules.values()].sort((a, b) => rank[b.severity] - rank[a.severity] || b.count - a.count || a.title.localeCompare(b.title));
-        return { rules: sorted.map(({ onNode, ...rule }) => ({ ...rule, go: onNode ? { ...MAP, status: "health", state: rule.id } : story("fix") })), story: story("fix") };
+        // The single findings, the most severe first, each with its place in the source.
+        const findings = findingsTable(atlas, found, DEFAULTS).rows.map((row) => ({ ...row, go: { ...LIST, rule: row.rule, ...(row.node ? { sel: row.node } : {}) } }));
+        return { rules: sorted.map(({ onNode, ...rule }) => ({ ...rule, go: { ...LIST, rule: rule.id } })), findings, story: story("fix"), list: LIST };
       },
       guides() {
         const guides = atlas.nodes.filter((node) => node.kind === "guide").length;
@@ -797,6 +854,13 @@
         return {
           guides: { count: guides, go: guides ? { ...MAP, viewpoint: process ? "process" : "layered", only: process ? "" : "guide" } : undefined },
           objects: own.length,
+          // The UI tests a guide is written from, and the pages a guide shows.
+          tests: atlas.summary.uiTests ? { documented: atlas.summary.uiTests.documented, total: atlas.summary.uiTests.documented + atlas.summary.uiTests.undocumented } : undefined,
+          pages: guides ? (() => {
+            const pages = own.filter((at) => atlas.nodes[at].type === "page");
+            const guided = pages.filter((at) => objectStatus(atlas, found, at, "guides") === "documented").length;
+            return { guided, total: pages.length, go: guided ? { ...MAP, only: "page", status: "guides", state: "documented" } : undefined, missing: pages.length - guided ? { ...MAP, only: "page", status: "guides", state: "reached,unreached" } : undefined };
+          })() : undefined,
           reach: guides ? ["documented", "reached", "unreached"].map((key) => ({ id: key, title: STATUS_CLASSES.guides.find(([id]) => id === key)[1], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "guides", state: key } : undefined })) : [],
           stories: atlas.stories.filter((entry) => entry.kind === "journey").map((entry) => ({ id: entry.id, title: entry.title, count: entry.steps.length, go: story(entry.id) }))
         };
@@ -837,6 +901,13 @@
         };
       },
       sources: () => ({ sources: atlas.sources, go: { area: "setup" } }),
+      // A hotspot changes often and many objects use it: a change there is likely, and it reaches far.
+      hotspots() {
+        const spots = own.map((at) => ({ at, node: atlas.nodes[at] })).filter(({ node }) => node.commits > 0 && node.usedBy > 0)
+          .map(({ node }) => ({ id: node.id, title: String(node.label), type: node.type, commits: node.commits, usedBy: node.usedBy, count: node.commits * node.usedBy, go: { ...MAP, sel: node.id, focus: node.id, direction: "in" } }))
+          .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
+        return { history: own.some((at) => atlas.nodes[at].commits !== undefined), spots: spots.slice(0, 8), more: Math.max(0, spots.length - 8), go: { ...MAP, form: "list", sort: "in", size: "commits" } };
+      },
       // A comparison comes from Git: until one is set there is nothing to count.
       changes() {
         const changes = atlas.changes;
@@ -859,7 +930,9 @@
       }
     };
     // A comparison is told first when there is one, unless .bca.json places the tiles.
-    const tiles = atlas.dashboard?.length ? atlas.dashboard : atlas.changes ? [DASHBOARD[0], { tile: "changes" }, ...DASHBOARD.slice(1)] : DASHBOARD;
+    // The hotspots need the history of Git: without it the tile is left out, unless .bca.json places it.
+    const usual = DASHBOARD.filter(({ tile }) => tile !== "hotspots" || own.some((at) => atlas.nodes[at].commits > 0));
+    const tiles = atlas.dashboard?.length ? atlas.dashboard : atlas.changes ? [usual[0], { tile: "changes" }, ...usual.slice(1)] : usual;
     return tiles.filter(({ tile }) => facts[tile] && counts_(tile)).map((entry) => ({ ...entry, title: TILES[entry.tile].title, source: TILES[entry.tile].source, size: entry.size ?? "normal", ...facts[entry.tile](entry) }));
   }
 
@@ -1856,7 +1929,7 @@
 
   root.BCA_SCENE = {
     DEFAULTS, defaultsOf, symbolOf, COLUMNS, GUIDE_COLUMNS, ROWS, listPart, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
-    index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
+    findingsTable, AREAS, index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };
 })(globalThis);

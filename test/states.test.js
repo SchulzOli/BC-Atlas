@@ -127,7 +127,7 @@ test("parse errors: the check names the file, and the view says it shows what co
     writeFileSync(path.join(directory, "Broken.al"), 'codeunit 50999 "Broken"\n{\n    procedure X(\n    begin\n  if then\n');
     const check = bca("check", directory);
     assert.equal(check.status, 1);
-    assert.match(check.stdout, /ERROR {2}The file has a syntax error, so BC Atlas read only a part of it\. Fix the syntax in the AL editor \(the AL compiler names the line\) and run again \(Broken\.al\)/u);
+    assert.match(check.stdout, /ERROR {2}parse-error +The file has a syntax error, so BC Atlas read only a part of it\. Fix the syntax in the AL editor \(the AL compiler names the line\) and run again \(Broken\.al\)/u);
     const view = bca("view", directory, "--level", "apps");
     assert.equal(view.status, 0, "what could be read is shown");
     assert.equal(view.stderr.trim(), unreadNotice(["Broken.al"]));

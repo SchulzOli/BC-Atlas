@@ -22,12 +22,23 @@ export const RULES = Object.freeze([
   { id: "undocumented-ui-test", title: "UI test without documentation", definition: "An AL UI test without `[SCENARIO]`: it drives pages, but no user guide is written from it.", default: "off", setting: severities("undocumented-ui-test") },
   { id: "contract-fallback", title: "Silent contract fallback", definition: "An implementation of an interface method that does nothing, or returns a constant, for a value of the enum that selects it. With `check.contractExpectations` a method that is required is a warning.", default: "found", setting: severities("contract-fallback") },
   { id: "context-responsibility", title: "Context responsibility", definition: "What an object of a context of `check.contexts` does that the context is not responsible for, such as writing data or committing.", default: "found", setting: severities("context-responsibility"), needs: "check.contexts" },
+  { id: "table-without-permission", title: "Table in no permission set", definition: "A table of the project that no permission set permits, where the project has permission sets: no user can read or write its data. A temporary table needs none. Off until `check.severities` sets it.", default: "off", setting: severities("table-without-permission") },
   { id: "orphan-objects", title: "Objects without relations", definition: "Objects nothing uses and that use nothing. They may be entry points, or left over.", default: "info", setting: severities("orphan-objects") },
   { id: "unresolved-references", title: "Unresolved references", definition: "References to objects that are not in the source and in no symbol package. With `.alpackages` they resolve.", default: "info", setting: severities("unresolved-references") },
   { id: "parse-error", title: "Parse error", definition: "An AL file that could not be read completely. What is in it may be missing on the map.", default: "found", setting: severities("parse-error") },
   { id: "ambiguous-reference", title: "Ambiguous reference", definition: "A name that fits more than one object, so the relation could not be drawn to one of them.", default: "found", setting: severities("ambiguous-reference") },
   { id: "symbol-package-error", title: "Symbol package error", definition: "A package of `.alpackages` that could not be read.", default: "found", setting: severities("symbol-package-error") }
 ]);
+
+// What a rule is about: whether the system holds when it changes (stability), who may do what
+// (security), or how well it reads and is documented (quality). Start tells its state by them.
+export const RULE_AREAS = Object.freeze(["stability", "security", "quality"]);
+const AREAS = {
+  stability: ["dependency-cycle", "high-fan-in", "high-fan-out", "undeclared-app-dependency", "forbidden-dependency", "contract-fallback", "context-responsibility"],
+  security: ["table-without-permission"]
+};
+/** The area of a rule; a rule that is on no list is about quality. */
+export const areaOf = (id) => RULE_AREAS.find((area) => AREAS[area]?.includes(id)) ?? "quality";
 
 export const RULE_LEVELS = Object.freeze(["error", "warning", "info", "off"]);
 const BY_ID = new Map(RULES.map((rule) => [rule.id, rule]));
@@ -62,6 +73,7 @@ export function rulesOf(check = {}, findings = []) {
     return {
       id,
       title: rule.title,
+      area: areaOf(id),
       definition: rule.definition,
       default: rule.default,
       severity: severityOf(id, check),
