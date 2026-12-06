@@ -6,7 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
-The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
+## 0.30.0 - 2026-12-06
+
+The redesign (see the [roadmap](./ROADMAP.md)): four tasks (`view`, `check`,
+`docs`, `export`) with the same names on every surface, three areas (Start,
+Map, Setup), and ArchiMate as the one vocabulary. Breaking: the commands,
+the address of the page, `.bca.json`, and the pages of the documentation
+changed, and the JSON output is gone.
 
 ### Added
 

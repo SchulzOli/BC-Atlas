@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.30.0 - 2026-12-06
+
+- **Three areas: Start, Map, and Setup.** Start is the dashboard of the
+  project; the map has three switches (level, viewpoint, and status), a list
+  next to 2D, Diagram, and 3D, and one panel for every filter; Setup shows
+  the check and the glossary and writes `.bca.json`.
+- **ArchiMate is the vocabulary** of the map, and **Export…** writes the
+  model as an ArchiMate exchange file.
+- **Compare with Git:** with `sources.git.against` in `.bca.json`, the map
+  marks what is new, changed, removed, and affected.
+- **A large project stays readable:** a map never draws more nodes than
+  `map.maxNodes`.
+- More of what an object refers to is read (`Page::"X"`, `Enum::"X"`, the
+  enum behind a field), with `tree-sitter-al` 5.4.0.
 - **Breaking: seven commands, named like the areas and the four tasks.**
   **Open Start**, **Open Map** (on the AL object at the cursor), **Run
   Check**, **Write Documentation** (`bca docs`: the pages of the system and
