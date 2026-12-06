@@ -2107,6 +2107,13 @@ test("reads the objects an expression or a property names, as the AL compiler do
       [EventSubscriber(ObjectType::Codeunit, Codeunit::Publisher, OnDone, '', false, false)] // why
       local procedure Done() begin end;
     }
+    codeunit 50111 Documented {
+      /// <example>
+      /// [EventSubscriber(ObjectType::Codeunit, Codeunit::Publisher, OnDone, '', false, false)]
+      /// local procedure Example()
+      /// </example>
+      procedure Explained() begin end;
+    }
   `;
   const result = await testing.objectsFromSource(source, "sample.al");
   const model = resolveModel({ root: ".", objects: result.objects, diagnostics: [] });
@@ -2132,6 +2139,7 @@ test("reads the objects an expression or a property names, as the AL compiler do
   assert.ok(!work.some((edge) => edge.startsWith("?")), `nothing unresolved: ${work.join("; ")}`);
   assert.deepEqual(work.filter((edge) => /Publisher/u.test(edge)), ["subscribes Publisher", "runs Publisher"],
     "what is run or subscribed to is that relation alone, also with a comment after the attribute and the event without quotes");
+  assert.deepEqual(from("Documented"), [], "a subscriber shown in a documentation comment is not one");
   const subscribes = model.edges.find(({ kind }) => kind === "subscribes");
   assert.equal(subscribes.event, "OnDone");
 });

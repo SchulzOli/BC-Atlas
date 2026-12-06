@@ -71,4 +71,4 @@ the quoted name of a qualified type). The same comparison afterwards:
 | Found by one only | 4 | 45 |
 
 The 45 are the two rows that need the type of a field. On all of BCApps the
-resolved references went from 24280 to 26697.
+resolved references went from 24280 to 26695.

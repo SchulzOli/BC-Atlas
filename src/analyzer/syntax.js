@@ -374,11 +374,22 @@ export function memberExpressionParts(node, source) {
   ];
 }
 
+const ATTRIBUTE_LINE = /^[ \t]*((?:\[[^\]\r\n]+\][ \t]*)+)(?:\/\/.*)?$/u;
+
+/**
+ * The attributes above a member: the lines before it that hold attributes,
+ * with the empty lines and the comments between them and behind them.
+ */
 export function attributesFor(node, source) {
-  const prefix = source.slice(Math.max(0, node.startIndex - 4000), node.startIndex);
-  // A comment may follow an attribute, on its line or on lines of its own.
-  const block = prefix.match(/(?:\[[^\]\r\n]+\][ \t]*(?:\/\/[^\r\n]*)?(?:\r?\n[ \t]*(?:\/\/[^\r\n]*)?)*)+$/u)?.[0] ?? "";
-  return [...block.matchAll(/\[[^\]\r\n]+\]/gu)].map(([attribute]) => attribute);
+  const lines = source.slice(Math.max(0, node.startIndex - 4000), node.startIndex).split(/\r?\n/u);
+  const found = [];
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index];
+    const attributes = line.match(ATTRIBUTE_LINE)?.[1];
+    if (attributes) found.unshift(...attributes.match(/\[[^\]\r\n]+\]/gu));
+    else if (!/^[ \t]*(?:\/\/.*)?$/u.test(line)) break;
+  }
+  return found;
 }
 
 export function enclosingActionName(node, source) {
