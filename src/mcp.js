@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 
-import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_GROUPS, VIEW_LEVELS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
+import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_GROUPS, VIEW_LEVELS, VIEW_METRICS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
 import { runHealthCheck } from "./commands/check.js";
 import { writeView } from "./commands/view.js";
 import { viewOverview } from "./app/view.js";
@@ -120,7 +120,10 @@ function createMcpServer(version = pkg.version) {
       detail: z.enum(["summary", "full"]).optional().describe("With objects: summary (default), each object in a line, the relations counted by kind; full, members and relations with their evidence"),
       form: z.enum(VIEW_FORMS).optional().describe("Form: 2d, diagram, 3d for a picture; list for a table of the same nodes, grouped like the map (format md)"),
       sort: z.enum(["name", "kind", "element", "status", "in", "out", "findings"]).optional().describe("The column a list is sorted by"),
-      size: z.enum(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]).optional(),
+      size: z.enum(VIEW_METRICS).optional(),
+      tint: z.enum(VIEW_METRICS).optional().describe("Tint the area of each group by this metric (svg, png)."),
+      ring: z.enum(VIEW_METRICS).optional().describe("A ring around each node, as wide as this metric says (svg, png)."),
+      line: z.enum(["sites"]).optional().describe("Draw each relation as thick as the places in the code it has (svg, png)."),
       group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations)"),
       select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
       theme: z.enum(["light", "dark"]).optional(),

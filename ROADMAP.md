@@ -208,20 +208,9 @@ Done since: 14, comparing with Git in the page (the **Compare** switch);
 15, every setting of the schema does something (`elements`, `relationships`,
 `map`, `important`, `export.formats`, `use` of a source), every node has a
 symbol next to its color, and Setup edits it all (`test/settings.test.js`
-fails for a key the schema accepts and no code reads).
-
-### 16. Groups that show on the graph
-
-- A group is an outlined, named area in 2D and 3D, with its numbers on it
-  (objects, instability, cohesion), and "Other apps" is one.
-- A metric tints the group and leaves the node its colour. Today coupling,
-  cohesion, and propagation recolour the nodes.
-- Four channels take any metric of the glossary: node size, group tint, ring,
-  and line thickness (the number of code sites is already on every edge).
-- Group, size, and channels in one display panel, reachable in the list too.
-
-Done when: two modules of BCApps are compared on the graph, not only in the
-list.
+fails for a key the schema accepts and no code reads); 16, a group is an
+outlined area with its name and numbers in 2D and 3D, and tint, size, ring,
+and line each take a metric (the display panel, also in the list).
 
 ### 17. The list, complete
 

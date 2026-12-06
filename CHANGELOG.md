@@ -6,6 +6,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Groups show on the graph.** In a plane and in space every group is an
+  outlined area with its name and its numbers: how many nodes, and for an
+  app or a namespace its instability and cohesion. **Other apps** is one.
+  Four channels take a metric of the glossary: **Tint** colors the area of a
+  group and leaves every node its color, **Size** and **Ring** are per node,
+  and **Line** draws a relation as thick as the places in the code it has.
+  They are in one display panel, also reachable in the list, in the address
+  of the view, and `bca view` takes them as `--tint`, `--ring`, and `--line`.
+  `--size` takes `instability`, `cohesion`, and `propagation` too.
+
 - **Every setting of `.bca.json` does something.** `elements` and
   `relationships` are applied: `show: false` leaves an element, a
   relationship, an AL type, or a relation out, `color`, `symbol`, and `dash`

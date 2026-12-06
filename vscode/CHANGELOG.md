@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Groups show on the map.** Every group is an outlined area with its name
+  and numbers; a metric tints the area and leaves the nodes their colors.
+  The display panel has **Group**, **Tint**, **Size**, **Ring**, and
+  **Line**, and is reachable in the list too.
+
 - **A symbol per node.** A table is a cylinder, a codeunit a hexagon, a page
   a box, a report a document, a permission set a person: on the map, in the
   diagram, in the list, and in the filter.

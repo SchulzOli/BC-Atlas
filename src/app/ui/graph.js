@@ -37,6 +37,8 @@
     let visible = new Uint8Array(nodes.length).fill(1);
     let shown = new Uint8Array(Math.max(kinds.length, 1)).fill(1);
     let sizes;
+    let groups;
+    let widths;
     let form = mode;
     let flat = form !== "3d";
     let alpha = 1;
@@ -69,7 +71,7 @@
     const labels = nodes.map(({ label }) => shorten(label));
     const diagram = () => form === "diagram";
     /** The picture as it is now (see picture). */
-    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, marks, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
+    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, marks, groups, widths, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
 
     function connect() {
       for (const set of neighbors) set.clear();
@@ -492,6 +494,16 @@
         settle();
         if (diagram()) arrive(before.map((start, index) => (start && boxes[index] ? start : undefined)));
         else reheat(0.45);
+      },
+      /** The groups as areas: [{ label, text, tint? }] by the index of the group, or nothing. */
+      groups(values) {
+        groups = values;
+        redraw();
+      },
+      /** How thick each relation is, by the index of the edge: 0, 1, or 2; or nothing. */
+      widths(values) {
+        widths = values;
+        redraw();
       },
       /** Sizes the nodes by a number each, or all the same without. */
       size(values) {

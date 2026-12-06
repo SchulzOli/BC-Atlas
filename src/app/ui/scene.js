@@ -16,7 +16,7 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "" });
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
     changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
@@ -31,7 +31,9 @@
   const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
   // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
   const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
-  const SIZES = Object.freeze(["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"]);
+  const SIZES = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
+  // What the thickness of a line can say: how many places in the code a relation has.
+  const LINES = Object.freeze(["sites"]);
   // What holds nodes together on the map: where they are, what they are, or what their relations say.
   const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "none"]);
   // The numbers of an app or a namespace, the same for each, so two of them compare.
@@ -1246,15 +1248,96 @@
       .some((value) => String(value ?? "").toLowerCase().includes(wanted)) ? at : -1)).filter((at) => at >= 0);
   }
 
+  /**
+   * A metric of the glossary as a number per node of a scene; below 0 where a node has none.
+   * An app and a namespace have their own instability, cohesion, and propagation; an object has the
+   * cohesion of its namespace.
+   */
+  function metricValues(view, found, by, degree) {
+    if (by === "relations") return Array.from(degree);
+    if (by === "findings") return view.entries.map(({ at }) => (at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0));
+    if (by === "instability" || by === "cohesion" || by === "propagation") {
+      const numbers = found.metrics();
+      return view.entries.map(({ node, at }) => {
+        const holder = holderMetrics(found, node, at);
+        if (holder) return holder[by];
+        if (at < 0 || node.kind !== "object" || node.external) return -1;
+        if (by === "propagation") return numbers.reach[at];
+        if (by === "cohesion") return numbers.module.get(found.holderOf.module[at])?.cohesion ?? -1;
+        const total = (node.uses ?? 0) + (node.usedBy ?? 0);
+        return total ? (node.uses ?? 0) / total : -1;
+      });
+    }
+    return view.entries.map(({ node }) => Number(node[by]) || 0);
+  }
+
   /** A number per node to size it by, or nothing for the same size. */
   function sizeValues(view, found, by, degree) {
     // Coupling reads best when what has many relations is large.
     by ||= view.view.status?.id === "coupling" ? "relations" : "";
-    if (!by) return undefined;
-    const values = by === "relations" ? Array.from(degree)
-      : by === "findings" ? view.entries.map(({ at }) => (at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0))
-        : view.entries.map(({ node }) => Number(node[by]) || 0);
+    if (!SIZES.includes(by)) return undefined;
+    const values = metricValues(view, found, by, degree);
     return values.some((value) => value > 0) ? values : undefined;
+  }
+
+  const metricText = (by, value) => (by === "propagation" ? `${(value * 100).toFixed(1)} %` : Number.isInteger(value) ? fmtCount(value) : value.toFixed(2));
+  const METRIC_WORDS = { usedBy: "used by", uses: "uses", relations: "relations", instability: "instability", cohesion: "cohesion", propagation: "propagation", lines: "lines", complexity: "complexity", commits: "commits", objects: "objects", findings: "findings" };
+
+  /**
+   * The groups of a scene as the map draws them: an outlined, named area each, with its numbers on it.
+   * A metric (`tint` of the state) tints the area and leaves every node its color: an app and a
+   * namespace by their own number, any other group by the mean of its nodes (a count by the sum).
+   * @returns [{ label, count, text, tint? }] by the index of the group; tint from 0 to 1
+   */
+  function groupFacts(view, found, state, flags) {
+    const by = SIZES.includes(state.tint) ? state.tint : "";
+    const values = by ? metricValues(view, found, by, flags.degree) : undefined;
+    const summed = by === "objects" || by === "findings" || by === "lines" || by === "commits";
+    const groups = view.groups.map((label) => ({ label, count: 0, sum: 0, with: 0 }));
+    view.nodes.forEach((node, index) => {
+      const group = groups[node.group ?? 0];
+      if (!group || !flags.nodes[index]) return;
+      group.count++;
+      if (values && values[index] >= 0) {
+        group.sum += values[index];
+        group.with++;
+      }
+    });
+    const tints = groups.map((group, at) => {
+      if (!by || !group.count) return undefined;
+      const own = view.groupMetrics?.[at]?.[by];
+      if (own !== undefined) return own >= 0 ? own : undefined;
+      return group.with ? (summed ? group.sum : group.sum / group.with) : undefined;
+    });
+    const most = Math.max(0, ...tints.filter((value) => value !== undefined));
+    return groups.map((group, at) => {
+      const metrics = view.groupMetrics?.[at];
+      const parts = [`${fmtCount(group.count)} ${group.count === 1 ? "node" : "nodes"}`];
+      for (const key of ["instability", "cohesion"]) if (metrics && metrics[key] >= 0 && key !== by) parts.push(`${key} ${metrics[key].toFixed(2)}`);
+      if (tints[at] !== undefined) parts.push(`${METRIC_WORDS[by]} ${metricText(by, tints[at])}`);
+      return { label: group.label, count: group.count, text: parts.join(" · "), ...(tints[at] !== undefined ? { tint: most > 0 ? tints[at] / most : 0, value: tints[at] } : {}) };
+    });
+  }
+
+  /** A ring per node as wide as a metric says (`ring` of the state), or nothing. */
+  function ringValues(view, found, state, degree, color = "#7C3AED") {
+    if (!SIZES.includes(state.ring)) return undefined;
+    const values = metricValues(view, found, state.ring, degree);
+    const most = Math.max(0, ...values);
+    if (!(most > 0)) return undefined;
+    return values.map((value) => (value > 0 ? { color, width: 1 + 3 * Math.sqrt(value / most) } : undefined));
+  }
+
+  /** How thick each relation is drawn (`line` of the state): 0, 1, or 2 by how many places in the code it has; or nothing. */
+  function lineWidths(view, state) {
+    if (!LINES.includes(state.line)) return undefined;
+    const most = Math.max(1, ...view.edges.map(([, , , weight]) => weight ?? 1));
+    if (most <= 1) return undefined;
+    const top = Math.log(most);
+    return Uint8Array.from(view.edges, ([, , , weight]) => {
+      const share = Math.log(Math.max(weight ?? 1, 1)) / top;
+      return share < 0.34 ? 0 : share < 0.67 ? 1 : 2;
+    });
   }
 
   /** Check: a ring per node in the color of its worst finding, or nothing. */
@@ -1627,7 +1710,7 @@
   const symbolOf = (atlas, node) => atlas.looks?.types[kindOf(node)]?.symbol ?? (node.kind === "area" ? "box" : "circle");
 
   root.BCA_SCENE = {
-    DEFAULTS, defaultsOf, symbolOf, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, defaultsOf, symbolOf, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

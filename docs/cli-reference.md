@@ -104,7 +104,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | Filter: what is left out steps back | `--dim` (in a picture) |
 | A filter saved in `.bca.json` | `--filter` |
 | Hide a kind of node or relation | `--hide`, `--off` |
-| Display: size, group | `--size`, `--group` |
+| Display: group, tint, size, ring, line | `--group`, `--tint`, `--size`, `--ring`, `--line` |
 | Click a node | `--select` (in a picture), or `--focus` |
 | Export: Picture, Drawing | `--format png`, `svg` |
 | Export: Nodes, Relations | `--format csv`, `--rows nodes` or `relations` |
@@ -135,8 +135,11 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--stories` | flag | Every story of the system as one document (`text` or `md`). |
 | `--form` | form | The form: `2d`, `diagram`, or `3d` for a picture, or `list` for a table of the same nodes, grouped like the map (`md`; also `csv`, `json`, `text`). Without it, the form the level reads best in: `diagram` for the landscape, the apps, and the business processes, `2d` for the rest. |
 | `--sort` | column | The column a list is sorted by: `name` (default), `kind`, `element`, `status`, `in`, `out`, or `findings`. Text from A to Z, numbers from the largest. |
-| `--size` | by | Size the nodes by `relations`, `usedBy`, `uses`, `lines`, `complexity`, `objects`, or `findings`. |
-| `--group` | by | Hold the nodes together by where they are (`namespace`, `app`), what they are (`kind`, `element`, `aspect`), what their relations say (`cycle`: nodes that reach each other; `community`: computed from the relations), or `none`. |
+| `--size` | metric | Size the nodes by a metric of the glossary: `relations`, `usedBy`, `uses`, `instability`, `cohesion`, `propagation`, `lines`, `complexity`, `commits`, `objects`, or `findings`. |
+| `--group` | by | Hold the nodes together by where they are (`namespace`, `app`), what they are (`kind`, `element`, `layer`, `aspect`), what their relations say (`cycle`: nodes that reach each other; `community`: computed from the relations), or `none`. In a plane and in space a group is an outlined area with its name and its numbers: how many nodes, and for an app or a namespace its instability and cohesion. |
+| `--tint` | metric | Tint the area of each group by a metric and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. |
+| `--ring` | metric | A ring around each node, as wide as a metric says. `--check` draws its own ring where a node has a finding. |
+| `--line` | by | Draw each relation as thick as `sites` says: the places in the code it has. |
 | `--select` | node | The selected node of a picture: it and its relations stand out. |
 | `--theme` | theme | Colors of a picture: `light` (default) or `dark`. |
 | `--width`, `--height` | px | Size of a picture. Default: 1440 × 900. |

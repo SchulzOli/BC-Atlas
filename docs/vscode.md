@@ -354,12 +354,30 @@ BCA_EXTENSION_MAIN=.packaged/extension/dist/extension.js npm test   # the tests 
 
 ## Groups and numbers
 
-**View › Group** holds the nodes of the map together by where they are
-(namespace, app), by what they are (type, ArchiMate element, aspect), or by
-what their relations say: **Cycle** puts nodes that reach each other in one
-group, and **Community** computes the groups from the relations alone (nodes
-with more relations to each other than to the rest, by modularity), each
-named by its most connected node.
+The display panel (the button under the zoom buttons, also in the list)
+sets what the map shows beyond its colors. **Group** holds the nodes together
+by where they are (namespace, app), by what they are (type, ArchiMate
+element, layer, aspect), or by what their relations say: **Cycle** puts nodes
+that reach each other in one group, and **Community** computes the groups
+from the relations alone (nodes with more relations to each other than to
+the rest, by modularity), each named by its most connected node.
+
+In a plane and in space a group is an outlined area with its name and its
+numbers on it: how many nodes, and for an app or a namespace its instability
+and its cohesion. What belongs to other apps is the group **Other apps**. Two
+namespaces compare on the graph that way, not only in the list.
+
+Four channels take a metric of the glossary:
+
+| Channel | Shows the metric as |
+| --- | --- |
+| **Tint** | The color of the area of each group; every node keeps its own color. An app and a namespace are tinted by their own number, any other group by the mean of its nodes. |
+| **Size** | The size of each node. |
+| **Ring** | A ring around each node, wider the higher the number. With **Check** on, a node with a finding has the ring of the finding. |
+| **Line** | The thickness of each relation: the places in the code it has. |
+
+`bca view` takes the same as `--group`, `--tint`, `--size`, `--ring`, and
+`--line` for a picture.
 
 An app and a namespace have the same five numbers, so any two compare:
 

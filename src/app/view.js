@@ -132,6 +132,9 @@ export function viewState(atlas, options = {}) {
     state.sort = oneOf(options.sort, S.SORTS, "--sort");
   }
   state.size = oneOf(options.size, S.SIZES, "--size");
+  state.tint = oneOf(options.tint, S.SIZES, "--tint");
+  state.ring = oneOf(options.ring, S.SIZES, "--ring");
+  state.line = oneOf(options.line, S.LINES, "--line");
   state.group = oneOf(options.group, S.GROUPS, "--group") || state.group;
   state.q = options.find ?? "";
   state.check = options.check ? "1" : "";
@@ -329,7 +332,9 @@ export async function renderView(workspace, options = {}) {
     visible: flags.nodes,
     shown: flags.kinds,
     highlight: lit,
-    rings: S.checks(state) ? S.rings(scene, found) : undefined,
+    rings: S.checks(state) ? S.rings(scene, found) : S.ringValues(scene, found, state, flags.degree),
+    groups: S.groupFacts(scene, found, state, flags),
+    widths: S.lineWidths(scene, state),
     marks: S.marks(atlas, scene),
     sizes: S.sizeValues(scene, found, state.size, flags.degree),
     selected: state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1,

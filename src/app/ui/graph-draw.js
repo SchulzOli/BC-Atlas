@@ -113,6 +113,16 @@
           context.stroke();
         }
       },
+      area(outline, fill, fillOpacity, stroke, strokeOpacity, width) {
+        context.beginPath();
+        for (let at = 0; at < outline.length; at++) context[at ? "lineTo" : "moveTo"](outline[at][0], outline[at][1]);
+        context.closePath();
+        context.fillStyle = rgba(fill, fillOpacity);
+        context.fill();
+        context.lineWidth = width;
+        context.strokeStyle = rgba(stroke, strokeOpacity);
+        context.stroke();
+      },
       ring(x, y, radius, color, opacity, width) {
         context.beginPath();
         context.arc(x, y, radius, 0, TAU);
@@ -191,6 +201,9 @@
         const d = outlines.map((outline) => `${outline.map(([px, py], at) => `${at ? "L" : "M"}${number(x + px * radius)} ${number(y + py * radius)}`).join("")}Z`).join("");
         parts.push(`<path d="${d}" fill="${fill ? fill.slice(0, 7) : "none"}"${fill ? ` fill-opacity="${number(opacity * 100) / 100}"` : ""}${strokeColor ? ` stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round"` : ""}/>`);
       },
+      area(outline, fill, fillOpacity, strokeColor, strokeOpacity, width) {
+        parts.push(`<path d="${outline.map(([px, py], at) => `${at ? "L" : "M"}${number(px)} ${number(py)}`).join("")}Z" fill="${fill.slice(0, 7)}" fill-opacity="${number(fillOpacity * 100) / 100}" stroke="${strokeColor.slice(0, 7)}" stroke-opacity="${number(strokeOpacity * 100) / 100}" stroke-width="${width}" stroke-linejoin="round"/>`);
+      },
       ring(x, y, radius, color, opacity, width) {
         parts.push(`<circle cx="${number(x)}" cy="${number(y)}" r="${number(radius)}" ${stroke(color, opacity, width)}/>`);
       },
@@ -244,6 +257,26 @@
     const scale = view.zoom * perspective;
     return { x: v.width / 2 + view.x + x * scale, y: v.height / 2 + view.y + y * scale, scale, depth };
   }
+
+  /** The convex outline around points [[x, y, ...]], counterclockwise from the leftmost. */
+  function hull(points) {
+    if (points.length < 3) return points;
+    const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const half = (list) => {
+      const out = [];
+      for (const point of list) {
+        while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], point) <= 0) out.pop();
+        out.push(point);
+      }
+      out.pop();
+      return out;
+    };
+    return [...half(sorted), ...half(sorted.reverse())];
+  }
+  const AROUND = Array.from({ length: 12 }, (_, at) => [Math.cos((at / 12) * TAU), Math.sin((at / 12) * TAU)]);
+  /** The color a metric tints a group with: one hue, stronger the higher the number. */
+  const TINT = "#D55E00";
 
   const radiusOf = (v, index) => {
     const value = v.sizes ? v.sizes.values[index] : 0;
@@ -344,6 +377,46 @@
       pen.lines(ground, look.muted ?? "#64748B", 0.26, 1);
     }
 
+    // The groups: an outlined, named area around the nodes of each, with its numbers on it. A metric
+    // tints the area and leaves every node its color.
+    if (!boxed && v.groups?.some((group) => group?.label)) {
+      const members = v.groups.map(() => []);
+      for (let index = 0; index < v.nodes.length; index++) if (placed[index]) members[v.nodes[index].group ?? 0]?.push(index);
+      const titles = [];
+      members.forEach((list, at) => {
+        const group = v.groups[at];
+        if (!group?.label || !list.length) return;
+        const pad = 13 * Math.min(1.6, Math.max(0.6, v.camera.zoom));
+        const around = [];
+        for (const [x, y, index] of hull(list.map((index) => [placed[index].x, placed[index].y, index]))) {
+          const reach = radiusOf(v, index) * grown(placed[index]) + pad;
+          for (const [cos, sin] of AROUND) around.push([x + cos * reach, y + sin * reach]);
+        }
+        const outline = hull(around);
+        const tinted = group.tint !== undefined;
+        pen.area(outline, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.05 + 0.3 * group.tint : 0.045, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.55 : 0.38, 1);
+        let left = Infinity;
+        let right = -Infinity;
+        let top = Infinity;
+        for (const [x, y] of outline) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+          top = Math.min(top, y);
+        }
+        titles.push({ group, x: (left + right) / 2, y: top, width: right - left });
+      });
+      // The names on top of every area, where the area has room for one.
+      for (const { group, x, y, width } of titles) {
+        const name = shorten(group.label);
+        const fits = (text, size) => (v.measure ? v.measure(text) * (size / 12) : text.length * size * 0.55) <= Math.max(width * 1.6, 150);
+        if (titles.length > 24 && !fits(name, 11.5)) continue;
+        // Its numbers under its name, where there are few enough groups to read them.
+        const numbers = group.text && (titles.length <= 24 || fits(group.text, 10)) ? group.text : "";
+        pen.text(name, x, y - (numbers ? 22 : 9), 11.5, look.text, 0.9, look.background, look.font, "middle");
+        if (numbers) pen.text(numbers, x, y - 8.5, 10, look.muted ?? "#64748B", 1, look.background, look.font, "middle");
+      }
+    }
+
     // Where a relation meets its nodes: a line, or in the diagram curves from side to side
     // through the points it passes.
     const anchors = (edge) => {
@@ -379,7 +452,10 @@
       // In space: relations behind, in the middle, and in front, each fainter or stronger.
       const behind = [];
       const front = [];
-      for (const edge of v.edges) {
+      // As thick as the places in the code a relation has, where the map is asked to say so.
+      const thick = v.widths ? [[], []] : undefined;
+      for (let at = 0; at < v.edges.length; at++) {
+        const edge = v.edges[at];
         if (edge[2] !== kind || !placed[edge[0]] || !placed[edge[1]]) continue;
         if (focus && lit(edge[0]) && lit(edge[1]) && (focus.center === undefined || edge[0] === focus.center || edge[1] === focus.center)) {
           strong.push(edge);
@@ -387,7 +463,7 @@
         }
         // A very large graph keeps one stroke per kind.
         const depth = flat || many ? 1 : (near(placed[edge[0]]) + near(placed[edge[1]])) / 2;
-        const into = depth < 0.88 ? behind : depth > 1.2 ? front : path;
+        const into = thick && v.widths[at] ? thick[v.widths[at] - 1] : depth < 0.88 ? behind : depth > 1.2 ? front : path;
         for (const value of anchors(edge)) into.push(value);
       }
       // In the overview relations stay in the background until something is selected.
@@ -399,6 +475,9 @@
         pen.lines(path, color, opacity, 1, v.kinds[kind].dash);
         if (front.length) pen.lines(front, color, Math.min(1, opacity * 1.5), 1.6, v.kinds[kind].dash);
       }
+      thick?.forEach((lines, step) => {
+        if (lines.length) pen[boxed ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, v.kinds[kind].dash);
+      });
     }
     const arrow = (edge, opacity, weight, own) => {
       const color = own ?? v.kinds[edge[2]].color ?? (v.quiet ? look.text : "#64748B");
@@ -528,7 +607,7 @@
    *   look: { background, surface, text, muted, font }, measure: (text) => width of the text at 12px }
    * @returns an SVG document as text
    */
-  function drawing(scene, { form = "2d", width = 1440, height = 900, visible, shown, highlight, rings, marks, sizes, selected = -1, look, measure } = {}) {
+  function drawing(scene, { form = "2d", width = 1440, height = 900, visible, shown, highlight, rings, marks, sizes, groups, widths, selected = -1, look, measure } = {}) {
     const { nodes, edges, kinds } = scene;
     const v = {
       nodes,
@@ -549,6 +628,8 @@
       highlight: highlight?.size ? highlight : undefined,
       rings,
       marks,
+      groups,
+      widths,
       sizes: sizes ? { values: sizes, most: Math.max(...sizes, 0) } : undefined,
       pinned: new Set(),
       degree: new Uint32Array(nodes.length),

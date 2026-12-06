@@ -392,7 +392,9 @@ button.pill.set { border-color: var(--accent); }
 #list tbody tr.dim { opacity: 0.38; }
 #list tbody:last-child tr:last-child > * { border-bottom: 0; }
 #list tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-#stage[data-form="list"] #zoom { display: none; }
+/* The list has nothing to zoom; what it is grouped by is still one click away. */
+#stage[data-form="list"] #zoom [data-zoom] { display: none; }
+#stage[data-form="list"] #zoom button { border-top: 0; }
 #stage[data-form="list"]:has(#inspector:not([hidden])) #list { padding-right: calc(340px + 2 * var(--gap)); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }

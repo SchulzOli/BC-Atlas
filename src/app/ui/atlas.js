@@ -201,8 +201,13 @@
     }
     graph.room(room, { follow: moved });
     graph.size(S.sizeValues(scene, found, state.size, flags.degree));
-    // Check: a ring in the color of the worst finding on a node.
-    graph.rings(S.checks(state) ? S.rings(scene, found) : undefined);
+    // The groups as areas with their numbers, tinted by a metric; and the lines as thick as their places in the code.
+    graph.groups(S.groupFacts(scene, found, state, flags));
+    graph.widths(S.lineWidths(scene, state));
+    // Check: a ring in the color of the worst finding on a node. Else a ring as wide as a metric says.
+    const worst = S.checks(state) ? S.rings(scene, found) : undefined;
+    const measured = S.ringValues(scene, found, state, flags.degree);
+    graph.rings(worst && measured ? worst.map((ring, index) => ring ?? measured[index]) : worst ?? measured);
     // Compared with another state: a relation that is new stands out.
     graph.marks(S.marks(atlas, scene));
 
@@ -931,7 +936,7 @@
     } else if (item.dataset.viewAct === "arrange") graph.relayout();
     else if (item.dataset.viewAct === "reset") {
       closeMenu();
-      set({ size: "", group: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
+      set({ size: "", group: DEFAULTS.group, tint: "", ring: "", line: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
     } else if (item.dataset.sync === "refresh") {
       closeMenu();
       reload("Reading the source again");
@@ -949,7 +954,7 @@
   });
   $("#forms").addEventListener("click", (event) => {
     const form = event.target.closest("button")?.dataset.form;
-    if (form) set({ form });
+    if (form) set({ form }).then(refreshMenu);
   });
   /** Check: the findings on the nodes, on and off; the status Health shows them too. */
   const check = () => set(S.checks(state) ? { check: "", status: state.status === "health" ? "" : state.status } : { check: "1" });

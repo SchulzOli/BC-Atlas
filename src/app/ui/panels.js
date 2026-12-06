@@ -24,7 +24,9 @@
     ["guides", "User guides"], ["document", "Document ID"], ["features", "Features"], ["journeys", "Journeys"], ["roles", "Roles"], ["permissions", "Permission sets"], ["actions", "Actions"],
     ["header", "Declaration"]
   ];
-  const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["commits", "Commits"], ["objects", "Objects"], ["findings", "Findings"]];
+  // The metrics of the glossary a channel of the map can show: the size of a node, the tint of a group, a ring.
+  const METRICS = [["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["instability", "Instability"], ["cohesion", "Cohesion"], ["propagation", "Propagation"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["commits", "Commits"], ["objects", "Objects"], ["findings", "Findings"]];
+  const SIZES = [["", "Same size"], ...METRICS];
 
   /** What the map shows, in a line next to the filter: how many nodes and relations. */
   const shows = (scene) => `${plural(scene.entries.length, "node")}, ${plural(scene.edges.length, "relation")}`;
@@ -138,7 +140,15 @@
     view: ({ state }) => {
       const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["layer", "Layer"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
       const select = (name, options, value) => `<label class="field"><span>${name}</span><select data-view="${name.toLowerCase()}">${options.map(([key, label]) => `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
-      return `${select("Group", groups, state.group)}${select("Size", SIZES, state.size)}
+      // One panel for what the map shows beyond its colors: the groups, and four channels that take a metric.
+      // The list has the groups as its sections; the channels are on the map.
+      if (state.form === "list") {
+        return `${select("Group", groups, state.group)}
+        <p class="text" style="color:var(--muted);font-size:12.5px">The list has a section per group, with its numbers. Tint, size, ring, and line show on the map.</p>
+        <hr><div class="actions"><button class="btn" data-view-act="reset">Reset the view</button></div>`;
+      }
+      return `${select("Group", groups, state.group)}${select("Tint", [["", "No tint"], ...METRICS], state.tint)}${select("Size", SIZES, state.size)}${select("Ring", [["", "No ring"], ...METRICS], state.ring)}${select("Line", [["", "All the same"], ["sites", "Places in the code"]], state.line)}
+        <p class="text" style="color:var(--muted);font-size:12.5px">A group is an area with its name and numbers. Tint colors the area by a metric and leaves every node its color; size and ring are per node, the line per relation.</p>
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
         <hr><div class="actions"><button class="btn" data-view-act="arrange">Arrange again</button><button class="btn" data-view-act="reset">Reset the view</button></div>`;
     },
