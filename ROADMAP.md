@@ -190,6 +190,12 @@ message.
   looked at (18.1): they bring no platform symbols of their own and read the
   same downloaded packages BC Atlas reads, so they add nothing here. Not
   tried yet, for lack of a System package: BCApps with one.
+- What to do with the experiment in `experiments/al-compiler`: on the System
+  Application the compiler library finds 195 references between objects that
+  BC Atlas does not (5.5 %), 150 of them syntax BC Atlas could read itself
+  (`Enum::"X"`, `Page::"X"`, `LookupPageId`), 45 that need the type of a
+  field. Teach the parser the first, and decide whether the second is worth
+  an optional .NET helper.
 
 ## Not planned
 
@@ -197,7 +203,9 @@ Removed on purpose, and not coming back without a new reason:
 
 - A target architecture as a model of its own: proposals, components,
   baselines. Rules on what may depend on what stay.
-- Running the AL compiler or its code analyzers.
+- Running the AL compiler or its code analyzers as part of the product. An
+  experiment compares what the compiler library finds with what BC Atlas
+  finds: `experiments/al-compiler`.
 - A stored history of the documentation by commit or release, and trend
   reports built on one. Comparing two git states on demand stores nothing
   and is not ruled out.
