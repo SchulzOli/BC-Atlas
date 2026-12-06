@@ -58,7 +58,7 @@ the graph. Three switches above the map decide what you see of it:
 
 A diagram puts the same nodes in layers, in the direction of their
 relations: who uses whom reads from left to right. In 3D, drag to turn the
-graph. The selection, the search, and what you hid in the legend stay when
+graph. The selection, the search, and what the filter leaves out stay when
 you switch.
 
 ![The objects in 3D with the findings as rings](marketing/screenshots/space.png)

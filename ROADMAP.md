@@ -197,6 +197,148 @@ message.
   filters, a field a table extension adds. Run it again after an update of
   the grammar.
 
+## Then: what the design concept still asks for
+
+The thirteen steps shipped with 0.30. A comparison of the boards in
+[`design/`](design/README.md) with the code (December 2026) found what the
+concept shows and the product does not do yet. The steps are ordered by what
+a user misses most; each ships on its own.
+
+Done since: 14, comparing with Git in the page (the **Compare** switch).
+
+### 15. Settings that are in the schema and do nothing
+
+- `elements` and `relationships` are read: `show`, `color`, `symbol`, `dash`,
+  and `dependency` (whether a relationship counts for cycles and coupling).
+- A shape per element type next to its colour, so the type reads in
+  greyscale: on the map, in the list, in the filter, and in the diagram.
+- `map.level`, `map.viewpoint`, `map.status`, `map.form`, and `map.groupBy`
+  decide what the map opens with; `groupBy` names the groups the view has.
+- `export.formats`, `use` of `sources.al` and `sources.project`, and
+  `important` beyond the glossary: what is not important is not on Start,
+  not a status, and not a finding.
+- Setup edits all of it, not only the check: a switch per term, show and
+  appearance per element and relationship, a search, "only what counts".
+  A value set back to its default leaves the file.
+
+Done when: a test fails for a key the schema accepts and no code reads.
+
+### 16. Groups that show on the graph
+
+- A group is an outlined, named area in 2D and 3D, with its numbers on it
+  (objects, instability, cohesion), and "Other apps" is one.
+- A metric tints the group and leaves the node its colour. Today coupling,
+  cohesion, and propagation recolour the nodes.
+- Four channels take any metric of the glossary: node size, group tint, ring,
+  and line thickness (the number of code sites is already on every edge).
+- Group, size, and channels in one display panel, reachable in the list too.
+
+Done when: two modules of BCApps are compared on the graph, not only in the
+list.
+
+### 17. The list, complete
+
+- Columns for visibility, guides, file, object ID, instability, and changed;
+  a column chooser.
+- Groups collapse, and order themselves by the sort column. Grouping changes
+  while the list shows.
+- A list of the relationships: from, relationship, to.
+- Grouping, sorting, and columns are part of a saved filter.
+- For guides: business role, application interface, requires, next, reach,
+  and test as columns; grouped by feature, journey, role, page, or test file.
+
+Done when: the guides of the purchasing example are sorted by reach and
+grouped by journey.
+
+### 18. Findings as a list, and a fuller Start
+
+- **Check** opens a table of the findings: severity, rule, finding, place,
+  node; tabs by severity, a filter by rule and scope, "only new" against the
+  compared state. A row opens the node, the place the source, the rule its
+  entry in Setup.
+- `bca check` names its sources, puts the rule ID on every line, and merges
+  the same hint on many objects.
+- Start: the state by stability, security, and quality; single findings with
+  file and line under what to do now; documented UI tests and pages with a
+  guide; a tile for hotspots (changes times what depends on it); a rule for
+  tables no permission set permits.
+- **Customize** on Start: choose, order, and size the tiles, written to
+  `dashboard` from VS Code.
+
+Done when: every finding of `bca check` is one click from Start.
+
+### 19. Guides and roles on the map
+
+- A permission set a guide names is a business role with an assignment to
+  the guide; the Business Process Cooperation viewpoint has three columns:
+  role, process, application interface.
+- UI tests without documentation show as dashed nodes.
+- The text of a guide reads in the inspector, in the exported file and the
+  MCP app too.
+- A viewpoint Motivation for findings and rules.
+
+Done when: the exported file of the purchasing example answers who does
+what, and reads the guide, without `bca docs`.
+
+### 20. Empty and broken states, the rest
+
+A card with one next action for: a project without `.bca.json` (set up, or
+go on with defaults), too many nodes (choose a scope, or show all anyway),
+a filter without hits (which filters, remove the last, reset), an unreadable
+file (on the map too, with open file), targets outside without symbols.
+`bca` exits with 2 where no AL is found.
+
+Done when: each state has a test that names its message and its action.
+
+### 21. Filter and inspector, the details
+
+- Scope window: search, expand and collapse all, only what is chosen,
+  procedures, the project as the root, and how much is chosen.
+- Filter: only relations that cross a module, the states without a guide and
+  changed as chips, depth "all", the ArchiMate name next to the AL name,
+  and "10 of 16 nodes" instead of what shows alone.
+- A right click makes a node the focus.
+- Inspector: implements, permitted by, guides, and procedures with events as
+  facts of an object; a button to its guides; the finding as a headline; a
+  finding links to its place. For an app: abstractness and guide reach.
+- The inside of an object in three columns: who calls, the procedures, what
+  they touch.
+
+### 22. ArchiMate, further
+
+- Application Service for public procedures and interface methods; Artifact,
+  Assessment, Plateau, and Gap as elements, so the layers Technology,
+  Motivation, and Implementation are not empty.
+- The exchange file carries procedures and events, and the AL facts as
+  `al.*` properties.
+- The diagram draws relationships in ArchiMate notation.
+- A matrix of aspect by aspect: who uses whom.
+
+### 23. Surfaces, tidied
+
+- The MCP app is read only: today it saves and removes filters in
+  `.bca.json`.
+- The exported file names its commit. VS Code exports the ArchiMate file.
+- The last of the JSON output (`bc-atlas.view/1`) and of "Layer 0 to 4" in
+  the generated pages goes.
+- Find, Check, Story, and Export on Start as on the map; curved lines in 2D;
+  the zoom in percent.
+
+### To decide
+
+Where the boards and the product disagree and neither is clearly right:
+
+- The boards label the controls in German; the product is English.
+- The boards say BC Atlas follows the theme of its host and has no setting;
+  the page has a light and dark switch.
+- The boards draw the filter as a panel that stays open; it is a menu.
+- Two boards disagree on `contains` (Assignment or Composition) and on where
+  tag validation lives (`check` or `docs --check`); the code follows one.
+- The landscape: all application components of the repository (board), or
+  the flow from interfaces to data (today).
+- The MCP tools of the inventory (`bc_atlas_docs_edit`,
+  `bc_atlas_capabilities`) against those named like the commands (today).
+
 ## Not planned
 
 Removed on purpose, and not coming back without a new reason:

@@ -329,6 +329,7 @@ export async function renderView(workspace, options = {}) {
     shown: flags.kinds,
     highlight: lit,
     rings: S.checks(state) ? S.rings(scene, found) : undefined,
+    marks: S.marks(atlas, scene),
     sizes: S.sizeValues(scene, found, state.size, flags.degree),
     selected: state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1,
     look: { ...LOOKS[theme], font: FONT },

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Compare with Git from the map.** The new **Compare** switch chooses a
+  branch, a tag, or a commit: the map shows what is new, changed, removed,
+  and affected, marks new relations, and lists it all in a panel. Nothing is
+  written to `.bca.json`.
+- **The legend is part of the filter.** The panel at the bottom left of the
+  map is gone: the **Filter** menu shows every element and relationship in
+  its color with how many show now, and a click leaves it out.
+
 ## 0.30.0 - 2026-12-06
 
 - **Three areas: Start, Map, and Setup.** Start is the dashboard of the

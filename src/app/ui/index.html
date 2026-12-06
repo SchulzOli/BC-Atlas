@@ -42,7 +42,9 @@
       <div class="segments float" id="levels" role="radiogroup" aria-label="Level: how close"></div>
       <button class="pill float menu" id="viewpoint-button" data-menu="viewpoint" aria-haspopup="true" aria-expanded="false" title="Which elements and relationships show"><span>Viewpoint</span><b id="viewpoint-name">Layered</b></button>
       <button class="pill float menu" id="status-button" data-menu="status" aria-haspopup="true" aria-expanded="false" title="What the colors say"><span>Status</span><b id="status-name">None</b></button>
+      <button class="pill float menu" id="compare-button" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span><b id="compare-name">Off</b></button>
       <button class="pill float menu" id="filter-button" data-menu="filter" aria-haspopup="true" aria-expanded="false" title="Scope, focus, elements, relationships, and state (F)"><b>Filter</b></button>
+      <span id="shows" class="pill float" aria-live="polite" hidden></span>
       <nav id="trail" class="pill float" aria-label="Where the map is" hidden></nav>
       <div id="chips" class="chips" aria-label="Active filters"></div>
     </div>
@@ -55,7 +57,6 @@
         <button role="radio" data-form="list" aria-checked="false" title="A table of the same nodes, grouped like the map (4)">List</button>
       </div>
     </div>
-    <aside id="legend" class="float" aria-label="Legend" hidden></aside>
     <aside id="inspector" class="float" aria-label="Selected node" aria-live="polite" hidden></aside>
     <div id="zoom" class="float" role="group" aria-label="Zoom">
       <button data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">+</button>

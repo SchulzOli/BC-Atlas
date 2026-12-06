@@ -156,3 +156,79 @@ test("with Git as a source every object says how often it changes, and no name o
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("the page compares with a state of Git that is chosen there: what changed, new relations, new findings, and the procedures inside", async () => {
+  const { createService } = await import("../src/app/service.js");
+  const directory = repositoryOf("multi-app");
+  try {
+    git(directory, "tag", "v1");
+    // The quote management reads the price groups now (a relation that was not there), and has a procedure more.
+    edit(path.join(directory, "sales", "Quotes.al"), (text) => text.replace('        PricingMgt: Codeunit "CON Pricing Mgt.";\n    begin', '        PricingMgt: Codeunit "CON Pricing Mgt.";\n        PriceGroup: Record "CON Price Group";\n    begin\n        if PriceGroup.FindFirst() then;')
+      .replace("    [EventSubscriber(", "    procedure Archive()\n    begin\n    end;\n\n    [EventSubscriber("));
+    const workspace = new Workspace(directory, {}, { live: true });
+    const service = createService(workspace);
+
+    // Nothing is compared until a state is chosen; the states are the branches and tags of the repository.
+    assert.equal((await service.call("atlas")).changes, undefined);
+    const states = await service.call("compareStates");
+    assert.equal(states.repository, true);
+    assert.equal(states.current, "feature");
+    assert.deepEqual(states.refs.map(({ name, kind }) => `${kind} ${name}`).sort(), ["branch feature", "branch main", "tag v1"]);
+    assert.deepEqual([states.against, states.configured], ["", ""]);
+    await assert.rejects(service.call("compare", { against: "nowhere" }), /Git has no branch, tag, or commit "nowhere"/u);
+
+    assert.deepEqual(await service.call("compare", { against: "main" }), { against: "main" });
+    assert.equal((await service.call("compareStates")).against, "main");
+    const atlas = await service.call("atlas");
+    const id = (label, type) => atlas.nodes.find((node) => node.label === label && (!type || node.type === type)).id;
+    assert.equal(atlas.nodes.find((node) => node.label === "CON Quote Mgt.").change, "changed");
+    // The variable is a use, the FindFirst a read: two kinds of relation between the same two objects.
+    assert.deepEqual(atlas.changes.relations.new.map(([from, to, kind]) => [from, to, kind].join(" ")).sort(), ["reads", "uses"].map((kind) => [id("CON Quote Mgt."), id("CON Price Group"), kind].join(" ")));
+    assert.deepEqual(atlas.changes.relations.removed, []);
+    const fresh = atlas.findings.filter((finding) => finding.new);
+    assert.ok(fresh.length >= 1 && fresh.every(({ message }) => /Archive|CON Quote Mgt\./u.test(message)), JSON.stringify(fresh));
+    assert.equal(atlas.changes.findings.new, fresh.length);
+    // A finding that says something else now is a new one, and the one of before is gone.
+    assert.deepEqual(atlas.changes.findings.fixed.map(({ rule, message }) => `${rule}: ${message.split(": ").at(-1)}`), ["undocumented-public-api: Recalculate"]);
+    const number = Object.fromEntries(atlas.changes.numbers.map(({ id: key, before, now }) => [key, now - before]));
+    assert.equal(number.objects, 0);
+    assert.ok(number.relations > 0);
+    assert.equal(number.findings, fresh.length - atlas.changes.findings.fixed.length);
+
+    // What the panel says, and the relation that is new on the map.
+    const found = S.index(atlas);
+    const compared = S.comparison(atlas, found);
+    assert.deepEqual(compared.objects.changed.map(({ label }) => label), ["CON Quote Mgt."]);
+    assert.ok(compared.objects.changed[0].affects >= 1 && compared.objects.changed[0].via.includes("calls"), "the page that calls it is affected");
+    assert.deepEqual(compared.relations.new.map(({ fromLabel, toLabel, kind }) => `${fromLabel} ${kind} ${toLabel}`).sort(), ["CON Quote Mgt. reads CON Price Group", "CON Quote Mgt. uses CON Price Group"]);
+    const state = { ...S.DEFAULTS, level: "objects", status: "changes" };
+    const scene = S.scene(atlas, found, state);
+    const marked = [...S.marks(atlas, scene).keys()].map((at) => scene.edges[at]).map(([from, to, kind]) => `${scene.entries[from].node.label} ${scene.kinds[kind].kind} ${scene.entries[to].node.label}`);
+    assert.deepEqual(marked.sort(), ["CON Quote Mgt. reads CON Price Group", "CON Quote Mgt. uses CON Price Group"]);
+    assert.equal(S.marks(atlas, S.scene(atlas, found, { ...state, status: "" })), undefined, "only where the changes show");
+    const menu = P.menus.compare({ atlas, state, live: true, compared, states: await service.call("compareStates") });
+    assert.match(menu, /The working copy against <b>main<\/b> \([0-9a-f]{8}\)\. 1 object changed · 0 new · 0 removed/u);
+    assert.match(menu, /CON Quote Mgt\. → CON Price Group/u);
+    assert.match(menu, /data-compare="v1"/u);
+    assert.match(menu, /data-compare="main"[^>]*aria-current="true"/u);
+    assert.match(menu, /Stop comparing/u);
+    assert.match(P.menus.compare({ atlas: { ...atlas, changes: undefined }, state, live: false }), /exported without a comparison/u);
+    assert.match(P.menus.compare({ atlas, state, live: true, states: { repository: false, reason: "This project is in no Git repository, so there is nothing to compare with." } }), /Nothing to compare with\.<\/b> This project is in no Git repository/u);
+
+    // Inside the object the procedures say which of them changed.
+    const inside = await service.call("inside", { id: id("CON Quote Mgt.") });
+    const change = Object.fromEntries(inside.nodes.map((node) => [node.label.replace(/\(.*$/u, ""), node.change]));
+    assert.equal(change.Recalculate, "changed");
+    assert.equal(change.Archive, "changed");
+    assert.equal(change.RoundPrice, undefined);
+    const within = S.scene(atlas, found, { ...state, inside: id("CON Quote Mgt.") }, inside);
+    assert.equal(Object.fromEntries(within.classes.map(({ key, count }) => [key, count])).changed >= 2, true);
+
+    // Off again: nothing is compared, and nothing was written.
+    assert.deepEqual(await service.call("compare", { against: "" }), { against: "" });
+    assert.equal((await service.call("atlas")).changes, undefined);
+    assert.equal(existsSync(path.join(directory, ".bca.json")), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

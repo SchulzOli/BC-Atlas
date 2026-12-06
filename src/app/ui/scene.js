@@ -637,6 +637,8 @@
       let key;
       if (mode === "coupling") key = coupling;
       else if (mode === "cohesion" || mode === "propagation") key = metricStatus(atlas, found, node, at, mode);
+      // Inside an object the single procedures say whether they changed.
+      else if (mode === "changes" && (node.kind === "member" || at < 0)) key = node.change ?? "same";
       else if (node.kind === "object" || node.kind === "guide") key = at >= 0 ? objectStatus(atlas, found, at, mode) : "free";
       else key = holderStatus(atlas, found, Array.isArray(node.objects) ? node.objects : (HOLDERS[node.kind] && at >= 0 ? found.holderOf[node.kind].flatMap((holder, object) => (holder === at ? [object] : [])) : []), mode);
       const [, label, color] = STATUS_CLASSES[mode].find(([id]) => id === key);
@@ -766,6 +768,8 @@
         return {
           against: changes.against,
           commit: changes.commit,
+          findings: { new: atlas.findings.filter((finding) => finding.new).length, fixed: changes.findings?.fixed.length ?? 0 },
+          relations: changes.relations?.new.length ?? 0,
           classes: Object.keys(WORDS).map((key) => ({ id: key, title: WORDS[key], count: counts[key] ?? 0, go: counts[key] ? { ...MAP, status: "changes", state: key } : undefined })),
           guides: changes.guides.map((title) => ({ id: title, title, go: { ...MAP, status: "changes", viewpoint: has("process", atlas.viewpoints) ? "process" : "layered", q: title } })),
           hot: own.filter((at) => atlas.nodes[at].commits > 1).sort((a, b) => atlas.nodes[b].commits - atlas.nodes[a].commits || atlas.nodes[a].label.localeCompare(atlas.nodes[b].label)).slice(0, 5)
@@ -1258,6 +1262,70 @@
     });
   }
 
+  /**
+   * What a comparison with another Git state says, for its panel: the objects that changed, are new, or are gone,
+   * each with what it affects and through which relations; the relations and findings that came and went; the numbers.
+   * @returns { against, commit, counts, objects: { changed, new, removed: [{ id, label, type, file, affects, via: [kind] }] },
+   *   affected, relations: { new, removed: [{ from, to, fromLabel, toLabel, kind }] }, findings: { new: [finding], fixed }, numbers, guides } or undefined
+   */
+  function comparison(atlas, found) {
+    const changes = atlas.changes;
+    if (!changes) return undefined;
+    // Who uses each object, and how: what a change of it reaches directly.
+    const users = new Map();
+    for (const [from, to, relation] of atlas.edges) {
+      const [user, used] = [atlas.nodes[from], atlas.nodes[to]];
+      if (user.kind !== "object" || user.external || used.kind !== "object" || !used.change || used.change === "affected" || from === to) continue;
+      const entry = users.get(to) ?? users.set(to, { nodes: new Set(), kinds: new Set() }).get(to);
+      entry.nodes.add(from);
+      entry.kinds.add(atlas.relations[relation].kind);
+    }
+    const objects = { changed: [], new: [], removed: [] };
+    let affected = 0;
+    atlas.nodes.forEach((node, at) => {
+      if (node.kind !== "object" || !node.change) return;
+      if (node.change === "affected") affected++;
+      else objects[node.change]?.push({ id: node.id, label: node.label, type: node.type, file: node.file, affects: users.get(at)?.nodes.size ?? 0, via: [...users.get(at)?.kinds ?? []].sort() });
+    });
+    for (const rows of Object.values(objects)) rows.sort((a, b) => b.affects - a.affects || a.label.localeCompare(b.label));
+    const label = (id) => (found.position.has(id) ? atlas.nodes[found.position.get(id)].label : id);
+    const told = (rows) => (rows ?? []).map(([from, to, kind]) => ({ from, to, fromLabel: label(from), toLabel: label(to), kind }));
+    return {
+      against: changes.against,
+      commit: changes.commit,
+      counts: changes.counts,
+      objects,
+      affected,
+      relations: { new: told(changes.relations?.new), removed: told(changes.relations?.removed) },
+      findings: { new: atlas.findings.filter((finding) => finding.new), fixed: changes.findings?.fixed ?? [] },
+      numbers: changes.numbers ?? [],
+      guides: changes.guides ?? []
+    };
+  }
+
+  /**
+   * The relations of a scene that are new against the compared state, to draw them strong: by the index of the edge.
+   * Where the scene has no relation of the new kind between the two (a viewpoint merges kinds), all between them count.
+   * @returns Map(edge index => color), or nothing
+   */
+  function marks(atlas, view, color = "#009E73") {
+    const fresh = atlas.changes?.relations?.new;
+    if (!fresh?.length || view.view.status?.id !== "changes") return undefined;
+    const kinds = new Map();
+    for (const [from, to, kind] of fresh) (kinds.get(`${from}\n${to}`) ?? kinds.set(`${from}\n${to}`, new Set()).get(`${from}\n${to}`)).add(kind);
+    const between = new Map();
+    view.edges.forEach(([from, to, kind], at) => {
+      const key = `${view.entries[from].node.id}\n${view.entries[to].node.id}`;
+      if (!kinds.has(key)) return;
+      const entry = between.get(key) ?? between.set(key, { all: [], same: [] }).get(key);
+      entry.all.push(at);
+      if (kinds.get(key).has(view.kinds[kind].kind)) entry.same.push(at);
+    });
+    const marked = new Map();
+    for (const { all, same } of between.values()) for (const at of same.length ? same : all) marked.set(at, color);
+    return marked.size ? marked : undefined;
+  }
+
   /** The nodes that stand out: the step of a story, else what a search finds. A Set of indexes, or nothing. */
   function lights(atlas, view, state) {
     const story = atlas.stories.find(({ id }) => id === state.story);
@@ -1539,7 +1607,7 @@
 
   root.BCA_SCENE = {
     DEFAULTS, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
-    index, scene, shown, matches, sizeValues, rings, highlight, kindOf, into, trail, viewpointsOf,
+    index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };
 })(globalThis);

@@ -103,7 +103,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | Filter: focus, its direction, and a path | `--focus`, `--depth`, `--direction`, `--path` |
 | Filter: what is left out steps back | `--dim` (in a picture) |
 | A filter saved in `.bca.json` | `--filter` |
-| The legend: hide a kind of node or relation | `--hide`, `--off` |
+| Hide a kind of node or relation | `--hide`, `--off` |
 | Display: size, group | `--size`, `--group` |
 | Click a node | `--select` (in a picture), or `--focus` |
 | Export: Picture, Drawing | `--format png`, `svg` |

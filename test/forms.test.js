@@ -126,7 +126,7 @@ test("in the page the list is a real table, and the selection survives a change 
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`file://${file}#level=objects&viewpoint=process`);
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.equal(await page.getAttribute('#forms [data-form="diagram"]', "aria-checked"), "true", "the processes open as a diagram");
 
     await page.click('#forms [data-form="list"]');

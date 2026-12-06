@@ -167,7 +167,7 @@
   // Everything a picture needs is in one object, so the canvas of the page
   // and a drawing made without a browser are the same picture:
   // { nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes,
-  //   camera, width, height, hover, selected, highlight, rings, sizes, pinned,
+  //   camera, width, height, hover, selected, highlight, rings, marks, sizes, pinned,
   //   degree, neighbors, look, measure, place? }
   // place(index) says where a node is drawn while it glides from one layout to another.
   const shorten = (label) => (String(label).length > 34 ? `${String(label).slice(0, 33)}…` : String(label));
@@ -360,8 +360,8 @@
         if (front.length) pen.lines(front, color, Math.min(1, opacity * 1.5), 1.6, v.kinds[kind].dash);
       }
     }
-    const arrow = (edge, opacity, weight) => {
-      const color = v.kinds[edge[2]].color ?? (v.quiet ? look.text : "#64748B");
+    const arrow = (edge, opacity, weight, own) => {
+      const color = own ?? v.kinds[edge[2]].color ?? (v.quiet ? look.text : "#64748B");
       const line = anchors(edge);
       let tipX;
       let tipY;
@@ -390,6 +390,11 @@
       for (const edge of v.edges) if (v.shown[edge[2]] && placed[edge[0]] && placed[edge[1]]) arrow(edge, boxed ? 0.7 : 0.55, 1);
     }
     for (const edge of strong) arrow(edge, 0.95, 1.8);
+    // What is marked stands out in its own color: a relation that is new against the compared state.
+    for (const [at, color] of v.marks ?? []) {
+      const edge = v.edges[at];
+      if (edge && v.shown[edge[2]] && placed[edge[0]] && placed[edge[1]]) arrow(edge, 1, 2.6, color);
+    }
 
     // The titles of the columns of a diagram that has them.
     if (boxed) {
@@ -468,11 +473,11 @@
    * layouts and the same picture as on the canvas, settled before it is
    * drawn, so the same scene gives the same drawing every time.
    * @param scene { title, nodes: [{ label, group, color }], edges, kinds, groups }
-   * @param options { form: "2d" | "diagram" | "3d", width, height, visible, shown, highlight, rings, sizes, selected,
+   * @param options { form: "2d" | "diagram" | "3d", width, height, visible, shown, highlight, rings, marks, sizes, selected,
    *   look: { background, surface, text, muted, font }, measure: (text) => width of the text at 12px }
    * @returns an SVG document as text
    */
-  function drawing(scene, { form = "2d", width = 1440, height = 900, visible, shown, highlight, rings, sizes, selected = -1, look, measure } = {}) {
+  function drawing(scene, { form = "2d", width = 1440, height = 900, visible, shown, highlight, rings, marks, sizes, selected = -1, look, measure } = {}) {
     const { nodes, edges, kinds } = scene;
     const v = {
       nodes,
@@ -492,6 +497,7 @@
       selected,
       highlight: highlight?.size ? highlight : undefined,
       rings,
+      marks,
       sizes: sizes ? { values: sizes, most: Math.max(...sizes, 0) } : undefined,
       pinned: new Set(),
       degree: new Uint32Array(nodes.length),

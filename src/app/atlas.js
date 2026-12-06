@@ -18,6 +18,7 @@
 // }
 import { addGuides, GUIDE_COLOR, journeyStories, withGuides } from "./atlas-guides.js";
 import path from "node:path";
+import { findingKey } from "../against.js";
 import { AL_TYPE_ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIONSHIP_DEFINITIONS, RELATION_RELATIONSHIPS, elementOf, relationshipOf } from "../archimate.js";
 import { RELATION_STYLES, TYPE_STYLES } from "../styles.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
@@ -425,7 +426,14 @@ export async function createAtlas(workspace) {
   const overview = await workspace.overview();
   const unread = [...new Set(report.findings.filter(({ rule }) => rule === "parse-error").map(({ file }) => file).filter(Boolean))].sort();
   // Git: what is new, changed, removed, and affected against another state, and how often each object changes.
-  const changes = markChanges(graph, await workspace.changes(), (await workspace.model()).options.projectRoot);
+  const changes = markChanges(graph, await workspace.changes(), (await workspace.model()).options.projectRoot, {
+    links: (await workspace.levels()).object.edges,
+    // The findings as the check reports them, in the order of `findings`: what makes one the same in two states.
+    keys: (await workspace.health()).report.findings.map(findingKey),
+    findings,
+    summary: report.summary,
+    guides: guides?.guides?.length ?? 0
+  });
 
   // What the switches offer: a level, a viewpoint, or a status with nothing in it is left out.
   const kinds = new Set(graph.nodes.map(({ kind }) => kind));
@@ -502,9 +510,13 @@ export async function createAtlas(workspace) {
  * Marks what changed against another Git state on the graph: `change` of a node is new, changed,
  * removed, or affected (it uses something that changed; a guide, when a page it shows did), and
  * `commits` is how often its file changed. What was removed comes back as a node of its own.
- * @returns { against, commit, counts: { new, changed, removed, affected }, guides: [label] } or undefined
+ * A finding that was not there is `new`.
+ * @param today { links, keys, findings, summary, guides }: the relations between objects, the findings with what makes each the same, and the numbers of today
+ * @returns { against, commit, counts: { new, changed, removed, affected }, guides: [label],
+ *   relations: { new: [[from id, to id, kind]], removed: [...] }, findings: { new, fixed: [{ severity, rule, message }] },
+ *   numbers: [{ id, title, before, now }] } or undefined
  */
-function markChanges(graph, changes, projectRoot) {
+function markChanges(graph, changes, projectRoot, today = {}) {
   if (!changes) return undefined;
   const fileOf = (node) => (node.file ? path.resolve(projectRoot, node.file) : undefined);
   const perFile = new Map();
@@ -547,7 +559,48 @@ function markChanges(graph, changes, projectRoot) {
   for (const at of guides) if (!graph.nodes[at].change) graph.nodes[at].change = "affected";
   const counts = { new: 0, changed: 0, removed: 0, affected: 0 };
   for (const node of graph.nodes) if (node.change) counts[node.change]++;
-  return { against: changes.against, commit: changes.commit.slice(0, 8), counts, guides: [...guides].map((at) => graph.nodes[at].label).sort((a, b) => a.localeCompare(b)) };
+  // Relations between objects that are there in both states: a new or a removed object says the rest itself.
+  const { base } = changes;
+  const both = (id) => base.nodes.has(id) && graph.has(id) && !graph.nodes[graph.at(id)].removed;
+  const relations = { new: [], removed: [] };
+  const now = new Map();
+  for (const link of today.links ?? []) {
+    now.set(`${link.source}\n${link.target}`, new Set(Object.keys(link.kinds ?? {})));
+    if (!both(link.source) || !both(link.target)) continue;
+    const before = base.links?.get(`${link.source}\n${link.target}`);
+    for (const kind of Object.keys(link.kinds ?? {})) if (!before?.has(kind)) relations.new.push([link.source, link.target, kind]);
+  }
+  for (const [key, kinds] of base.links ?? []) {
+    const [source, target] = key.split("\n");
+    if (!both(source) || !both(target)) continue;
+    for (const kind of kinds) if (!now.get(key)?.has(kind)) relations.removed.push([source, target, kind]);
+  }
+  // Findings: the ones of today that were not there, and the ones that are gone.
+  let fresh = 0;
+  const still = new Set(today.keys ?? []);
+  (today.findings ?? []).forEach((finding, at) => {
+    if (today.keys?.[at] === undefined || base.findings?.has(today.keys[at])) return;
+    finding.new = true;
+    fresh++;
+  });
+  const fixed = [...base.findings ?? []].filter(([key]) => !still.has(key)).map(([, finding]) => finding);
+  const was = base.numbers;
+  const numbers = was && today.summary ? [
+    { id: "objects", title: "Objects", before: was.objects, now: today.summary.objects },
+    { id: "relations", title: "Relations", before: was.relations, now: today.summary.relationships },
+    { id: "cycles", title: "Cycles", before: was.cycles, now: today.summary.cycles },
+    { id: "guides", title: "User guides", before: was.guides, now: today.guides ?? 0 },
+    { id: "findings", title: "Findings", before: base.findings.size, now: today.findings?.length ?? 0 }
+  ] : [];
+  return {
+    against: changes.against,
+    commit: changes.commit.slice(0, 8),
+    counts,
+    guides: [...guides].map((at) => graph.nodes[at].label).sort((a, b) => a.localeCompare(b)),
+    relations,
+    findings: { new: fresh, fixed },
+    numbers
+  };
 }
 
 /**
@@ -571,6 +624,12 @@ export async function createInside(workspace, id) {
   });
   const object = index.objects.get(id);
   if (!object) return undefined;
+  // Against another Git state: a procedure changed when a changed line is one of its own; in a new object all are new.
+  const changes = await workspace.changes().catch(() => undefined);
+  const touched = changes?.base && object.file ? changes.files.get(path.resolve((await workspace.model()).options.projectRoot, object.file)) : undefined;
+  const fresh = Boolean(changes?.base) && !changes.base.nodes.has(id);
+  const changeOf = (line, lines) => (fresh || touched?.status === "new" ? "new"
+    : touched && line && touched.ranges.some(([from, to]) => from <= line + (lines ?? 1) - 1 && to >= line) ? "changed" : undefined);
   const nodes = [];
   const member = new Map();
   const add = (name, type, facts = {}) => {
@@ -590,7 +649,8 @@ export async function createInside(workspace, id) {
       lines: procedure.metadata?.lines,
       complexity: procedure.metadata?.complexity,
       about: procedure.metadata?.documentation,
-      header: procedure.header
+      header: procedure.header,
+      change: changeOf(procedure.location?.line, procedure.metadata?.lines)
     });
   }
   const edges = [];

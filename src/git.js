@@ -72,6 +72,39 @@ export async function gitChanges(folder, ref) {
   return { root, ref, commit, files };
 }
 
+/**
+ * The states of a repository a comparison can name: its branches and tags, the last changed first.
+ * @returns { repository: true, current, refs: [{ name, kind: "branch" | "remote" | "tag" }] }, or { repository: false, reason }
+ */
+export async function gitRefs(folder, { most = 60 } = {}) {
+  const root = await findGitRoot(folder);
+  if (!root) return { repository: false, reason: "This project is in no Git repository, so there is nothing to compare with." };
+  try {
+    const current = (await run(root, ["rev-parse", "--abbrev-ref", "HEAD"]).catch(() => "")).trim();
+    const KINDS = { "refs/heads/": "branch", "refs/remotes/": "remote", "refs/tags/": "tag" };
+    const refs = [];
+    for (const line of (await run(root, ["for-each-ref", "--sort=-committerdate", `--count=${most}`, "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"])).split("\n")) {
+      const prefix = Object.keys(KINDS).find((start) => line.startsWith(start));
+      // origin/HEAD only points at another branch.
+      if (prefix && !line.endsWith("/HEAD")) refs.push({ name: line.slice(prefix.length), kind: KINDS[prefix] });
+    }
+    return { repository: true, current: current === "HEAD" ? "" : current, refs };
+  } catch (error) {
+    return { repository: false, reason: error.message };
+  }
+}
+
+/** Says whether Git knows a state, with the message of gitChanges() when it does not. */
+export async function verifyRef(folder, ref) {
+  const root = await findGitRoot(folder);
+  if (!root) throw new Error(`${folder} is in no Git repository, so there is nothing to compare with`);
+  try {
+    return (await run(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).trim();
+  } catch (error) {
+    throw new Error(/not installed/u.test(error.message) ? error.message : `Git has no branch, tag, or commit "${ref}" to compare with; git fetch may bring it`);
+  }
+}
+
 const KEPT = /\.(al|json|code-workspace)$/iu;
 
 /** Writes the files of a tar archive that the analysis reads below `target`. */

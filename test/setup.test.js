@@ -184,7 +184,7 @@ test("the exported file shows Setup read only, and a count leads to the map", { 
     assert.equal(await page.$$eval("#setup select, #setup input", (controls) => controls.length), 0);
     assert.equal(await page.$$eval("#setup tr[data-rule]", (rows) => rows.length), RULES.length);
     await page.click('#setup tr[data-rule="undocumented-public-api"] button.link');
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.match(page.url(), /state=undocumented-public-api/u);
     assert.deepEqual(errors, []);
   } finally {

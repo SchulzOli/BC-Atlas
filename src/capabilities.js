@@ -167,7 +167,7 @@ export function createCapabilities(version) {
           dim: flag("What the filter leaves out steps back in a picture instead of going away.", { group: FILTER }),
           filter: string("A filter of .bca.json (filters) by its name; the options above add to it or change it.", { group: FILTER, value: "name" }),
           find: string("What Find does: in a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them.", { group: SELECTION, value: "text" }),
-          hide: string("Kinds of node to leave out, as the legend names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
+          hide: string("Kinds of node to leave out, as the filter names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           off: string("Kinds of relation to leave out (uses, reads, permits, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           check: flag("What Check does: a ring on every node with a finding in a picture; the findings with their fixes below each node in text.", { group: SELECTION }),
           story: string("A story instead of a part of the map: its steps with their texts. With --step, the nodes of that step, where the step shows them.", { group: "Stories", value: "id" }),

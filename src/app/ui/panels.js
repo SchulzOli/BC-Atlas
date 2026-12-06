@@ -1,4 +1,4 @@
-// The HTML of the panels of the view: the legend, the inspector, the story
+// The HTML of the panels of the view: the inspector, the story
 // bar, and the menus. Pure templates: they get what to show and return
 // markup; atlas.js owns the state and the events. Registers BCA_PANELS.
 (() => {
@@ -20,15 +20,8 @@
   ];
   const SIZES = [["", "Same size"], ["relations", "Relations"], ["usedBy", "Used by"], ["uses", "Uses"], ["lines", "Lines of code"], ["complexity", "Complexity"], ["commits", "Commits"], ["objects", "Objects"], ["findings", "Findings"]];
 
-  /** The legend: what shows, its classes of node and kinds of relation to switch on and off. */
-  function legend(scene, { hidden, off, fold }) {
-    const counts = new Map();
-    for (const edge of scene.edges) counts.set(edge[2], (counts.get(edge[2]) ?? 0) + 1);
-    return `
-      <div class="where"><b>${esc(scene.title)}</b><span>${plural(scene.entries.length, "node")}, ${plural(scene.edges.length, "relation")}</span><button class="fold" data-fold aria-expanded="${!fold}" title="${fold ? "Show the legend" : "Hide the legend"}" aria-label="Legend"></button>${fold ? "" : `<p>${esc(scene.summary)}</p>`}</div>
-      ${fold ? "" : `<div class="chips">${scene.classes.map((entry) => `<button class="chip ${hidden.has(String(entry.key)) ? "off" : ""}" data-class="${esc(entry.key)}" title="Show or hide"><i style="color:${esc(entry.color)}"></i>${esc(entry.label)} <small>${fmt(entry.count)}</small></button>`).join("")}</div>
-      ${scene.kinds.length && !scene.flow ? `<div class="chips">${scene.kinds.map((kind, index) => `<button class="chip ${off.has(kind.kind) ? "off" : ""}" data-kind="${esc(kind.kind)}" title="Show or hide"><i class="line ${kind.dash ? "dash" : ""}" style="color:${esc(kind.color)}"></i>${esc(kind.kind)} <small>${fmt(counts.get(index) ?? 0)}</small></button>`).join("")}</div>` : ""}`}`;
-  }
+  /** What the map shows, in a line next to the filter: how many nodes and relations. */
+  const shows = (scene) => `${plural(scene.entries.length, "node")}, ${plural(scene.edges.length, "relation")}`;
 
   /**
    * The inspector of the selected node: its facts, what can be done with it,
@@ -95,6 +88,45 @@
     // What the colors say; none: what each node is.
     status: ({ atlas, state }) => `<h3>Status: what the colors say</h3>${[{ id: "", title: "None", summary: "Each node in the color of what it is." }, ...atlas.statuses].map((status) =>
       `<button class="item line" role="menuitemradio" data-set-status="${esc(status.id)}" title="${esc(status.summary)}" ${status.id === state.status ? 'aria-current="true"' : ""}><b>${esc(status.title)}</b><small>${esc(status.summary)}</small></button>`).join("")}`,
+    // The comparison with another Git state: what it says, and the states to compare with.
+    compare: ({ atlas, state, live, compared, states, hide = new Set() }) => {
+      const MOST = 8;
+      const more = (rows) => (rows.length > MOST ? `<li><small>and ${fmt(rows.length - MOST)} more</small></li>` : "");
+      const reach = (row) => (row.affects ? `affects ${plural(row.affects, "object")} through ${row.via.join(", ")}` : "");
+      const objects = (title, rows) => (rows.length ? `<h3>${title} <small>${fmt(rows.length)}</small></h3><ul class="rows" data-part="${title.toLowerCase()}">${rows.slice(0, MOST).map((row) =>
+        `<li><small>${esc(row.type ?? "")}</small><button data-compare-go="${esc(row.id)}" title="${esc(row.file ?? "")}">${esc(row.label)}</button>${row.file || reach(row) ? `<small class="wide">${esc([row.file, reach(row)].filter(Boolean).join(" · "))}</small>` : ""}</li>`).join("")}${more(rows)}</ul>` : "");
+      const relations = (title, rows) => (rows.length ? `<h3>${title} <small>${fmt(rows.length)}</small></h3><ul class="rows" data-part="relations">${rows.slice(0, MOST).map((row) =>
+        `<li><small>${esc(row.kind)}</small><button data-compare-go="${esc(row.from)}">${esc(row.fromLabel)} → ${esc(row.toLabel)}</button></li>`).join("")}${more(rows)}</ul>` : "");
+      const findings = (title, rows, go) => (rows.length ? `<h3>${title} <small>${fmt(rows.length)}</small></h3>${rows.slice(0, MOST).map((finding) =>
+        `<div class="finding ${esc(finding.severity)}"><b>${esc(finding.severity)} · ${esc(finding.rule)}</b><p>${rich(finding.message)}</p>${go && finding.file ? `<p class="fix">${esc(finding.file)}${finding.line ? `:${finding.line}` : ""}</p>` : ""}</div>`).join("")}${rows.length > MOST ? `<p class="text"><small>and ${fmt(rows.length - MOST)} more</small></p>` : ""}` : "");
+      const said = compared ? (() => {
+        const { objects: of, counts } = compared;
+        const parts = [`${plural(of.changed.length, "object")} changed`, `${fmt(of.new.length)} new`, `${fmt(of.removed.length)} removed`, `${fmt(compared.affected)} affected`,
+          ...(compared.relations.new.length || compared.relations.removed.length ? [`${plural(compared.relations.new.length, "relation")} new, ${fmt(compared.relations.removed.length)} gone`] : []),
+          `${plural(compared.findings.new.length, "finding")} new, ${fmt(compared.findings.fixed.length)} fixed`];
+        const only = state.status === "changes" && hide.has("same");
+        const any = counts.new + counts.changed + counts.removed + counts.affected > 0;
+        return `
+          <p class="text" data-part="summary">The working copy against <b>${esc(compared.against)}</b> (${esc(compared.commit)}). ${parts.join(" · ")}.</p>
+          <div class="actions">${any ? `<button class="btn primary" data-compare-act="only" aria-pressed="${only}" title="Leaves out what is as it was">${only ? "Show everything" : "Only what changed"}</button>` : ""}<button class="btn" data-compare-act="map">Show on the map</button>${live ? '<button class="btn" data-compare="">Stop comparing</button>' : ""}</div>
+          ${objects("Changed", of.changed)}${objects("New", of.new)}${objects("Removed", of.removed)}
+          ${relations("New relations", compared.relations.new)}${relations("Relations that are gone", compared.relations.removed)}
+          ${findings("New findings", compared.findings.new, true)}${findings("Fixed findings", compared.findings.fixed)}
+          ${compared.guides.length ? `<h3>User guides to look at again <small>${fmt(compared.guides.length)}</small></h3><p class="text">${compared.guides.slice(0, MOST).map(esc).join(", ")}${compared.guides.length > MOST ? `, and ${fmt(compared.guides.length - MOST)} more` : ""}</p>` : ""}
+          ${compared.numbers.length ? `<h3>Numbers, then and now</h3><dl class="facts" data-part="numbers">${compared.numbers.map(({ title, before, now }) => `<dt>${esc(title)}</dt><dd>${fmt(before)} → <b>${fmt(now)}</b>${now === before ? "" : ` <small>(${now > before ? "+" : "−"}${fmt(Math.abs(now - before))})</small>`}</dd>`).join("")}</dl>` : ""}
+          <hr>`;
+      })() : "";
+      if (!live) return `${said}<p class="text" style="color:var(--muted)">${compared ? "An exported file keeps the comparison it was written with." : "This file was exported without a comparison."} <code>bca export --against main</code> writes one against a branch, a tag, or a commit.</p>`;
+      if (!states?.repository) return `${said}<p class="text"><b>Nothing to compare with.</b> ${esc(states?.reason ?? "Git could not be asked.")}</p>`;
+      const KINDS = { branch: "branch", remote: "remote branch", tag: "tag" };
+      const offered = states.refs.filter(({ name }) => name !== states.current);
+      return `${said}
+        <h3>Compare the working copy with</h3>
+        ${offered.length ? `<div class="refs">${offered.map(({ name, kind }) => `<button class="item line" role="menuitemradio" data-compare="${esc(name)}" ${name === states.against ? 'aria-current="true"' : ""}><b>${esc(name)}</b><small>${KINDS[kind]}${name === states.configured ? " · in .bca.json" : ""}</small></button>`).join("")}</div>` : `<p class="text" style="color:var(--muted)">No other branch or tag${states.current ? ` than ${esc(states.current)}` : ""} yet.</p>`}
+        <label class="field wide"><span>A commit</span><input type="text" id="compare-ref" placeholder="HEAD~1, a hash, a tag" autocomplete="off" spellcheck="false"></label>
+        <div class="actions"><button class="btn" data-compare-act="ref">Compare</button></div>
+        <p class="text" style="color:var(--muted);font-size:12.5px">For this session: nothing is stored. <code>sources.git.against</code> in .bca.json keeps a state for everyone.</p>`;
+    },
     story: ({ atlas, state }) => `${atlas.stories.map((story) => `<button class="item" role="menuitem" data-set-story="${esc(story.id)}" ${story.id === state.story ? 'aria-current="true"' : ""}><b>${esc(story.title)}</b><span>${plural(story.steps.length, "step")}</span><small>${esc(story.summary)}</small></button>`).join("")}
       <hr><p class="text" style="color:var(--muted);font-size:12.5px">A story is generated from the source. It explains, documents, tests, or demonstrates the system on the graph, and saves as Markdown.</p>`,
     view: ({ state }) => {
@@ -104,8 +136,9 @@
         ${state.focus ? `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3].map((depth) => `<option ${String(depth) === state.depth ? "selected" : ""}>${depth}</option>`).join("")}</select></label>` : ""}
         <hr><div class="actions"><button class="btn" data-view-act="arrange">Arrange again</button><button class="btn" data-view-act="reset">Reset the view</button></div>`;
     },
-    // One place for every filter: saved ones, the scope, the focus, elements, relationships, state, and hide or dim.
-    filter: ({ atlas, scene, state, now, names, live }) => {
+    // One place for every filter, and the key of the map: saved filters, the scope, the focus, what the
+    // colors say, elements, relationships (each with how many show), state, and hide or dim.
+    filter: ({ atlas, scene, state, now, names, live, hide = new Set(), off = new Set() }) => {
       const S = globalThis.BCA_SCENE;
       const only = S.split(now.only);
       const out = new Set(only.exclude.map((name) => name.toLowerCase()));
@@ -113,12 +146,27 @@
       const states = new Set(asked.length ? asked : S.SEVERITIES);
       const scope = S.split(now.in);
       const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
-      const chip = (attribute, key, label, off, color) => `<button class="chip ${off ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!off}" title="Show or leave out">${color ? `<i style="color:${esc(color)}"></i>` : ""}${esc(label)}</button>`;
+      const chip = (attribute, key, label, out, color, count, line) => `<button class="chip ${out ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!out}" title="Show or leave out">${color ? `<i ${line ? `class="line ${line === "dash" ? "dash" : ""}" ` : ""}style="color:${esc(color)}"></i>` : ""}${esc(label)}${count ? ` <small>${fmt(count)}</small>` : ""}</button>`;
+      // How many of each show now: the nodes of this project by what they are, the relations by their kind.
+      const shown = new Map();
+      for (const { node } of scene.entries) {
+        if (node.external) continue;
+        const type = node.kind === "object" || node.kind === "member" ? node.type : node.kind;
+        shown.set(type, (shown.get(type) ?? 0) + 1);
+      }
+      const drawn = new Map();
+      for (const edge of scene.edges) drawn.set(scene.kinds[edge[2]].kind, (drawn.get(scene.kinds[edge[2]].kind) ?? 0) + 1);
+      // What the colors say: the classes of a status, or what is not an element of its own (other apps).
+      const status = scene.view.status;
+      const classChip = (entry) => chip("data-filter-class", entry.key, entry.label, hide.has(String(entry.key)) || hide.has(String(entry.label)), entry.color, entry.count);
       const types = [...new Map(atlas.nodes.filter(({ kind }) => kind !== "rule").map((node) => [node.kind === "object" ? node.type : node.kind, node.color])).entries()].sort(([a], [b]) => a.localeCompare(b));
       const relations = atlas.relations.filter(({ kind }) => !["error", "warning", "info"].includes(kind));
       const saved = Object.keys(atlas.filters ?? {});
       const direction = [["both", "Both sides"], ["in", "What leads to it"], ["out", "What it leads to"]];
+      const known = new Set(types.map(([type]) => type));
+      const others = status ? [] : scene.classes.filter((entry) => !known.has(String(entry.label)));
       return `
+        <p class="text shows"><b>${esc(scene.title)}</b> ${shows(scene)}. <span>${esc(scene.summary)}</span></p>
         ${saved.length ? `<h3>Saved in .bca.json</h3>${saved.map((name) => `<div class="step"><button class="item" role="menuitemradio" data-filter-use="${esc(name)}" ${name === state.filter ? 'aria-current="true"' : ""}><b>${esc(name)}</b></button>${live ? `<button class="mini" data-filter-drop="${esc(name)}" title="Remove from .bca.json" aria-label="Remove ${esc(name)}">×</button>` : ""}</div>`).join("")}<hr>` : ""}
         <h3>Scope</h3>
         <p class="text">${scope.include.length || scope.exclude.length ? `${scope.include.length ? `Only ${esc(scope.include.map(short).join(", "))}` : "Everything"}${scope.exclude.length ? `, without ${esc(scope.exclude.map(short).join(", "))}` : ""}.` : "The whole project."}</p>
@@ -129,10 +177,11 @@
           <label class="field"><span>Direction</span><select data-view="direction">${direction.map(([key, label]) => `<option value="${key === "both" ? "" : key}" ${(now.direction || "both") === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
           <div class="actions">${names.selected && !names.path ? `<button class="btn" data-filter-act="path">Path to ${esc(names.selected)}</button>` : ""}${names.path ? `<button class="btn" data-filter-act="nopath">Near it, not the path</button>` : ""}<button class="btn" data-filter-act="nofocus">Show all</button></div>`
           : `<p class="text" style="color:var(--muted)">${names.selected ? "" : "Select a node first. "}Only a node and what is near it, where it leads, or the way to another node.</p>${names.selected ? `<div class="actions"><button class="btn" data-filter-act="focus">Focus on ${esc(names.selected)}</button></div>` : ""}`}
+        ${status ? `<h3>Status: ${esc(status.title)}</h3><div class="chips" data-part="classes">${scene.classes.map(classChip).join("")}</div>` : ""}
         <h3>Elements</h3>
-        <div class="chips">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()), color)).join("")}</div>
+        <div class="chips" data-part="elements">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()) || hide.has(type), color, shown.get(type))).join("")}${others.map(classChip).join("")}</div>
         <h3>Relationships</h3>
-        <div class="chips">${relations.map(({ kind, color }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()), color)).join("")}</div>
+        <div class="chips" data-part="relationships">${relations.map(({ kind, color, dash }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()) || off.has(kind), color, drawn.get(kind), dash ? "dash" : "solid")).join("")}</div>
         <h3>State</h3>
         <div class="chips">${[["error", "with an error"], ["warning", "with a warning"], ["info", "with an info"], ["none", "without a finding"]].map(([key, label]) => chip("data-filter-state", key, label, !states.has(key))).join("")}</div>
         <hr>
@@ -239,13 +288,15 @@
         <p>The working copy against <b>${esc(tile.against)}</b> (${esc(tile.commit)}).</p>
         <div class="nums">${tile.classes.map((entry) => number(entry, entry.id)).join("")}</div>
         ${tile.guides.length ? `<h3>${plural(tile.guides.length, "user guide")} to look at again</h3><div class="ways"><div>${tile.guides.slice(0, 8).map((guide) => `<button class="way" ${to(guide.go)}><b>${esc(guide.title)}</b></button>`).join("")}</div></div>${tile.guides.length > 8 ? `<p>And ${fmt(tile.guides.length - 8)} more.</p>` : ""}` : `<p>No user guide shows a page that changed.</p>`}
+        <p data-part="findings">${plural(tile.findings.new, "finding")} new, ${fmt(tile.findings.fixed)} fixed${tile.relations ? `; ${plural(tile.relations, "relation")} new` : ""}.</p>
         ${tile.hot.length ? `<h3>Changes most often</h3><div class="nums small">${tile.hot.map((entry) => number(entry)).join("")}</div>` : ""}
-        <div class="actions"><button class="btn" ${to(tile.go)}>Open the changes</button></div>`
-        : `<p class="big">Nothing to compare with</p><p>Name a branch, tag, or commit: <code>--against main</code>, or <code>sources.git.against</code> in .bca.json.</p>`)
+        <div class="actions"><button class="btn" ${to(tile.go)}>Open the changes</button><button class="btn" data-menu="compare" aria-haspopup="true">What changed</button></div>`
+        : `<p class="big">Nothing to compare with</p><p>Name a branch, tag, or commit: <code>--against main</code>, or <code>sources.git.against</code> in .bca.json.</p><div class="actions"><button class="btn" data-menu="compare" aria-haspopup="true">Compare</button></div>`)
     };
     const tone = (tile) => (tile.tile === "health" ? ` state ${tile.severities.find(({ count }) => count)?.id ?? ""}` : "");
     return `
-      <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p></header>
+      <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p>
+        <button class="btn compare" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span> <b>${esc(atlas.changes?.against ?? "Off")}</b></button></header>
       ${atlas.unread?.length ? `<p class="notice" data-notice="unread"><b>${plural(atlas.unread.length, "file")} with a syntax error:</b> ${esc(atlas.unread.slice(0, 5).join(", "))}${atlas.unread.length > 5 ? `, and ${fmt(atlas.unread.length - 5)} more` : ""}. The map shows what could be read of ${atlas.unread.length === 1 ? "it" : "them"}; fix the syntax in the AL editor and the rest appears.</p>` : ""}
       <div class="tiles">${tiles.map((tile) => `
         <section class="tile ${tile.size === "wide" ? "wide" : ""}${tone(tile)}" data-tile="${esc(tile.tile)}">
@@ -344,5 +395,5 @@
       </form>`;
   }
 
-  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, legend, inspector, storyBar, list, chips, scope, change, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, chips, scope, change, menus, start, setup };
 })();

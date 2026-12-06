@@ -59,6 +59,7 @@
     let selected = -1;
     let highlight;
     let rings;
+    let marks;
     let frame = 0;
     let destroyed = false;
     // Until someone moves or zooms the picture, it keeps everything in the window.
@@ -68,7 +69,7 @@
     const labels = nodes.map(({ label }) => shorten(label));
     const diagram = () => form === "diagram";
     /** The picture as it is now (see picture). */
-    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
+    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, marks, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
 
     function connect() {
       for (const set of neighbors) set.clear();
@@ -516,6 +517,11 @@
       /** A ring around nodes, by index: { color, width }, or nothing. */
       rings(values) {
         rings = values;
+        redraw();
+      },
+      /** Relations that stand out, by the index of the edge: Map(index => color), or nothing. */
+      marks(values) {
+        marks = values?.size ? values : undefined;
         redraw();
       },
       /** Starts the layout again and lets go of every node that was put somewhere. */

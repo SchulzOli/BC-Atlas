@@ -157,7 +157,7 @@ test("in the exported file a click on a number shows its nodes on the map", { sk
 
     const count = Number(await page.innerText('#start [data-number="undocumented-public-api"] b'));
     await page.click('#start [data-number="undocumented-public-api"]');
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.match(page.url(), /state=undocumented-public-api/u);
     assert.match(await page.innerText("#chips"), /State: undocumented-public-api/u);
     await page.click('#forms [data-form="list"]');

@@ -6,6 +6,22 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Compare with Git, in the page.** A switch **Compare** next to Viewpoint
+  and Status, and on Start, chooses the branch, tag, or commit the working
+  copy is compared with: in VS Code and the MCP app without touching
+  `.bca.json`, for the session. Its panel lists what changed, is new, and is
+  gone with the file and what each affects, the relations and findings that
+  came and went, and the numbers then and now. A relation that is new is
+  drawn strong on the map, the procedures inside an object say which of them
+  changed, and **Only what changed** leaves the rest out. Without Git the
+  switch is grey and says why. The view service answers `compareStates` and
+  `compare`.
+- **The legend is part of the filter.** The panel at the bottom left of the
+  map is gone: the **Filter** menu names the elements and relationships in
+  their colors and lines with how many show now, what the colors of a status
+  say, and the other apps, and a click leaves each out. How many nodes and
+  relations show stands next to the button.
+
 ## 0.30.0 - 2026-12-06
 
 The redesign (see the [roadmap](./ROADMAP.md)): four tasks (`view`, `check`,

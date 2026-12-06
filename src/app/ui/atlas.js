@@ -29,6 +29,9 @@
 
   let atlas;
   let found;
+  // Git: the states the map can be compared with (where something answers), and the status of before a comparison.
+  let states;
+  let statusBefore;
   let position = new Map();
   let findingsOf = new Map();
   const insides = new Map();
@@ -184,7 +187,7 @@
       applied.form = form;
     }
 
-    // What shows: classes and kinds of relation switched off in the legend.
+    // What shows: classes and kinds of relation switched off.
     flags = S.shown(scene, state, atlas);
     const showKey = `${state.hide}\n${state.off}`;
     if (applied.show !== showKey) {
@@ -195,6 +198,8 @@
     graph.size(S.sizeValues(scene, found, state.size, flags.degree));
     // Check: a ring in the color of the worst finding on a node.
     graph.rings(S.checks(state) ? S.rings(scene, found) : undefined);
+    // Compared with another state: a relation that is new stands out.
+    graph.marks(S.marks(atlas, scene));
 
     // What stands out: the step of a story, else what the search finds.
     const query = state.q.trim();
@@ -217,7 +222,7 @@
     message(scene.entries.length ? "" : "<b>Nothing to show here.</b><span>This part of the source has no such nodes.</span>");
     toolbar();
     chips();
-    legend();
+    shows();
     inspector();
     storyBar(story, step);
     remember();
@@ -395,6 +400,7 @@
     $("#project-name").textContent = atlas.title;
     document.title = `${atlas.title} · BC Atlas`;
     if (state.area === "map" && scene) mapBar();
+    comparePill();
     const counts = { error: 0, warning: 0, info: 0 };
     for (const finding of atlas.findings) counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
     const total = counts.error + counts.warning || counts.info;
@@ -459,7 +465,11 @@
       const side = { in: "what leads to ", out: "what follows from " }[state.direction] ?? "near ";
       parts.push({ key: "focus", label: state.path && nodeLabel(state.path) ? `Path: ${nodeLabel(state.focus)} to ${nodeLabel(state.path)}` : `${side[0].toUpperCase()}${side.slice(1)}${nodeLabel(state.focus)}${Number(state.depth) > 1 ? `, ${state.depth} steps` : ""}` });
     }
-    for (const item of list(state.hide)) parts.push({ key: `hide:${item}`, label: `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
+    for (const item of list(state.hide)) {
+      // Of a comparison, what is as it was: said as what stays.
+      const changed = item === "same" && state.status === "changes";
+      parts.push({ key: `hide:${item}`, label: changed ? "Only what changed" : `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
+    }
     for (const item of list(state.off)) parts.push({ key: `off:${item}`, label: `No ${item}` });
     if (state.dim && parts.length) parts.push({ key: "dim", label: "Dimmed", title: "What the filter leaves out steps back. Click to hide it instead" });
     return parts;
@@ -577,27 +587,13 @@
     dialog.showModal();
   }
 
-  let folded;
-  function legend() {
-    const element = $("#legend");
+  /** Next to the filter: how many nodes and relations show. What they are is the key in the filter menu. */
+  function shows() {
+    const element = $("#shows");
     element.hidden = !scene.entries.length;
-    // The overview explains itself by its columns: its legend starts folded.
-    // The list needs the room, too.
-    const fold = folded ?? (innerWidth < 720 || Boolean(scene.flow) || S.formOf(atlas, state) === "list");
-    element.innerHTML = P.legend(scene, { hidden: list(state.hide), off: list(state.off), fold });
-    element.dataset.folded = String(fold);
+    element.textContent = P.shows(scene);
+    element.title = `${scene.title}: ${scene.summary}`;
   }
-  $("#legend").addEventListener("click", (event) => {
-    if (event.target.closest("[data-fold]")) {
-      folded = $("#legend").dataset.folded !== "true";
-      return legend();
-    }
-    const chip = event.target.closest(".chip");
-    if (!chip) return undefined;
-    if (chip.dataset.class !== undefined) set({ hide: toggled(state.hide, chip.dataset.class) });
-    else set({ off: toggled(state.off, chip.dataset.kind) });
-    return undefined;
-  });
 
   // ------------------------------------------------------------- inspector
   function inspector() {
@@ -737,7 +733,7 @@
   function menuHtml(button) {
     const now = S.effective(atlas, found, state);
     const names = { focus: nodeLabel(now.focus), path: nodeLabel(now.path), selected: state.sel && state.sel !== now.focus ? nodeLabel(state.sel) : "" };
-    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS });
+    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS, hide: list(state.hide), off: list(state.off), compared: S.comparison(atlas, found), states });
   }
   /** A menu that stays open while its switches change shows what they are now. */
   function refreshMenu() {
@@ -752,8 +748,10 @@
   function showMenu(button) {
     if (openMenu === button) return closeMenu();
     closeMenu();
-    if (!atlas || !scene) return undefined;
+    // The comparison is told on Start too, where no map is drawn yet.
+    if (!atlas || (!scene && button.dataset.menu !== "compare")) return undefined;
     const popover = $("#popover");
+    popover.dataset.menu = button.dataset.menu;
     popover.innerHTML = menuHtml(button);
     popover.hidden = false;
     const box = button.getBoundingClientRect();
@@ -768,13 +766,66 @@
     return undefined;
   }
   for (const button of $$("[data-menu]")) button.addEventListener("click", () => showMenu(button));
+  // Start is written anew with every atlas: its menus are found when they are asked for.
+  $("#start").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-menu]");
+    if (button) showMenu(button);
+  });
+
+  // ---------------------------------------------------------------- compare
+  /** The switch of the comparison: the state it compares with, and how much changed. */
+  function comparePill() {
+    const on = atlas.changes;
+    const reason = !LIVE && !on ? "This file was exported without a comparison. bca export --against main writes one."
+      : LIVE && states && !states.repository ? states.reason : "";
+    const total = on ? on.counts.new + on.counts.changed + on.counts.removed : 0;
+    const pill = $("#compare-button");
+    pill.classList.toggle("set", Boolean(on));
+    pill.innerHTML = `<span>Compare</span><b id="compare-name">${esc(on?.against ?? "Off")}</b>${total ? `<span class="count" title="${plural(total, "object")} new, changed, or removed">${fmt(total)}</span>` : ""}`;
+    for (const button of $$('[data-menu="compare"]')) {
+      button.setAttribute("aria-disabled", String(Boolean(reason)));
+      button.title = reason || (on ? `The working copy against ${on.against} (${on.commit})` : "Compare the working copy with another state of Git");
+    }
+  }
+  /** Compares with another state of Git, or with none (""): the status shows the changes, and gives way to the one of before. */
+  async function compareWith(ref) {
+    closeMenu();
+    try {
+      await call("compare", { against: ref });
+    } catch (error) {
+      return toast(error.message);
+    }
+    if (ref && state.status !== "changes") statusBefore = state.status;
+    await reload(ref ? `Comparing with ${ref}` : "Reading");
+    if (ref) return atlas.changes ? set({ status: "changes", hide: "" }) : undefined;
+    return state.status === "changes" || !atlas.statuses.some(({ id }) => id === state.status) ? set({ status: statusBefore ?? "", hide: "" }) : render();
+  }
+  $("#popover").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.id === "compare-ref" && event.target.value.trim()) compareWith(event.target.value.trim());
+  });
   addEventListener("pointerdown", (event) => {
     if (openMenu && !event.target.closest("#popover, [data-menu]")) closeMenu();
   });
   $("#popover").addEventListener("click", async (event) => {
     const item = event.target.closest("button");
     if (!item) return;
-    if (item.dataset.setViewpoint) {
+    if (item.dataset.compare !== undefined) compareWith(item.dataset.compare);
+    else if (item.dataset.compareGo) {
+      // An object of the comparison: on the map, selected, in the colors of the changes.
+      closeMenu();
+      set({ area: "map", level: "objects", viewpoint: "layered", status: "changes", inside: "", focus: "", story: "", q: "", sel: item.dataset.compareGo });
+    } else if (item.dataset.compareAct === "ref") {
+      const ref = $("#compare-ref").value.trim();
+      if (ref) compareWith(ref);
+      else toast("Name a branch, a tag, or a commit first.");
+    } else if (item.dataset.compareAct === "map") {
+      closeMenu();
+      set({ area: "map", status: "changes", story: "" });
+    } else if (item.dataset.compareAct === "only") {
+      // Only what changed: what is as it was steps out, and comes back the same way.
+      const only = state.status === "changes" && list(state.hide).has("same");
+      set({ area: "map", status: "changes", story: "", hide: only ? toggled(state.hide, "same") : [...list(state.status === "changes" ? state.hide : ""), "same"].join("|") }).then(refreshMenu);
+    } else if (item.dataset.setViewpoint) {
       closeMenu();
       set({ viewpoint: item.dataset.setViewpoint, story: "", hide: "", off: "" });
     } else if (item.dataset.setStatus !== undefined) {
@@ -797,7 +848,16 @@
     } else if (item.dataset.filterDrop) dropFilter(item.dataset.filterDrop).then(refreshMenu);
     else if (item.dataset.filterOnly) {
       const now = S.effective(atlas, found, state);
-      set({ only: toggled(now.only, `!${item.dataset.filterOnly}`) }).then(refreshMenu);
+      const name = item.dataset.filterOnly;
+      // What a link or `bca view` hid by name comes back the same way.
+      if (list(state.hide).has(name)) set({ hide: toggled(state.hide, name) }).then(refreshMenu);
+      else if (list(state.off).has(name)) set({ off: toggled(state.off, name) }).then(refreshMenu);
+      else set({ only: toggled(now.only, `!${name}`) }).then(refreshMenu);
+    } else if (item.dataset.filterClass !== undefined) {
+      // A class of the status, or the other apps: by its key, or by its name when a link said it so.
+      const entry = scene.classes.find(({ key }) => String(key) === item.dataset.filterClass);
+      const named = entry && list(state.hide).has(String(entry.label)) ? String(entry.label) : item.dataset.filterClass;
+      set({ hide: toggled(state.hide, named) }).then(refreshMenu);
     } else if (item.dataset.filterState) {
       const now = S.effective(atlas, found, state);
       // The chips are the four severities; a rule or a reach that is asked for stays as it is.
@@ -911,6 +971,7 @@
     try {
       if (text !== "Reading" && LIVE) await call("refresh").catch(() => undefined);
       await load();
+      if (LIVE) states = await call("compareStates").catch((error) => ({ repository: false, reason: error.message }));
       tiles = undefined;
       applied = { ...applied, key: undefined };
       await render();
