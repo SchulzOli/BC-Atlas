@@ -2070,6 +2070,17 @@ test("reads the objects an expression or a property names, as the AL compiler do
         field(3; Parent; Code[10]) { TableRelation = Header; }
         field(4; State; Enum State) { }
       }
+      trigger OnInsert() begin if Kind = Kind::Order then; end;
+    }
+    tableextension 50112 "Header Ext" extends Header {
+      fields { field(50100; Later; Enum State) { } }
+    }
+    page 50113 "Header Part" {
+      SourceTable = Header;
+      trigger OnOpenPage() var Chosen: Enum "Doc. Kind"; begin
+        if Rec.Later = Rec.Later::Open then;
+        if Chosen = Chosen::Order then;
+      end;
     }
     page 50103 "Header List" { CardPageId = "Header Card"; SourceTable = Header; }
     page 50104 "Header Card" { SourceTable = Header; }
@@ -2136,9 +2147,13 @@ test("reads the objects an expression or a property names, as the AL compiler do
   assert.ok(work.includes("uses Doc. Kind (enumvalue)"), "\"X\"::Value, where X is an enum");
   assert.ok(work.includes("uses Doc. Kind"), "a type with its namespace and a dot in its name");
   assert.ok(!work.some((edge) => /Status/u.test(edge)), "a variable before :: is no object, and nothing unresolved");
+  assert.ok(work.includes("uses State (enumvalue)"), "Header.State::Open: the enum behind the field of a record");
   assert.ok(!work.some((edge) => edge.startsWith("?")), `nothing unresolved: ${work.join("; ")}`);
   assert.deepEqual(work.filter((edge) => /Publisher/u.test(edge)), ["subscribes Publisher", "runs Publisher"],
     "what is run or subscribed to is that relation alone, also with a comment after the attribute and the event without quotes");
+  assert.ok(from("Header").includes("uses Doc. Kind (enumvalue)"), "Kind::Order in the table: the field of the table itself");
+  assert.deepEqual(from("Header Part").filter((edge) => /enumvalue/u.test(edge)), ["uses State (enumvalue)", "uses Doc. Kind (enumvalue)"],
+    "Rec of a page is its source table, with the fields of the table's extensions; a variable of an enum names its enum");
   assert.deepEqual(from("Documented"), [], "a subscriber shown in a documentation comment is not one");
   const subscribes = model.edges.find(({ kind }) => kind === "subscribes");
   assert.equal(subscribes.event, "OnDone");

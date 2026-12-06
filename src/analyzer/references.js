@@ -258,7 +258,15 @@ export function referencesFor(objectNode, source, file) {
         const target = second && qualifiedNameAt(second, source);
         if (target) add(node, { target, targetType: "enum", kind: "uses", property: "enum" });
       } else if (["identifier", "quoted_identifier"].includes(first?.type) && second) {
-        add(node, { target: cleanName(nodeText(first, source)), targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true });
+        const target = cleanName(nodeText(first, source));
+        // The name alone may also be a variable of an enum, or a field of the record at hand.
+        add(node, { target, targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true, fieldOf: { name: target } });
+      } else if (first?.type === "member_expression" && second) {
+        // Header.Status::Open: the enum behind the field of a record.
+        const parts = memberExpressionParts(first, source);
+        if (parts.length === 2) {
+          add(node, { target: parts.join("."), targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true, fieldOf: { variable: parts[0], field: parts[1] } });
+        }
       }
     }
 

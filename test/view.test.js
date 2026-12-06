@@ -166,7 +166,7 @@ test("the overview shows how it works, in columns from the application interface
 
   // As text it reads in the order of the columns; as a picture the columns have their titles.
   const text = (await renderView(purchasing, { level: "landscape" })).content;
-  assert.match(text, /^BC Atlas Purchasing Example: Landscape\n10 nodes, 10 relations\. How it works, from left to right: /u);
+  assert.match(text, /^BC Atlas Purchasing Example: Landscape\n10 nodes, 12 relations\. How it works, from left to right: /u);
   assert.deepEqual([...text.matchAll(/^(\S[^\n]*)$/gmu)].map(([line]) => line).slice(2), ["Application Interfaces", "Application Components", "Data Objects"]);
   const picture = (await renderView(purchasing, { level: "landscape", format: "svg" })).content;
   for (const title of ["APPLICATION INTERFACES", "APPLICATION COMPONENTS", "DATA OBJECTS"]) assert.ok(picture.includes(`>${title}</text>`), title);

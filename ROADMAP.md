@@ -190,12 +190,12 @@ message.
   looked at (18.1): they bring no platform symbols of their own and read the
   same downloaded packages BC Atlas reads, so they add nothing here. Not
   tried yet, for lack of a System package: BCApps with one.
-- Whether the type of a field is worth reading: after the parser learned
-  what the compiler library showed it (`experiments/al-compiler`), 45 of
-  3530 references between objects of the System Application remain that
-  only the compiler finds, nearly all `Rec.Field::Value`, the enum behind a
-  field. BC Atlas knows the fields and their types, so this may not need the
-  compiler either.
+- Whether to keep comparing with the compiler library
+  (`experiments/al-compiler`): on the System Application 15 of 3530
+  references between objects remain that only the compiler finds (fields in
+  the link of a page part, constants in filters, a field a table extension
+  adds). The comparison found five faults of the parser; run on other apps
+  and with symbol packages, it may find more.
 
 ## Not planned
 

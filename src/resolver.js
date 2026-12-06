@@ -145,6 +145,31 @@ export function resolveModel(model) {
     return undefined;
   }
 
+  // The fields of a table, with those its extensions add.
+  let extensionFields;
+  function fieldsOf(table) {
+    if (!extensionFields) {
+      extensionFields = new Map();
+      for (const extension of model.objects) {
+        if (extension.type !== "tableextension") continue;
+        const extended = extension.relations.find(({ kind }) => kind === "extends");
+        const base = extended && resolve(extension, extended);
+        if (base) extensionFields.set(base.key, [...(extensionFields.get(base.key) ?? []), ...(extension.fields ?? [])]);
+      }
+    }
+    return [...(table.fields ?? []), ...(extensionFields.get(table.key) ?? [])];
+  }
+
+  // Header.Status::Open: the enum that is the type of the field Status of the table Header.
+  function enumBehindField(source, { table: tableName, field: fieldName }) {
+    const table = resolve(source, { target: tableName, targetType: "table" });
+    if (!table) return undefined;
+    const wanted = normalizeIdentifier(fieldName);
+    const field = fieldsOf(table).find(({ name }) => name && normalizeIdentifier(name) === wanted);
+    const type = field?.type?.match(/^enum\s+(.+)$/iu)?.[1]?.trim();
+    return type ? resolve(table, { target: type.replace(/^"(.*)"$/u, "$1").replaceAll('""', '"'), targetType: "enum" }) : undefined;
+  }
+
   const edges = [];
   for (const object of model.objects) {
     for (const relation of object.relations) {
@@ -152,7 +177,10 @@ export function resolveModel(model) {
       const wildcard = relation.wildcard
         ? { type: relation.targetType ?? "object" }
         : undefined;
-      const target = wildcard ? undefined : resolve(object, relation);
+      const target = wildcard
+        ? undefined
+        : (relation.viaField?.only ? undefined : resolve(object, relation))
+          ?? (relation.viaField ? enumBehindField(object, relation.viaField) : undefined);
       // A name that may be an object or something else counts only where the object exists.
       if (!target && relation.ifKnown) continue;
       const cardinality = inferredCardinality(target, relation);

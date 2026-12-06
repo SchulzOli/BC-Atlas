@@ -59,16 +59,19 @@ What only the compiler found:
 
 ## What came of it
 
-BC Atlas now reads the three rows above that need no semantics, and three
-faults the comparison showed are fixed (a subscriber with a comment after
-its attribute, a preprocessor line in a list of permission sets, a dot in
-the quoted name of a qualified type). The same comparison afterwards:
+BC Atlas now reads what the comparison showed: the three rows that need no
+semantics, and the enum behind a field (`Rec.Field::Value`), which it can
+tell from the variables of an object and the fields of a table. Three faults
+the comparison showed are fixed (a subscriber with a comment after its
+attribute, a preprocessor line in a list of permission sets, a dot in the
+quoted name of a qualified type). The same comparison afterwards:
 
 | | BC Atlas | Compiler library |
 |---|---:|---:|
-| Pairs of objects in the source that refer to each other | 3489 | 3530 |
-| Found by both | 3485 | 3485 |
-| Found by one only | 4 | 45 |
+| Pairs of objects in the source that refer to each other | 3519 | 3530 |
+| Found by both | 3515 | 3515 |
+| Found by one only | 4 | 15 |
 
-The 45 are the two rows that need the type of a field. On all of BCApps the
-resolved references went from 24280 to 26695.
+The 15: fields in the link of a page part (9), constants in filters (4), and
+a field a table extension adds (2). On all of BCApps the resolved references
+went from 24280 to 28361.

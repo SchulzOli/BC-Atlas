@@ -150,8 +150,10 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
   `Codeunit::"X"`, `Report::`, `Query::`, and `XmlPort::` in code,
   `Enum::"X"` and `"X"::Value` where an enum of that name exists, the
   properties `LookupPageId`, `DrillDownPageId`, `CardPageId`, `RoleCenter`,
-  and `TableNo`, and a `TableRelation` that names a table alone. On BCApps
-  that is 2400 more resolved references. Expect more relations, and with
+  and `TableNo`, a `TableRelation` that names a table alone, and the enum behind a field
+  (`Header.Status::Open`, `Rec.Status::Open`, `Status::Open` in the table
+  itself, and a variable of an enum). On BCApps that is 4000 more resolved
+  references. Expect more relations, and with
   them changed numbers in the views, the documentation, and `bca check`.
 
 - **Breaking: the lenses are gone.** `bca view --lens` and `--color` are
