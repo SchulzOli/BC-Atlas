@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 
-import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_GROUPS, VIEW_LEVELS, VIEW_METRICS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
+import { FAIL_LEVELS, VIEW_FORMATS, VIEW_FORMS, VIEW_COLUMNS, VIEW_GROUPS, VIEW_LEVELS, VIEW_METRICS, VIEW_SORTS, VIEW_STATUSES, VIEW_VIEWPOINTS } from "./capabilities.js";
 import { runHealthCheck } from "./commands/check.js";
 import { writeView } from "./commands/view.js";
 import { viewOverview } from "./app/view.js";
@@ -119,18 +119,19 @@ function createMcpServer(version = pkg.version) {
       limit: z.number().int().min(1).max(500).optional().describe(`With objects: at most this many (default ${INSPECT_LIMIT})`),
       detail: z.enum(["summary", "full"]).optional().describe("With objects: summary (default), each object in a line, the relations counted by kind; full, members and relations with their evidence"),
       form: z.enum(VIEW_FORMS).optional().describe("Form: 2d, diagram, 3d for a picture; list for a table of the same nodes, grouped like the map (format md)"),
-      sort: z.enum(["name", "kind", "element", "status", "in", "out", "findings"]).optional().describe("The column a list is sorted by"),
+      sort: z.enum(VIEW_SORTS).optional().describe("The column a list is sorted by; user guides also have role, pages, requires, next, reach, test"),
+      columns: z.array(z.enum(VIEW_COLUMNS)).optional().describe("Columns a list has on top of its own"),
       size: z.enum(VIEW_METRICS).optional(),
       tint: z.enum(VIEW_METRICS).optional().describe("Tint the area of each group by this metric (svg, png)."),
       ring: z.enum(VIEW_METRICS).optional().describe("A ring around each node, as wide as this metric says (svg, png)."),
       line: z.enum(["sites"]).optional().describe("Draw each relation as thick as the places in the code it has (svg, png)."),
-      group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations)"),
+      group: z.enum(VIEW_GROUPS).optional().describe("Hold the nodes together by this: namespace, app, kind, element, aspect, cycle (nodes that reach each other), community (computed from the relations); user guides by feature, journey, role, page, file"),
       select: z.string().optional().describe("The selected node of a picture, and of the view the user sees"),
       theme: z.enum(["light", "dark"]).optional(),
       width: z.number().int().optional(),
       height: z.number().int().optional(),
       format: z.enum(["data", ...VIEW_FORMATS]).optional().describe("data (default): nodes and relations as structured data; text, md, csv, link; svg and png need output"),
-      rows: z.enum(["nodes", "relations"]).optional().describe("csv: one row per node or per relation"),
+      rows: z.enum(["nodes", "relations"]).optional().describe("csv, and a list in md: one row per node or per relation"),
       output: z.string().min(1).optional().describe("Write to this file; its extension selects the format when format is omitted"),
       strict: z.boolean().optional()
     }),

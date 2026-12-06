@@ -16,7 +16,7 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "" });
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "", cols: "", rows: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
     changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
@@ -30,12 +30,34 @@
   const PERMITTED_TYPES = new Set(["table", "codeunit", "page", "report", "query", "xmlport"]);
   const FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
   // The columns a list can be sorted by: text from A to Z, numbers from the largest ("-in": the other way round).
-  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises"]);
+  const SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises",
+    "visibility", "guides", "file", "id", "changed", "role", "pages", "requires", "next", "reach", "test", "from", "relation", "relationship", "to", "sites"]);
+  // The columns a list can have on top of its own: chosen in the display panel (`cols` of the state).
+  const COLUMNS = Object.freeze([
+    { key: "visibility", title: "Visibility" },
+    { key: "guides", title: "Guides" },
+    { key: "file", title: "File" },
+    { key: "id", title: "ID" },
+    { key: "instability", title: "Instability", number: true, metric: true },
+    { key: "changed", title: "Changed" }
+  ]);
+  // What a user guide has more than an object: who does it, on which pages, what comes before and after, and how far it reaches.
+  const GUIDE_COLUMNS = Object.freeze([
+    { key: "role", title: "Business role" },
+    { key: "pages", title: "Application interface" },
+    { key: "requires", title: "Requires" },
+    { key: "next", title: "Next" },
+    { key: "reach", title: "Reach", number: true },
+    { key: "test", title: "Test" }
+  ]);
+  const ROWS = Object.freeze(["nodes", "relations"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
   // What the thickness of a line can say: how many places in the code a relation has.
   const LINES = Object.freeze(["sites"]);
   // What holds nodes together on the map: where they are, what they are, or what their relations say.
-  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "none"]);
+  const GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"]);
+  // The groups of the user guides: what a guide is about, who does it, where, and the test it is written from.
+  const GUIDE_GROUPS = { feature: "features", journey: "journeys", role: "roles" };
   // The numbers of an app or a namespace, the same for each, so two of them compare.
   // What a procedure does, as columns of the list inside an object: the kinds of relation each column tells.
   const MEMBER_COLUMNS = Object.freeze([
@@ -134,7 +156,12 @@
       depth: focus.depth ? String(focus.depth) : "",
       direction: focus.direction ?? "",
       path: nodeOf(atlas, found, focus.path)?.id ?? "",
-      dim: saved.mode === "dim" ? "1" : ""
+      dim: saved.mode === "dim" ? "1" : "",
+      // How the list shows what the filter lets through.
+      group: saved.list?.groupBy ?? "",
+      sort: saved.list?.sort ?? "",
+      cols: (saved.list?.columns ?? []).join("|"),
+      rows: saved.list?.rows ?? ""
     };
   }
   /** The filter of a state as .bca.json keeps it: only what is set. */
@@ -159,8 +186,21 @@
       relationships: part(names, isRelation),
       state: statesOf(atlas, now.state).all.length ? statesOf(atlas, now.state).all : undefined,
       focus,
-      mode: now.dim ? "dim" : undefined
+      mode: now.dim ? "dim" : undefined,
+      list: listPart(now)
     }).filter(([, value]) => value !== undefined));
+  }
+  const LIST_KEYS = Object.freeze(["group", "sort", "cols", "rows"]);
+  /** The grouping, sorting, columns, and rows of a state as a filter keeps them, or nothing. */
+  function listPart(state) {
+    const columns = [...list(state.cols)].filter((key) => COLUMNS.some((column) => column.key === key));
+    const made = Object.fromEntries(Object.entries({
+      groupBy: GROUPS.includes(state.group) ? state.group : undefined,
+      sort: state.sort || undefined,
+      columns: columns.length ? columns : undefined,
+      rows: state.rows === "relations" ? "relations" : undefined
+    }).filter(([, value]) => value !== undefined));
+    return Object.keys(made).length ? made : undefined;
   }
   /** The state with its named filter resolved: what the scene is built from. */
   function effective(atlas, found, state) {
@@ -169,6 +209,8 @@
     const base = filterState(atlas, found, saved);
     const merged = { ...state };
     for (const key of FILTER_KEYS) if (!state[key] || (key === "depth" && state.depth === DEFAULTS.depth && base.depth)) merged[key] = base[key] || state[key];
+    // The filter says how its list shows, until the view says otherwise.
+    for (const key of LIST_KEYS) if (!state[key]) merged[key] = base[key] || state[key];
     return merged;
   }
   /** Whether a state filters at all: then the page says so above the map. */
@@ -322,6 +364,39 @@
       facts = { documented, reached, permitted };
       return facts;
     };
+    let guideFacts;
+    /**
+     * What each user guide has, by its node: the pages it shows, the guides before and after it, and its
+     * reach (the objects its pages use, and what those use). Computed once.
+     * @returns Map(node => { pages: [label], requires: [label], next: [label], reach })
+     */
+    const guides = () => {
+      if (guideFacts) return guideFacts;
+      guideFacts = new Map();
+      const documents = atlas.relations.findIndex(({ kind }) => kind === "documents");
+      const triggers = atlas.relations.findIndex(({ kind }) => kind === "triggers");
+      const out = atlas.nodes.map(() => []);
+      const of = (at) => guideFacts.get(at) ?? guideFacts.set(at, { pages: [], requires: [], next: [], reach: 0, shown: [] }).get(at);
+      atlas.nodes.forEach((node, at) => { if (node.kind === "guide") of(at); });
+      for (const [from, to, relation] of atlas.edges) {
+        if (relation === documents) {
+          of(from).pages.push(String(atlas.nodes[to].label));
+          of(from).shown.push(to);
+        } else if (relation === triggers) {
+          of(from).next.push(String(atlas.nodes[to].label));
+          of(to).requires.push(String(atlas.nodes[from].label));
+        } else if (atlas.nodes[from].kind === "object" && atlas.nodes[to].kind === "object") out[from].push(to);
+      }
+      for (const facts of guideFacts.values()) {
+        const seen = new Set(facts.shown);
+        const open = [...facts.shown];
+        while (open.length) for (const next of out[open.pop()]) if (!seen.has(next)) { seen.add(next); open.push(next); }
+        facts.reach = seen.size;
+        for (const key of ["pages", "requires", "next"]) facts[key] = [...new Set(facts[key])].sort((a, b) => a.localeCompare(b));
+        delete facts.shown;
+      }
+      return guideFacts;
+    };
     let numbers;
     /**
      * The numbers of the apps and namespaces, and how far a change to each object reaches. Computed once.
@@ -448,7 +523,7 @@
       numbers = { reach, ...holders };
       return numbers;
     };
-    return { position, findingsOf, worst, holderOf, status, metrics };
+    return { position, findingsOf, worst, holderOf, status, metrics, guides };
   }
 
   /** The numbers of a node that is an app or a namespace, or nothing. */
@@ -1153,7 +1228,13 @@
     const titled = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
     const related = groupBy === "cycle" || groupBy === "community" ? relationGroups(shownEntries.map(({ node }) => String(node.label)), edges, groupBy) : undefined;
     const relatedOf = related && new Map(shownEntries.map(({ node }, at) => [node, related[at]]));
-    const groupOf = (node) => (byColumn ? columnOf(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" || groupBy === "layer" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
+    // The user guides by what they are about: the first feature, journey, or role each names, its first page, or its test file.
+    const guided = GUIDE_GROUPS[groupBy] || groupBy === "page" || groupBy === "file";
+    const firstOf = (value) => String(value ?? "").split(", ")[0];
+    const guideGroup = (node) => (node.kind !== "guide" ? (groupBy === "page" && node.type === "page" ? String(node.label) : "Not a user guide")
+      : groupBy === "page" ? found.guides().get(found.position.get(node.id))?.pages[0] ?? "No page"
+        : groupBy === "file" ? node.file ?? "No file" : firstOf(node[GUIDE_GROUPS[groupBy]] ?? (groupBy === "role" ? node.permissions : undefined)) || `No ${groupBy}`);
+    const groupOf = (node) => (byColumn ? columnOf(node) : guided ? guideGroup(node) : related ? relatedOf.get(node) : groupBy === "element" || groupBy === "aspect" || groupBy === "layer" ? titled(node[groupBy]) : groupBy === "none" ? "" : groupBy === "kind" ? kindOf(node) : (node.external && groupBy === "namespace" ? undefined : node[groupBy]) ?? (node.external ? "Other apps" : node.kind === "object" ? "" : node.kind === "guide" ? "User guides" : node.kind));
     const groups = [...new Set(shownEntries.map(({ node }) => String(groupOf(node))))].sort((a, b) => (byColumn ? FLOW.findIndex(({ title: name }) => name === a) - FLOW.findIndex(({ title: name }) => name === b) : a.localeCompare(b)));
     const groupPosition = new Map(groups.map((group, at) => [group, at]));
     // Grouped by app or namespace, a group has the numbers of the app or namespace it is.
@@ -1503,7 +1584,13 @@
    * @param sort a key of SORTS (text from A to Z, numbers from the largest), with "-" in front for the other way round; without one, by name
    * @returns { columns: [{ key, title, number? }], sort, descending, groups: [{ title, rows: [{ index, node, cells }] }] }
    */
-  function table(found, view, flags, sort = "") {
+  /**
+   * @param more { atlas, cols, rows }: the atlas (for the columns that read it), the columns chosen on top
+   *   (COLUMNS, "|" between them), and "relations" for one row per relation in place of one per node
+   */
+  function table(found, view, flags, sort = "", { atlas, cols = "", rows: what = "" } = {}) {
+    if (what === "relations") return relationTable(view, flags, sort);
+    const chosen = list(cols);
     const reversed = String(sort).startsWith("-");
     const by = SORTS.includes(String(sort).replace(/^-/u, "")) ? String(sort).replace(/^-/u, "") : "name";
     const status = view.view.status;
@@ -1524,6 +1611,28 @@
       // Apps and namespaces have their numbers as columns: two of them compare by the same ones.
       ...(view.entries.some(({ node }) => node.kind === "app" || node.kind === "module") ? HOLDER_METRICS.map(({ key, title }) => ({ key, title, number: true, metric: true })) : [])
     ];
+    // The columns that are chosen, and for user guides what a guide has.
+    for (const column of COLUMNS) if (chosen.has(column.key) && !columns.some(({ key }) => key === column.key)) columns.push(column);
+    const guided = view.entries.some(({ node }) => node.kind === "guide");
+    if (guided) columns.push(...GUIDE_COLUMNS);
+    const guideFacts = guided ? found.guides() : undefined;
+    const optional = (node, at) => {
+      const cells = {};
+      if (chosen.has("visibility")) cells.visibility = node.level ?? "";
+      if (chosen.has("guides")) cells.guides = atlas && at >= 0 && (node.kind === "object" || node.kind === "guide") && !node.external ? objectStatus(atlas, found, at, "guides") : "";
+      if (chosen.has("file")) cells.file = node.file ?? "";
+      if (chosen.has("id")) cells.id = node.objectId ?? "";
+      if (chosen.has("changed")) cells.changed = node.change ?? "";
+      if (chosen.has("instability") && !holderMetrics(found, node, at)) {
+        const total = (node.uses ?? 0) + (node.usedBy ?? 0);
+        cells.instability = node.kind === "object" && !node.external && total ? (node.uses ?? 0) / total : -1;
+      }
+      if (guided) {
+        const facts = node.kind === "guide" ? guideFacts.get(at) : undefined;
+        Object.assign(cells, { role: node.kind === "guide" ? node.roles ?? node.permissions ?? "" : "", pages: facts?.pages.join(", ") ?? "", requires: facts?.requires.join(", ") ?? "", next: facts?.next.join(", ") ?? "", reach: facts?.reach ?? 0, test: node.kind === "guide" ? node.file ?? "" : "" });
+      }
+      return cells;
+    };
     const blank = Object.fromEntries(HOLDER_METRICS.map(({ key }) => [key, -1]));
     // Inside an object: what each procedure reads, writes, calls, and raises, by name.
     const members = view.entries.some(({ node }) => node.kind === "member");
@@ -1547,6 +1656,7 @@
         out: out[index],
         findings: at >= 0 ? found.findingsOf.get(at)?.length ?? 0 : 0,
         ...(columns.some(({ metric }) => metric) ? holderMetrics(found, node, at) ?? blank : {}),
+        ...optional(node, at),
         ...(members ? Object.fromEntries(MEMBER_COLUMNS.map(({ key }) => [key, [...new Set(does[index][key])].sort((a, b) => a.localeCompare(b)).join(", ")])) : {})
       }
     }));
@@ -1556,7 +1666,42 @@
     rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.name.localeCompare(b.cells.name, undefined, { numeric: true }));
     const groups = view.groups.map((title, at) => ({ title, rows: [], ...(view.groupMetrics?.[at] ? { metrics: view.groupMetrics[at] } : {}) }));
     for (const row of rows) groups[view.nodes[row.index].group].rows.push(row);
-    return { columns, sort: column.key, descending, groups: groups.filter(({ rows: members }) => members.length) };
+    const filled = groups.filter(({ rows: members }) => members.length);
+    // Sorted by a number, the groups order themselves by it too: by their own number, else by the sum of their rows.
+    if (column.number && by !== "name" && SORTS.includes(String(sort).split("-").pop())) {
+      const of = (group) => (column.metric && group.metrics ? group.metrics[column.key] : group.rows.reduce((sum, { cells }) => sum + Math.max(Number(cells[column.key]) || 0, 0), 0));
+      filled.sort((a, b) => (descending ? of(b) - of(a) : of(a) - of(b)) || a.title.localeCompare(b.title));
+    }
+    return { columns, sort: column.key, descending, groups: filled };
+  }
+
+  /** The relations of a scene as a list: from, relation, relationship, to, and the places in the code. */
+  function relationTable(view, flags, sort = "") {
+    const reversed = String(sort).startsWith("-");
+    const columns = [
+      { key: "from", title: "From" },
+      { key: "relation", title: "Relation" },
+      { key: "relationship", title: "Relationship" },
+      { key: "to", title: "To" },
+      { key: "sites", title: "Places", number: true }
+    ];
+    const column = columns.find(({ key }) => key === String(sort).split("-").pop()) ?? columns[0];
+    const rows = visibleEdges(view, flags).map(([from, to, kind, weight]) => ({
+      index: from,
+      to,
+      node: view.entries[from].node,
+      cells: {
+        from: String(view.entries[from].node.label),
+        relation: view.kinds[kind].kind,
+        relationship: [view.kinds[kind].relationship, view.kinds[kind].access].filter(Boolean).join(" "),
+        to: String(view.entries[to].node.label),
+        sites: weight ?? 1
+      }
+    }));
+    const descending = Boolean(column.number) !== reversed;
+    const order = (a, b) => (column.number ? a.cells[column.key] - b.cells[column.key] : String(a.cells[column.key]).localeCompare(String(b.cells[column.key]), undefined, { numeric: true }));
+    rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.from.localeCompare(b.cells.from) || a.cells.to.localeCompare(b.cells.to) || a.cells.relation.localeCompare(b.cells.relation));
+    return { relations: true, columns, sort: column.key, descending, groups: rows.length ? [{ title: "", rows }] : [] };
   }
 
   /** A cell of the list as text: a number of an app or namespace in its form, the rest as it is. */
@@ -1565,8 +1710,8 @@
   const metricsText = (metrics) => HOLDER_METRICS.map(({ key, title, text }) => (text(metrics[key]) ? `${title.toLowerCase()} ${text(metrics[key])}` : "")).filter(Boolean).join(", ");
 
   /** The list as text: what the view is, then a table per group. */
-  function listMarkdown(atlas, found, view, flags, sort) {
-    const { columns, groups } = table(found, view, flags, sort);
+  function listMarkdown(atlas, found, view, flags, sort, more = {}) {
+    const { columns, groups } = table(found, view, flags, sort, { atlas, ...more });
     const status = view.view.status;
     const cell = (value) => String(value).replaceAll("|", "\\|");
     return [
@@ -1710,7 +1855,7 @@
   const symbolOf = (atlas, node) => atlas.looks?.types[kindOf(node)]?.symbol ?? (node.kind === "area" ? "box" : "circle");
 
   root.BCA_SCENE = {
-    DEFAULTS, defaultsOf, symbolOf, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    DEFAULTS, defaultsOf, symbolOf, COLUMNS, GUIDE_COLUMNS, ROWS, listPart, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

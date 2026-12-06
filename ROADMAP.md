@@ -210,21 +210,11 @@ Done since: 14, comparing with Git in the page (the **Compare** switch);
 symbol next to its color, and Setup edits it all (`test/settings.test.js`
 fails for a key the schema accepts and no code reads); 16, a group is an
 outlined area with its name and numbers in 2D and 3D, and tint, size, ring,
-and line each take a metric (the display panel, also in the list).
-
-### 17. The list, complete
-
-- Columns for visibility, guides, file, object ID, instability, and changed;
-  a column chooser.
-- Groups collapse, and order themselves by the sort column. Grouping changes
-  while the list shows.
-- A list of the relationships: from, relationship, to.
-- Grouping, sorting, and columns are part of a saved filter.
-- For guides: business role, application interface, requires, next, reach,
-  and test as columns; grouped by feature, journey, role, page, or test file.
-
-Done when: the guides of the purchasing example are sorted by reach and
-grouped by journey.
+and line each take a metric (the display panel, also in the list); 17, the
+list has chosen columns, groups that fold and order themselves by the sort
+column, the relationships as rows, and for user guides their own columns and
+groups, and a saved filter keeps all of it (`test/list.test.js` sorts the
+guides of the purchasing example by reach and groups them by journey).
 
 ### 18. Findings as a list, and a fuller Start
 

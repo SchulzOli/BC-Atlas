@@ -137,14 +137,22 @@
     },
     story: ({ atlas, state }) => `${atlas.stories.map((story) => `<button class="item" role="menuitem" data-set-story="${esc(story.id)}" ${story.id === state.story ? 'aria-current="true"' : ""}><b>${esc(story.title)}</b><span>${plural(story.steps.length, "step")}</span><small>${esc(story.summary)}</small></button>`).join("")}
       <hr><p class="text" style="color:var(--muted);font-size:12.5px">A story is generated from the source. It explains, documents, tests, or demonstrates the system on the graph, and saves as Markdown.</p>`,
-    view: ({ state }) => {
+    view: ({ state: given, now, scene }) => {
+      // A named filter says how its list shows: the panel shows what holds.
+      const state = now ?? given;
       const groups = [["", "As the level does"], ["namespace", "Namespace"], ["app", "App"], ["kind", "Type"], ["element", "Element"], ["layer", "Layer"], ["aspect", "Aspect"], ["cycle", "Cycle"], ["community", "Community"], ["none", "Nothing"]];
       const select = (name, options, value) => `<label class="field"><span>${name}</span><select data-view="${name.toLowerCase()}">${options.map(([key, label]) => `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
       // One panel for what the map shows beyond its colors: the groups, and four channels that take a metric.
       // The list has the groups as its sections; the channels are on the map.
       if (state.form === "list") {
-        return `${select("Group", groups, state.group)}
-        <p class="text" style="color:var(--muted);font-size:12.5px">The list has a section per group, with its numbers. Tint, size, ring, and line show on the map.</p>
+        const S = globalThis.BCA_SCENE;
+        const chosen = new Set(String(state.cols ?? "").split("|").filter(Boolean));
+        const guided = [["feature", "Feature"], ["journey", "Journey"], ["role", "Business role"], ["page", "Page"], ["file", "Test file"]];
+        return `${select("Rows", [["", "Nodes"], ["relations", "Relationships"]], state.rows ?? "")}
+        ${state.rows === "relations" ? "" : `${select("Group", [...groups.slice(0, -1), ...(scene?.entries.some(({ node }) => node.kind === "guide") || guided.some(([key]) => key === state.group) ? guided : []), groups.at(-1)], state.group)}
+        <h3>Columns</h3>
+        <div class="checks">${S.COLUMNS.map(({ key, title }) => `<label><input type="checkbox" data-col="${key}" ${chosen.has(key) ? "checked" : ""}> ${esc(title)}</label>`).join("")}</div>`}
+        <p class="text" style="color:var(--muted);font-size:12.5px">${state.rows === "relations" ? "One row per relation: from, relationship, to." : "A group folds, and orders itself by the column that sorts. A saved filter keeps the group, the sorting, and the columns."} Tint, size, ring, and line show on the map.</p>
         <hr><div class="actions"><button class="btn" data-view-act="reset">Reset the view</button></div>`;
       }
       return `${select("Group", groups, state.group)}${select("Tint", [["", "No tint"], ...METRICS], state.tint)}${select("Size", SIZES, state.size)}${select("Ring", [["", "No ring"], ...METRICS], state.ring)}${select("Line", [["", "All the same"], ["sites", "Places in the code"]], state.line)}
@@ -244,14 +252,23 @@
    * The map as a list: a table of the same nodes, grouped like the map, sortable by column.
    * @param table S.table(...); lit: the rows a search or a story step lights up; selected: the index of the selected node
    */
-  function list(scene, table, { lit, selected }) {
-    const { columns, groups, sort, descending } = table;
-    const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
-    const row = ({ index, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name"
-      ? `<th scope="row">${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(cells.name)}</th>`
-      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key])}</td>`)).join("")}</tr>`;
+  function list(scene, table, { lit, selected, folded = new Set() }) {
     const S = globalThis.BCA_SCENE;
-    const body = groups.map(({ title, rows, metrics }) => `<tbody>${groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup">${esc(title || "No group")} <small>${fmt(rows.length)}</small>${metrics ? `<span class="metrics">${esc(S.metricsText(metrics))}</span>` : ""}</th></tr>` : ""}${rows.map(row).join("")}</tbody>`).join("");
+    const { columns, groups, sort, descending, relations } = table;
+    const head = `<thead><tr>${columns.map(({ key, title, number }) => `<th scope="col" class="${number ? "number" : ""}" aria-sort="${key === sort ? (descending ? "descending" : "ascending") : "none"}"><button data-sort="${key}" title="Sort by ${esc(title.toLowerCase())}">${esc(title)}</button></th>`).join("")}</tr></thead>`;
+    const named = (index, text) => `${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(text)}`;
+    const cell = (key, number, metric, cells) => (metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key]));
+    // A relation is a row of its own: both ends have their symbol, and the row selects where it starts.
+    const row = ({ index, to, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) && !(relations && lit.has(to)) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name" || key === "from"
+      ? `<th scope="row">${named(index, cells[key])}</th>`
+      : key === "to" && relations ? `<td>${named(to, cells.to)}</td>`
+      : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${cell(key, number, metric, cells)}</td>`)).join("")}</tr>`;
+    // A group folds: its line stays with its name, its count, and its numbers.
+    const body = groups.map(({ title, rows, metrics }) => {
+      const shut = folded.has(title);
+      const line = groups.length > 1 || title ? `<tr class="group"><th colspan="${columns.length}" scope="colgroup"><button data-fold="${esc(title)}" aria-expanded="${!shut}" title="${shut ? "Show" : "Fold"} this group">${esc(title || "No group")}</button> <small>${fmt(rows.length)}</small>${metrics ? `<span class="metrics">${esc(S.metricsText(metrics))}</span>` : ""}</th></tr>` : "";
+      return `<tbody>${line}${shut && line ? "" : rows.map(row).join("")}</tbody>`;
+    }).join("");
     return `<table>${head}${body}</table>`;
   }
 

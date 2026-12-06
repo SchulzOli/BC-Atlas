@@ -6,6 +6,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **The list, complete.** The display panel chooses more columns:
+  visibility, guides, file, object ID, instability, and changed. A group
+  folds with a click on its name, and sorted by a number the groups order
+  themselves by it too. **Rows** turns the list into the list of the
+  relationships: from, relation, relationship, to, and the places in the
+  code. User guides have their business role, application interface, what
+  they require, what comes next, their reach (the objects their pages
+  reach), and their test as columns, and group by feature, journey, role,
+  page, or test file. A saved filter keeps the group, the sorting, the
+  columns, and the rows (`list` of a filter in `.bca.json`). `bca view`
+  takes `--columns`, `--rows relations` for a list in Markdown, and the new
+  values of `--group` and `--sort`. The purchasing example names its journey
+  and its roles.
+
 - **Groups show on the graph.** In a plane and in space every group is an
   outlined area with its name and its numbers: how many nodes, and for an
   app or a namespace its instability and cohesion. **Other apps** is one.

@@ -131,6 +131,14 @@ export function viewState(atlas, options = {}) {
     if (options.form !== "list") throw new UsageError("--sort sorts the list: add --form list");
     state.sort = oneOf(options.sort, S.SORTS, "--sort");
   }
+  const columns = [options.columns ?? []].flat().flatMap((value) => String(value).split(",")).map((value) => value.trim()).filter(Boolean);
+  if (columns.length) {
+    if (options.form !== "list") throw new UsageError("--columns are columns of the list: add --form list");
+    const known = S.COLUMNS.map(({ key }) => key);
+    for (const column of columns) if (!known.includes(column)) throw new UsageError(`--columns must be of: ${known.join(", ")}`);
+    state.cols = known.filter((key) => columns.includes(key)).join("|");
+  }
+  if (options.rows === "relations" && options.form === "list") state.rows = "relations";
   state.size = oneOf(options.size, S.SIZES, "--size");
   state.tint = oneOf(options.tint, S.SIZES, "--tint");
   state.ring = oneOf(options.ring, S.SIZES, "--ring");
@@ -310,7 +318,9 @@ export async function renderView(workspace, options = {}) {
   // The list: the same nodes as a table, grouped like the map and sorted by a column.
   const listed = state.form === "list";
   if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, json, or text");
-  if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, state.sort) : S.viewMarkdown(atlas, found, scene, flags)}\n`);
+  // A named filter says how its list shows: its sorting, its columns, and its rows.
+  const now = S.effective(atlas, found, state);
+  if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, now.sort, { cols: now.cols, rows: now.rows }) : S.viewMarkdown(atlas, found, scene, flags)}\n`);
   if (format === "csv") {
     const rows = options.rows ?? "nodes";
     if (!["nodes", "relations"].includes(rows)) throw new UsageError("--rows must be nodes or relations");

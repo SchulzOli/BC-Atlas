@@ -540,6 +540,32 @@
               "dim"
             ],
             "description": "What the filter leaves out goes away (default), or steps back."
+          },
+          "list": {
+            "description": "How the list shows with this filter: its groups, its sorting, its columns, and its rows.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "groupBy": {
+                "enum": ["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"],
+                "description": "What holds the rows together: where they are, what they are, what their relations say, or for user guides the feature, the journey, the business role, the page, or the test file."
+              },
+              "sort": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The column the list is sorted by, such as reach or findings; - in front turns the order round."
+              },
+              "columns": {
+                "description": "Columns on top of what the list has anyway.",
+                "type": "array",
+                "items": { "enum": ["visibility", "guides", "file", "id", "instability", "changed"] },
+                "uniqueItems": true
+              },
+              "rows": {
+                "enum": ["nodes", "relations"],
+                "description": "One row per node (default), or one per relation: from, relationship, to."
+              }
+            }
           }
         }
       }

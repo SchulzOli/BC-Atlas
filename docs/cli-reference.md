@@ -76,6 +76,8 @@ bca view ./app --level modules --viewpoint cooperation    # the same question, o
 bca view ./app --level objects --status health            # the findings with their fixes, on the objects they are about
 bca view ./app --level objects --status coupling -f md    # what is stable, balanced, or unstable
 bca view ./app --level modules --form list --sort instability -f md   # the namespaces by the same numbers: coupling, instability, cohesion, propagation
+bca view ./app --level objects --viewpoint process --form list --group journey --sort reach -f md   # the user guides by journey, the widest reach first
+bca view ./app --level objects --form list --rows relations -f md   # the relationships: from, relationship, to
 bca view ./app --inside codeunit:50100 --form diagram -o posting.png
 bca view ./app --inside codeunit:50100 --form list -f md   # its procedures: what each reads, writes, calls, and raises
 bca view ./app --inside codeunit:50100 --only writes       # inside, only what writes: every filter applies there too
@@ -91,7 +93,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | --- | --- |
 | Level, Viewpoint, Status | `--level`, `--viewpoint`, `--status` |
 | 2D, Diagram, 3D | `--form 2d`, `diagram`, `3d` (for `svg` and `png`) |
-| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort` |
+| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort`, with `--columns`, and `--rows relations` for the relationships |
 | Find | `--find` |
 | Check | `--check` |
 | Story, and a step of it | `--story`, `--step`; `--stories` for all |
@@ -134,9 +136,10 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--step` | n | One step of the `--story`, from 1: its nodes, on its level and in its viewpoint. |
 | `--stories` | flag | Every story of the system as one document (`text` or `md`). |
 | `--form` | form | The form: `2d`, `diagram`, or `3d` for a picture, or `list` for a table of the same nodes, grouped like the map (`md`; also `csv`, `json`, `text`). Without it, the form the level reads best in: `diagram` for the landscape, the apps, and the business processes, `2d` for the rest. |
-| `--sort` | column | The column a list is sorted by: `name` (default), `kind`, `element`, `status`, `in`, `out`, or `findings`. Text from A to Z, numbers from the largest. |
+| `--sort` | column | The column a list is sorted by: `name` (default), `kind`, `element`, `status`, `in`, `out`, `findings`, the numbers of apps and namespaces (`usedBy`, `uses`, `instability`, `cohesion`, `propagation`), a chosen column (`visibility`, `guides`, `file`, `id`, `changed`), for user guides `role`, `pages`, `requires`, `next`, `reach`, or `test`, and for the list of relations `from`, `relation`, `relationship`, `to`, or `sites`. Text from A to Z, numbers from the largest; sorted by a number, the groups order themselves by it too. |
+| `--columns` | columns | Columns a list has on top of its own, comma-separated: `visibility`, `guides` (what a guide reaches), `file`, `id` (the object ID), `instability`, `changed` (against `--against`). |
 | `--size` | metric | Size the nodes by a metric of the glossary: `relations`, `usedBy`, `uses`, `instability`, `cohesion`, `propagation`, `lines`, `complexity`, `commits`, `objects`, or `findings`. |
-| `--group` | by | Hold the nodes together by where they are (`namespace`, `app`), what they are (`kind`, `element`, `layer`, `aspect`), what their relations say (`cycle`: nodes that reach each other; `community`: computed from the relations), or `none`. In a plane and in space a group is an outlined area with its name and its numbers: how many nodes, and for an app or a namespace its instability and cohesion. |
+| `--group` | by | Hold the nodes together by where they are (`namespace`, `app`), what they are (`kind`, `element`, `layer`, `aspect`), what their relations say (`cycle`: nodes that reach each other; `community`: computed from the relations), for user guides what they are about (`feature`, `journey`, `role`, `page`, `file`: the test file), or `none`. In a plane and in space a group is an outlined area with its name and its numbers: how many nodes, and for an app or a namespace its instability and cohesion. |
 | `--tint` | metric | Tint the area of each group by a metric and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. |
 | `--ring` | metric | A ring around each node, as wide as a metric says. `--check` draws its own ring where a node has a finding. |
 | `--line` | by | Draw each relation as thick as `sites` says: the places in the code it has. |
@@ -144,7 +147,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--theme` | theme | Colors of a picture: `light` (default) or `dark`. |
 | `--width`, `--height` | px | Size of a picture. Default: 1440 × 900. |
 | `-f`, `--format` | format | `text` (default), `md`, `csv`, `svg`, `png`, or `link`. Inferred from the extension of `--output`. |
-| `--rows` | rows | `csv`: one row per node (`nodes`, default) or per relation (`relations`). |
+| `--rows` | rows | One row per node (`nodes`, default) or per relation (`relations`): for `csv`, and for a list in Markdown (`--form list -f md`), where `relations` lists from, relationship, and to. |
 | `-o`, `--output` | path | Write to this file instead of stdout. A PNG needs it. |
 | `--project-root` | path | Analyze this app or multi-app workspace; the positional path becomes the focus. |
 | `--config` | path | Configuration file. Default: `<app-root>/.bca.json` when present. |

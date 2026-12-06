@@ -200,7 +200,7 @@ test("the map groups by element, aspect, cycle, and computed community", async (
     assert.deepEqual([...grouped("community").keys()], [...communities.keys()], "the same groups every time");
     // The same options on the command line, on every level.
     for (const group of S.GROUPS) for (const level of ["apps", "modules", "objects"]) assert.ok((await renderView(workspace, { level, group, form: "list", format: "json" })).counts.nodes > 0, `${level} by ${group}`);
-    await assert.rejects(renderView(workspace, { group: "color" }), /--group must be one of: namespace, app, kind, element, layer, aspect, cycle, community, none/u);
+    await assert.rejects(renderView(workspace, { group: "color" }), /--group must be one of: namespace, app, kind, element, layer, aspect, cycle, community, feature, journey, role, page, file, none/u);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

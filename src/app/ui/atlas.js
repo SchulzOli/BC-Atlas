@@ -251,17 +251,28 @@
     }
     const selected = state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1;
     const top = element.scrollTop;
-    element.innerHTML = P.list(scene, S.table(found, scene, flags, state.sort), { lit, selected });
+    // A named filter brings its sorting, its columns, and its rows along.
+    const now = S.effective(atlas, found, state);
+    element.innerHTML = P.list(scene, S.table(found, scene, flags, now.sort, { atlas, cols: now.cols, rows: now.rows }), { lit, selected, folded });
     element.scrollTop = top;
     // The selection comes along from the graph: it is in sight.
     const row = selected >= 0 && element.dataset.shown !== `${scene.key}\n${state.sel}` ? element.querySelector(`[data-row="${selected}"]`) : undefined;
     row?.scrollIntoView({ block: "center" });
     element.dataset.shown = `${scene.key}\n${state.sel}`;
   }
+  // The groups that are folded, by name: for this page, not for the address.
+  const folded = new Set();
   $("#list").addEventListener("click", (event) => {
+    const fold = event.target.closest("[data-fold]");
+    if (fold) {
+      const name = fold.dataset.fold;
+      if (!folded.delete(name)) folded.add(name);
+      return render().then(() => $$("#list [data-fold]").find((button) => button.dataset.fold === name)?.focus());
+    }
     const sort = event.target.closest("[data-sort]")?.dataset.sort;
     // A click on the column that sorts turns it round.
-    if (sort) return set({ sort: state.sort === sort ? `-${sort}` : sort });
+    const sorted = S.effective(atlas, found, state).sort;
+    if (sort) return set({ sort: sorted === sort ? `-${sort}` : sort });
     const row = event.target.closest("[data-row]");
     if (row) set({ sel: scene.entries[Number(row.dataset.row)].node.id });
     return undefined;
@@ -936,7 +947,7 @@
     } else if (item.dataset.viewAct === "arrange") graph.relayout();
     else if (item.dataset.viewAct === "reset") {
       closeMenu();
-      set({ size: "", group: DEFAULTS.group, tint: "", ring: "", line: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
+      set({ size: "", group: DEFAULTS.group, tint: "", ring: "", line: "", cols: "", rows: "", sort: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
     } else if (item.dataset.sync === "refresh") {
       closeMenu();
       reload("Reading the source again");
@@ -945,6 +956,14 @@
   $("#popover").addEventListener("change", (event) => {
     const field = event.target.dataset.view;
     if (field) set({ [field]: event.target.value }).then(refreshMenu);
+    const column = event.target.dataset.col;
+    if (column) {
+      // A column of a named filter stays when another is added to it.
+      const columns = new Set(list(S.effective(atlas, found, state).cols));
+      if (event.target.checked) columns.add(column);
+      else columns.delete(column);
+      set({ cols: S.COLUMNS.map(({ key }) => key).filter((key) => columns.has(key)).join("|") }).then(refreshMenu);
+    }
   });
 
   // --------------------------------------------------------------- toolbar

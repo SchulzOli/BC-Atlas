@@ -367,6 +367,7 @@ button.pill.set { border-color: var(--accent); }
 #list table { width: min(100%, 1120px); margin: 0 auto; border-collapse: separate; border-spacing: 0; background: var(--panel-solid); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); font-size: 13.5px; }
 #list th, #list td { padding: 7px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 #list tbody th { font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
+#list tbody tr[data-row] th { min-width: 240px; }
 #list tbody th i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; }
 /* The symbol of a node in its color: what the map draws, small. */
 .sym { display: inline-block; width: 11px; height: 11px; flex: none; vertical-align: -1px; }
@@ -385,6 +386,12 @@ button.pill.set { border-color: var(--accent); }
 #list td.has { color: var(--warn); font-weight: 600; }
 #list tr.group th { padding-top: 14px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--surface-2); }
 #list tr.group small { margin-left: 6px; font-weight: 500; }
+#list tr.group button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+#list tr.group button::before { content: "▾"; display: inline-block; width: 14px; }
+#list tr.group button[aria-expanded="false"]::before { content: "▸"; }
+#list tr.group button:hover { color: var(--text); }
+.popover .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 2px 12px 8px; font-size: 13px; }
+.popover .checks label { display: flex; align-items: center; gap: 6px; }
 #list tbody tr[data-row] { cursor: pointer; }
 #list tbody tr[data-row]:hover { background: var(--hover); }
 #list tbody tr[aria-selected="true"] { background: var(--accent-soft); }

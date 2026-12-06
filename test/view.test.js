@@ -321,7 +321,7 @@ test("a story reads as text and as a document, and each step is a view", async (
   assert.match(documentation, /^# multi-app\n/u);
   for (const title of ["What multi-app is", "What to fix"]) assert.ok(documentation.includes(`\n## ${title}\n`), title);
 
-  await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system$/u);
+  await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system, journey-purchase-request-to-order$/u);
   await assert.rejects(renderView(multi, { story: "fix", step: 9 }), /--step must be a number from 1 to 1/u);
   await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization$/u, "a viewpoint with nothing in it does not exist for a project");
   await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, cohesion, propagation, visibility$/u, "nor does a status with nothing to say");

@@ -10,7 +10,12 @@ export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objec
 export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "organization"]);
 /** The metrics of the glossary a channel of the map can show: the size of a node, the tint of a group, a ring. */
 export const VIEW_METRICS = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
-export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "none"]);
+export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"]);
+/** The columns a list is sorted by: its own, the chosen ones, those of user guides, and those of the list of relations. */
+export const VIEW_SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises",
+  "visibility", "guides", "file", "id", "changed", "role", "pages", "requires", "next", "reach", "test", "from", "relation", "relationship", "to", "sites"]);
+/** The columns a list takes on top of its own. */
+export const VIEW_COLUMNS = Object.freeze(["visibility", "guides", "file", "id", "instability", "changed"]);
 export const VIEW_STATUSES = Object.freeze(["health", "changes", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
 export const VIEW_FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
 export const VIEW_FORMATS = Object.freeze(["text", "md", "csv", "svg", "png", "link"]);
@@ -176,18 +181,19 @@ export function createCapabilities(version) {
           step: string("One step of the --story, from 1: what stands out in it.", { group: "Stories", value: "n" }),
           stories: flag("Every story of the system as one document (text or md).", { group: "Stories" }),
           form: string("The form: a graph in a plane, boxes in layers in the direction of the relations, a graph in space, or a list (a table of the same nodes, grouped like the map; text formats only). Without it, the form the level reads best in: a diagram for the landscape and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
-          sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest.", { group: RENDERING, enum: ["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"], default: "name" }),
+          sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest. Sorted by a number, the groups order themselves by it too. User guides also have role, pages, requires, next, reach, and test; the list of relations (--rows relations) has from, relation, relationship, to, and sites.", { group: RENDERING, enum: VIEW_SORTS, default: "name" }),
+          columns: string("Columns a list (--form list) has on top of its own, comma-separated: visibility, guides, file, id, instability, changed.", { group: RENDERING, repeatable: true, value: "columns" }),
           size: string("Size the nodes by this metric.", { group: RENDERING, enum: VIEW_METRICS }),
           tint: string("Tint the area of each group by this metric and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. In a picture (svg, png).", { group: RENDERING, enum: VIEW_METRICS }),
           ring: string("A ring around each node, as wide as this metric says. In a picture; --check draws its own ring where a node has a finding.", { group: RENDERING, enum: VIEW_METRICS }),
           line: string("Draw each relation as thick as this says: sites, the places in the code it has. In a picture.", { group: RENDERING, enum: ["sites"] }),
-          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, layer, aspect), or what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest).", { group: RENDERING, enum: VIEW_GROUPS }),
+          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, layer, aspect), what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest), or for user guides what they are about (feature, journey, role, page, file: the test file).", { group: RENDERING, enum: VIEW_GROUPS }),
           select: string("The selected node of a picture: it and its relations stand out.", { group: RENDERING, value: "node" }),
           theme: string("Colors of a picture.", { group: RENDERING, enum: ["light", "dark"], default: "light" }),
           width: string("Width of a picture in pixels.", { group: RENDERING, value: "px", default: "1440" }),
           height: string("Height of a picture in pixels.", { group: RENDERING, value: "px", default: "900" }),
           format: string("text (default), md, csv, svg, png, or link (the address of this view in the app). Inferred from the extension of --output.", { group: OUTPUT, short: "f", enum: VIEW_FORMATS }),
-          rows: string("csv: one row per node or per relation.", { group: OUTPUT, enum: ["nodes", "relations"], default: "nodes" }),
+          rows: string("One row per node or per relation: for csv, and for a list in Markdown (--form list -f md), where relations lists from, relationship, and to.", { group: OUTPUT, enum: ["nodes", "relations"], default: "nodes" }),
           output: string("Write to this file instead of stdout (a PNG always needs it).", { group: OUTPUT, short: "o", value: "path" }),
           projectRoot: projectOptions.projectRoot,
           against: projectOptions.against,

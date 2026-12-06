@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The list, complete.** More columns to choose (visibility, guides, file,
+  object ID, instability, changed), groups that fold and order themselves by
+  the column that sorts, and the relationships as a list of their own. User
+  guides list with their role, pages, what they require, what comes next,
+  their reach, and their test, grouped by feature, journey, role, page, or
+  test file. A saved filter keeps how its list shows.
+
 - **Groups show on the map.** Every group is an outlined area with its name
   and numbers; a metric tints the area and leaves the nodes their colors.
   The display panel has **Group**, **Tint**, **Size**, **Ring**, and
