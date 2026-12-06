@@ -8,6 +8,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # The AL grammar on its own: its pull request needs npm run
+      # update:grammar and a look at what the new tree changes.
+      grammar:
+        patterns: ["@sshadows/tree-sitter-al"]
       npm-minor-and-patch:
         update-types: [minor, patch]
       npm-major:

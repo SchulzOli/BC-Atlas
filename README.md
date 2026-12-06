@@ -263,8 +263,9 @@ docker build -t bc-atlas .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" bc-atlas docs /workspace/app -o /workspace/docs/atlas
 ```
 
-The AL grammar is pinned in `vendor/tree-sitter-al.wasm`; update it with
-`npm run update:grammar -- <tree-sitter-al tag>`. The [roadmap](./ROADMAP.md)
+The AL grammar ships as `vendor/tree-sitter-al.wasm`. Dependabot proposes its
+new versions; `npm run update:grammar` takes one over (see
+[vendor/README.md](./vendor/README.md)). The [roadmap](./ROADMAP.md)
 lists planned work.
 
 ### Repository layout
