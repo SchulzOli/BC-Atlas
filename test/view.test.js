@@ -166,7 +166,7 @@ test("the overview shows how it works, in columns from the application interface
 
   // As text it reads in the order of the columns; as a picture the columns have their titles.
   const text = (await renderView(purchasing, { level: "landscape" })).content;
-  assert.match(text, /^BC Atlas Purchasing Example: Landscape\n10 nodes, 10 relations\. How it works, from left to right: /u);
+  assert.match(text, /^BC Atlas Purchasing Example: Landscape\n10 nodes, 12 relations\. How it works, from left to right: /u);
   assert.deepEqual([...text.matchAll(/^(\S[^\n]*)$/gmu)].map(([line]) => line).slice(2), ["Application Interfaces", "Application Components", "Data Objects"]);
   const picture = (await renderView(purchasing, { level: "landscape", format: "svg" })).content;
   for (const title of ["APPLICATION INTERFACES", "APPLICATION COMPONENTS", "DATA OBJECTS"]) assert.ok(picture.includes(`>${title}</text>`), title);
@@ -373,12 +373,12 @@ test("bca view prints to the terminal and writes files by their extension", () =
     const overview = run();
     assert.equal(overview.status, 0, overview.stderr);
     assert.match(overview.stdout, /^BC Atlas Purchasing Example: 16 objects in 1 app/u);
-    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 10 relations/u);
+    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 11 relations/u);
 
     const svg = path.join(directory, "out", "data.svg");
     const written = run("--level", "objects", "--viewpoint", "information", "--form", "diagram", "-o", svg);
     assert.equal(written.status, 0, written.stderr);
-    assert.match(written.stderr, /Information Structure: 7 node\(s\), 10 relation\(s\)\nWrote /u);
+    assert.match(written.stderr, /Information Structure: 7 node\(s\), 11 relation\(s\)\nWrote /u);
     assert.equal(written.stdout, "");
     assert.match(readFileSync(svg, "utf8"), /^<svg .*>Purchase Request Mgt\.<\/text>/su);
 

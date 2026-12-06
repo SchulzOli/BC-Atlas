@@ -5,7 +5,7 @@
 `tree-sitter-al.wasm` is built and published by
 [`SShadowS/tree-sitter-al`](https://github.com/SShadowS/tree-sitter-al).
 
-- Pinned version: `v3.0.1`
+- Pinned version: `v5.4.0`
 - License: MIT
 - Update command: `npm run update:grammar -- vX.Y.Z`
 

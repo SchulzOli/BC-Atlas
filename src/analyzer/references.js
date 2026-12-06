@@ -2,7 +2,18 @@
 // implements, its table relations and CalcFormulas, its permissions, and the
 // types of its variables and parameters.
 import { includedPermissionSets, permissionGrant } from "../permission-semantics.js";
-import { cleanName, containsNode, enclosingMember, fieldText, locationFor, memberExpressionParts, objectNameField, preprocessorConditions, typeReference, walk } from "./syntax.js";
+import { cleanName, containsNode, enclosingMember, fieldText, locationFor, memberExpressionParts, nodeText, objectNameField, preprocessorConditions, qualifiedNameAt, typeReference, walk } from "./syntax.js";
+
+const OBJECT_KEYWORDS = new Set(["table", "page", "codeunit", "report", "query", "xmlport"]);
+
+// Properties whose value is one object.
+const OBJECT_PROPERTIES = {
+  lookuppageid: "page",
+  drilldownpageid: "page",
+  cardpageid: "page",
+  rolecenter: "page",
+  tableno: "table"
+};
 
 function tableRelationCondition(node, source) {
   const branches = [];
@@ -46,9 +57,8 @@ function tableRelationFilters(node, source) {
 function tableRelationRelations(valueNode, source, add) {
   walk(valueNode, (node) => {
     if (node.type !== "simple_table_relation") return;
-    const references = typeof node.childrenForFieldName === "function"
-      ? node.childrenForFieldName("table")
-      : [node.childForFieldName("table")].filter(Boolean);
+    // The target is one qualified name: the table, with its field where one is named.
+    const references = node.childForFieldName("target")?.namedChildren ?? [];
     const parts = references
       .map((reference) => cleanName(
         source.slice(reference.startIndex, reference.endIndex)
@@ -226,13 +236,37 @@ export function referencesFor(objectNode, source, file) {
       return;
     }
 
+    // Database::Customer, Page::"Customer Card", Codeunit::"Sales-Post": an object by its type.
     if (node.type === "database_reference") {
       const target = objectNameField(node, "table_name", source);
       const keyword = fieldText(node, "keyword", source)?.toLowerCase();
-      if (target && keyword === "database") {
-        add(node, { target, targetType: "table", kind: "uses", property: "database" });
+      const targetType = keyword === "database" ? "table" : keyword;
+      if (target && OBJECT_KEYWORDS.has(targetType)) {
+        add(node, { target, targetType, kind: "uses", property: keyword });
       }
       return;
+    }
+
+    // Enum::"Sales Document Type" names an enum. "Sales Document Type"::Order
+    // may: the name before :: is an enum, or a variable or a field, which only
+    // the one who knows every type can tell. It counts where an enum of that
+    // name exists.
+    if (node.type === "qualified_enum_value") {
+      const [first, second] = node.namedChildren;
+      if (first?.type === "keyword_identifier" && /^enum$/iu.test(nodeText(first, source).trim())) {
+        const target = second && qualifiedNameAt(second, source);
+        if (target) add(node, { target, targetType: "enum", kind: "uses", property: "enum" });
+      } else if (["identifier", "quoted_identifier"].includes(first?.type) && second) {
+        const target = cleanName(nodeText(first, source));
+        // The name alone may also be a variable of an enum, or a field of the record at hand.
+        add(node, { target, targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true, fieldOf: { name: target } });
+      } else if (first?.type === "member_expression" && second) {
+        // Header.Status::Open: the enum behind the field of a record.
+        const parts = memberExpressionParts(first, source);
+        if (parts.length === 2) {
+          add(node, { target: parts.join("."), targetType: "enum", kind: "uses", property: "enumvalue", ifKnown: true, fieldOf: { variable: parts[0], field: parts[1] } });
+        }
+      }
     }
 
     if (node.type === "property") {
@@ -250,6 +284,9 @@ export function referencesFor(objectNode, source, file) {
           kind: "reads",
           property: name
         });
+      }
+      if (OBJECT_PROPERTIES[name] && target) {
+        add(node, { target, targetType: OBJECT_PROPERTIES[name], kind: "uses", property: name });
       }
       if (name === "tablerelation") {
         tableRelationRelations(valueNode, source, add);

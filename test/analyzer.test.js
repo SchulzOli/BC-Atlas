@@ -2055,3 +2055,130 @@ test("an object that refers to itself is not a dependency cycle", async () => {
   assert.deepEqual(findCycles(objects, [{ from: "a", to: "a" }]), []);
   assert.deepEqual(findCycles(objects, [{ from: "a", to: "b" }, { from: "b", to: "a" }, { from: "c", to: "c" }]), [["a", "b"]]);
 });
+
+test("reads the objects an expression or a property names, as the AL compiler does", async () => {
+  const source = `
+    namespace Demo;
+    enum 50100 "Doc. Kind" { value(0; Order) { } }
+    enum 50101 State { value(0; Open) { } }
+    table 50102 Header {
+      LookupPageId = "Header List";
+      DrillDownPageId = Headers;
+      fields {
+        field(1; Code; Code[10]) { }
+        field(2; Kind; Enum "Doc. Kind") { }
+        field(3; Parent; Code[10]) { TableRelation = Header; }
+        field(4; State; Enum State) { }
+      }
+      trigger OnInsert() begin if Kind = Kind::Order then; end;
+    }
+    tableextension 50112 "Header Ext" extends Header {
+      fields { field(50100; Later; Enum State) { } }
+    }
+    page 50113 "Header Part" {
+      SourceTable = Header;
+      trigger OnOpenPage() var Chosen: Enum "Doc. Kind"; begin
+        if Rec.Later = Rec.Later::Open then;
+        if Chosen = Chosen::Order then;
+      end;
+    }
+    page 50103 "Header List" { CardPageId = "Header Card"; SourceTable = Header; }
+    page 50104 "Header Card" { SourceTable = Header; }
+    page 50105 Headers { }
+    profile Clerk { RoleCenter = Headers; }
+    permissionset 50106 Base { }
+    permissionset 50107 Old { }
+    permissionset 50108 All {
+      IncludedPermissionSets = Base,
+#if not CLEAN1
+                               Old,
+#endif
+                               Base;
+    }
+    codeunit 50109 Publisher {
+      [IntegrationEvent(false, false)]
+      procedure OnDone() begin end;
+    }
+    codeunit 50110 Work {
+      TableNo = Header;
+      procedure Run(Kind: Enum Demo."Doc. Kind")
+      var
+        Header: Record Header;
+        Status: Option A,B;
+        Id: Integer;
+      begin
+        Id := Page::"Header Card";
+        Codeunit.Run(Codeunit::Publisher);
+        Kind := Enum::"Doc. Kind".FromInteger(0);
+        if Kind = "Doc. Kind"::Order then;
+        if Status = Status::A then;
+        if Header.State = Header.State::Open then;
+      end;
+
+      [EventSubscriber(ObjectType::Codeunit, Codeunit::Publisher, OnDone, '', false, false)] // why
+      local procedure Done() begin end;
+    }
+    codeunit 50111 Documented {
+      /// <example>
+      /// [EventSubscriber(ObjectType::Codeunit, Codeunit::Publisher, OnDone, '', false, false)]
+      /// local procedure Example()
+      /// </example>
+      procedure Explained() begin end;
+    }
+  `;
+  const result = await testing.objectsFromSource(source, "sample.al");
+  const model = resolveModel({ root: ".", objects: result.objects, diagnostics: [] });
+  const name = new Map(model.objects.map(({ key, name }) => [key, name]));
+  const from = (object) => model.edges
+    .filter(({ from }) => name.get(from) === object)
+    .map(({ to, kind, unresolved, property }) => `${kind} ${name.get(to) ?? `?${unresolved?.name}`}${property ? ` (${property})` : ""}`);
+
+  assert.deepEqual(from("Header").filter((edge) => /pageid|relates/u.test(edge)), [
+    "uses Header List (lookuppageid)", "uses Headers (drilldownpageid)", "relates Header (tablerelation)"
+  ]);
+  assert.ok(from("Header List").includes("uses Header Card (cardpageid)"));
+  assert.deepEqual(from("Clerk"), ["uses Headers (rolecenter)"]);
+  assert.deepEqual(from("All"), ["includes Base", "includes Old", "includes Base"], "a preprocessor line in a list is not a name");
+
+  const work = from("Work");
+  assert.ok(work.includes("uses Header (tableno)"));
+  assert.ok(work.includes("uses Header Card (page)"));
+  assert.ok(work.includes("uses Doc. Kind (enum)"), "Enum::\"X\"");
+  assert.ok(work.includes("uses Doc. Kind (enumvalue)"), "\"X\"::Value, where X is an enum");
+  assert.ok(work.includes("uses Doc. Kind"), "a type with its namespace and a dot in its name");
+  assert.ok(!work.some((edge) => /Status/u.test(edge)), "a variable before :: is no object, and nothing unresolved");
+  assert.ok(work.includes("uses State (enumvalue)"), "Header.State::Open: the enum behind the field of a record");
+  assert.ok(!work.some((edge) => edge.startsWith("?")), `nothing unresolved: ${work.join("; ")}`);
+  assert.deepEqual(work.filter((edge) => /Publisher/u.test(edge)), ["subscribes Publisher", "runs Publisher"],
+    "what is run or subscribed to is that relation alone, also with a comment after the attribute and the event without quotes");
+  assert.ok(from("Header").includes("uses Doc. Kind (enumvalue)"), "Kind::Order in the table: the field of the table itself");
+  assert.deepEqual(from("Header Part").filter((edge) => /enumvalue/u.test(edge)), ["uses State (enumvalue)", "uses Doc. Kind (enumvalue)"],
+    "Rec of a page is its source table, with the fields of the table's extensions; a variable of an enum names its enum");
+  assert.deepEqual(from("Documented"), [], "a subscriber shown in a documentation comment is not one");
+  const subscribes = model.edges.find(({ kind }) => kind === "subscribes");
+  assert.equal(subscribes.event, "OnDone");
+});
+
+test("an else after an if in the branch of a case belongs to the if, and a trigger of a control add-in has its name", async () => {
+  const source = `
+    page 50100 P {
+      layout { area(Content) { usercontrol(Tour; "Tour Control") { } } }
+      trigger Tour::TourEnded(Step: Integer) begin end;
+      procedure Decide(Kind: Integer): Boolean begin
+        case Kind of
+          1:
+            if Kind = 1 then exit(true) else exit(false);
+        end;
+        exit(Kind in [2, 3]);
+      end;
+    }
+  `;
+  const [page] = (await testing.objectsFromSource(source, "sample.al")).objects;
+  assert.equal(page.parseError, false);
+  assert.ok(page.procedures.some(({ name }) => name === "Tour::TourEnded"));
+  const [decision, last] = page.procedures.find(({ name }) => name === "Decide").fallbackFacts.statements;
+  assert.equal(decision.hasImplicitEmptyPath, true, "the case has no else of its own");
+  assert.equal(decision.branches.length, 1);
+  assert.ok(decision.branches[0][0].else, "the else is the one of the if");
+  assert.equal(last.value, "Kind in [2, 3]", "an expression with in is read whole");
+});

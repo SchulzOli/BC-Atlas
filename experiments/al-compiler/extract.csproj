@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- dotnet build -c Release -o out -p:AlTools=<folder with Microsoft.Dynamics.Nav.CodeAnalysis.dll> -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);MSB3277;CS1701;CS1702</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(AlTools)/Microsoft.Dynamics.Nav.*.dll;$(AlTools)/System.*.dll;$(AlTools)/Newtonsoft.Json.dll;$(AlTools)/Microsoft.CodeAnalysis.dll" />
+  </ItemGroup>
+</Project>

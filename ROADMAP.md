@@ -190,6 +190,12 @@ message.
   looked at (18.1): they bring no platform symbols of their own and read the
   same downloaded packages BC Atlas reads, so they add nothing here. Not
   tried yet, for lack of a System package: BCApps with one.
+- The comparison with Microsoft's compiler library
+  (`experiments/al-compiler`) on other apps and with symbol packages. On the
+  System Application 15 of 3530 references between objects remain that only
+  the compiler finds: fields in the link of a page part, constants in
+  filters, a field a table extension adds. Run it again after an update of
+  the grammar.
 
 ## Not planned
 
@@ -197,7 +203,9 @@ Removed on purpose, and not coming back without a new reason:
 
 - A target architecture as a model of its own: proposals, components,
   baselines. Rules on what may depend on what stay.
-- Running the AL compiler or its code analyzers.
+- Running the AL compiler or its code analyzers as part of the product. An
+  experiment compares what the compiler library finds with what BC Atlas
+  finds: `experiments/al-compiler`.
 - A stored history of the documentation by commit or release, and trend
   reports built on one. Comparing two git states on demand stores nothing
   and is not ruled out.

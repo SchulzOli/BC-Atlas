@@ -145,6 +145,24 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 
 ### Changed
 
+- **The AL grammar is `tree-sitter-al` 5.4.0** (before: 3.0.1). It reads
+  three things right that the old one read wrong: an `else` after an `if` in
+  the branch of a `case` belongs to the `if`; a trigger of a control add-in
+  has its name (`Tour::TourEnded`, before `Tour` for every trigger of the
+  control); `X in [A, B]` is one expression. A `RunPageLink` is no longer
+  taken for a call of `field`. Reading takes about 8 % longer; the grammar
+  file grew from 9 to 16 MB.
+- **More of what an object refers to is read**, found by comparing with
+  Microsoft's AL compiler (`experiments/al-compiler`): `Page::"X"`,
+  `Codeunit::"X"`, `Report::`, `Query::`, and `XmlPort::` in code,
+  `Enum::"X"` and `"X"::Value` where an enum of that name exists, the
+  properties `LookupPageId`, `DrillDownPageId`, `CardPageId`, `RoleCenter`,
+  and `TableNo`, a `TableRelation` that names a table alone, and the enum behind a field
+  (`Header.Status::Open`, `Rec.Status::Open`, `Status::Open` in the table
+  itself, and a variable of an enum). On BCApps that is 4000 more resolved
+  references. Expect more relations, and with
+  them changed numbers in the views, the documentation, and `bca check`.
+
 - **Breaking: the lenses are gone.** `bca view --lens` and `--color` are
   replaced by `--level`, `--viewpoint`, and `--status`, and so are the
   parameters of the MCP tool `bc_atlas_view`. Every lens is a combination
@@ -221,6 +239,14 @@ The redesign, step by step (see the [roadmap](./ROADMAP.md)). Breaking.
 - **A documentation rule set alone:** `page-without-guide` or
   `undocumented-ui-test` turned on by its name in `check.severities` now reads
   the user guides; before, it only did with `check.documentation` set.
+- **Subscribers with a comment after the attribute** are read: a `//` behind
+  `[EventSubscriber(...)]` hid the subscription. The event is read without
+  quotes as well.
+- **A preprocessor line inside `IncludedPermissionSets`** is no longer taken
+  for a name: the set behind `#if` was missing and `endif` was reported as an
+  unresolved permission set.
+- **A dot inside the quoted name of a namespace-qualified type**
+  (`Enum System.Storage."Ext. File Connector"`) is kept, so the type resolves.
 
 ### Removed
 

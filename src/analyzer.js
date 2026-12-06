@@ -10,7 +10,7 @@ import { loadProjectSymbols } from "./symbols.js";
 import { documentationComment, objectMetadata } from "./metadata.js";
 import { dataOperationRelations, helperDataOperationRelations, membersFor, runRelations, subscriberRelations } from "./analyzer/members.js";
 import { referencesFor } from "./analyzer/references.js";
-import { EXTENSION_TARGET, fieldText, getLanguage, headerOf, locationFor, nodeText, objectType, preprocessorConditions, propertiesFor, propertyValue, splitConditions, walk } from "./analyzer/syntax.js";
+import { cleanName, EXTENSION_TARGET, fieldText, getLanguage, headerOf, locationFor, nodeText, objectType, preprocessorConditions, propertiesFor, propertyValue, splitConditions, walk } from "./analyzer/syntax.js";
 
 const IGNORED_DIRECTORIES = new Set([
   ".git",
@@ -91,6 +91,15 @@ async function objectsFromSource(source, file) {
     );
     relations.push(...subscriberRelations(members.procedures));
     relations.push(...runRelations(members.procedures));
+    // Codeunit::"X" in Codeunit.Run(...) or in [EventSubscriber(...)] is that
+    // relation already: it says more than "uses".
+    const said = new Set(relations
+      .filter(({ kind }) => kind === "runs" || kind === "subscribes")
+      .map(({ target, targetType }) => `${targetType}:${target}`.toLowerCase()));
+    for (let index = relations.length - 1; index >= 0; index -= 1) {
+      const { kind, property, target, targetType } = relations[index];
+      if (kind === "uses" && property === targetType && said.has(`${targetType}:${target}`.toLowerCase())) relations.splice(index, 1);
+    }
     const dataRelations = dataOperationRelations(members, {
       type,
       name,
@@ -99,6 +108,8 @@ async function objectsFromSource(source, file) {
       sourceTableTemporary
     });
     relations.push(...dataRelations, ...helperDataOperationRelations(members, dataRelations));
+
+    fieldsBehindValues(relations, members, { type, name, base, properties });
 
     const assignableValue = type === "permissionset"
       ? propertyValue(properties, "assignable")
@@ -215,6 +226,42 @@ async function manifestAt(candidate, boundary, cache) {
   }
   cache.set(candidate, app);
   return app;
+}
+
+/**
+ * Header.Status::Open names the enum behind a field. Which table the record
+ * is, the object itself knows: its variables, and for Rec its own table. The
+ * type of the field is the table's to say, so the resolver finishes it.
+ */
+function fieldsBehindValues(relations, members, { type, name, base, properties }) {
+  const own = {
+    table: name,
+    tableextension: base,
+    page: propertyValue(properties, "sourcetable"),
+    codeunit: propertyValue(properties, "tableno")
+  }[type];
+  const variable = (wanted, line) => {
+    const named = members.variables.filter((candidate) => candidate.name.toLowerCase() === wanted.toLowerCase());
+    const routine = members.procedures.find(({ location }) => location && location.line <= line && line <= (location.endLine ?? location.line));
+    return named.find(({ global, scope }) => !global && scope === routine?.scope) ?? named.find(({ global }) => global);
+  };
+  for (let index = relations.length - 1; index >= 0; index -= 1) {
+    const relation = relations[index];
+    if (!relation.fieldOf) continue;
+    const { name: alone, variable: record, field } = relation.fieldOf;
+    delete relation.fieldOf;
+    const found = variable(alone ?? record, relation.location?.line);
+    if (alone) {
+      // A variable of an enum says which; otherwise the name is an enum, or a field of the own table.
+      if (found?.targetType === "enum") relation.target = found.target;
+      else if (!found && own) relation.viaField = { table: cleanName(own), field: alone };
+      else if (found) relations.splice(index, 1);
+      continue;
+    }
+    const table = found?.targetType === "record" ? found.target : !found && /^x?rec$/iu.test(record) ? own : undefined;
+    if (table) relation.viaField = { table: cleanName(table), field, only: true };
+    else relations.splice(index, 1);
+  }
 }
 
 const outside = (boundary, directory) => {
