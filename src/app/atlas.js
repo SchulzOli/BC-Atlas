@@ -258,6 +258,7 @@ async function structure(workspace, graph) {
       test: /^test/iu.test(meta?.subtype ?? "") ? true : undefined,
       lines: meta?.size?.lines,
       procedures: meta?.size?.procedures,
+      events: meta?.size?.events,
       complexity: meta?.complexity?.total,
       uses: summary.get(node.id)?.uses,
       usedBy: summary.get(node.id)?.usedBy

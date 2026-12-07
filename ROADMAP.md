@@ -229,21 +229,15 @@ exported file of the purchasing example); 20, every empty or broken state is
 a card with its next step as a button (no `.bca.json`, too many nodes, a
 filter without hits, an unreadable file, targets outside without symbols),
 and `bca` exits with 2 where it finds no AL (`test/states.test.js` names the
-message and the actions of each).
-
-### 21. Filter and inspector, the details
-
-- Scope window: search, expand and collapse all, only what is chosen,
-  procedures, the project as the root, and how much is chosen.
-- Filter: only relations that cross a module, the states without a guide and
-  changed as chips, depth "all", the ArchiMate name next to the AL name,
-  and "10 of 16 nodes" instead of what shows alone.
-- A right click makes a node the focus.
-- Inspector: implements, permitted by, guides, and procedures with events as
-  facts of an object; a button to its guides; the finding as a headline; a
-  finding links to its place. For an app: abstractness and guide reach.
-- The inside of an object in three columns: who calls, the procedures, what
-  they touch.
+message and the actions of each); 21, the scope window has the project as
+its root, a search, expand and collapse, only what is chosen, the
+procedures, and how much is chosen; the filter has **only between modules**
+(`crossing`), **without a guide** and **changed**, the depth **all**, the
+ArchiMate name next to the AL name, and "10 of 16 nodes"; a right click
+makes a node the focus; the inspector tells what an object implements, who
+permits it, its guides and events, and for an app its abstractness and
+guide reach; and the inside of an object stands in three columns
+(`test/details.test.js`).
 
 ### 22. ArchiMate, further
 

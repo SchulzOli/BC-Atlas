@@ -369,6 +369,22 @@ button.pill.set { border-color: var(--accent); }
 #scope label { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; }
 #scope .leaves { display: grid; margin-left: 40px; }
 #scope small { color: var(--muted); }
+#scope .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+#scope .tools input[type="search"] { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+#scope .leaf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+#scope .leaf[hidden], #scope details[hidden] { display: none; }
+#scope .procs { display: none; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+#scope.procedures .procs { display: inline; }
+#scope .members { flex-basis: 100%; display: grid; margin: 0 0 4px 22px; }
+#scope .members .item { text-align: left; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+#scope .members .item:hover { background: var(--hover, rgba(127, 127, 127, 0.15)); }
+#scope footer [data-scope-count] { align-self: center; color: var(--muted); }
+.chip em { font-style: normal; color: var(--muted); font-size: 0.92em; }
+#inspector .finding h4 { margin: 2px 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }
+#inspector .finding .rule { color: var(--muted); }
+#inspector .finding .rule b { text-transform: uppercase; letter-spacing: 0.04em; }
+#inspector .finding .place { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+#inspector .finding .place:hover { text-decoration: underline; }
 :is(#scope, #change) footer { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
 #trail { font-size: 13px; padding: 0 6px; min-width: 0; }
 #trail button, #trail b { height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: none; line-height: 28px; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }

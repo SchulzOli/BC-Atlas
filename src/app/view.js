@@ -120,7 +120,7 @@ export function viewState(atlas, options = {}) {
     }
     if (options.dim) state.dim = "1";
     if (options.depth !== undefined) {
-      if (!/^[1-9]\d*$/u.test(String(options.depth))) throw new UsageError("--depth must be a positive integer");
+      if (!/^([1-9]\d*|all)$/u.test(String(options.depth))) throw new UsageError("--depth must be a positive integer, or all");
       state.depth = String(options.depth);
     }
   }

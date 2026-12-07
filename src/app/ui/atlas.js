@@ -178,7 +178,9 @@
             roomTimer = setTimeout(() => { if (scene === mine) graph.room(roomFor(scene), { follow: true }); }, 480);
           }
         },
-        onOpen: (index) => open(scene.entries[index])
+        onOpen: (index) => open(scene.entries[index]),
+        // A right click makes a node the focus: it and what is next to it.
+        onFocus: (index) => focusOn(scene.entries[index].node.id)
       });
       applied = { key: next.key, form };
     } else {
@@ -619,6 +621,7 @@
       parts.push({ key: `hide:${item}`, label: changed ? "Only what changed" : `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
     }
     for (const item of list(state.off)) parts.push({ key: `off:${item}`, label: `No ${item}` });
+    if (S.effective(atlas, found, state).cross && !state.filter) parts.push({ key: "cross", label: "Only between modules", title: "Only the relations that cross a namespace or an app. Click to remove it" });
     if (state.dim && parts.length) parts.push({ key: "dim", label: "Dimmed", title: "What the filter leaves out steps back. Click to hide it instead" });
     return parts;
   }
@@ -673,7 +676,7 @@
   for (const id of ["message", "notes", "start"]) $(`#${id}`).addEventListener("click", stateAct);
 
   const NO_FOCUS = { focus: "", path: "", direction: "", depth: "1" };
-  const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", hide: "", off: "", ...NO_FOCUS };
+  const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", cross: "", hide: "", off: "", ...NO_FOCUS };
   $("#chips").addEventListener("click", (event) => {
     const key = event.target.closest("[data-chip]")?.dataset.chip;
     if (!key) return undefined;
@@ -724,7 +727,7 @@
       if (node.kind !== "object" || node.external) return;
       const app = apps.get(node.app ?? "") ?? apps.set(node.app ?? "", new Map()).get(node.app ?? "");
       const module = app.get(node.namespace ?? "") ?? app.set(node.namespace ?? "", []).get(node.namespace ?? "");
-      module.push({ label: node.label, type: node.type, selector: S.selectorOf(node), checked: !mask || Boolean(mask.nodes[at]) });
+      module.push({ id: node.id, label: node.label, type: node.type, selector: S.selectorOf(node), checked: !mask || Boolean(mask.nodes[at]) });
     });
     const tree = [...apps].sort(([a], [b]) => a.localeCompare(b)).map(([app, modules]) => ({
       app: app || "No app",
@@ -734,6 +737,7 @@
     }));
     const dialog = $("#scope");
     dialog.innerHTML = P.scope(tree, atlas.title);
+    dialog.classList.remove("procedures");
     // A box of an app or a namespace says what is below it: all, none, or some.
     const settle = () => {
       for (const details of $$("details", dialog).reverse()) {
@@ -743,30 +747,72 @@
         own.checked = leaves.length > 0 && leaves.every((box) => box.checked);
         own.indeterminate = !own.checked && leaves.some((box) => box.checked) && below.length > 0;
       }
+      // How much is chosen, in words.
+      const modules = $$('details[data-tier="module"]', dialog);
+      const leaves = $$(".leaves input", dialog);
+      $("[data-scope-count]", dialog).textContent = P.scopeCount({ modules: modules.length, chosenModules: modules.filter((module) => $$(".leaves input", module).some((box) => box.checked)).length, objects: leaves.length, chosenObjects: leaves.filter((box) => box.checked).length });
+    };
+    // The search and "only what is chosen" leave out rows; a namespace or an app without a row goes with them.
+    const sift = () => {
+      const query = $("[data-scope-find]", dialog).value.trim().toLowerCase();
+      const chosen = $('[data-scope-opt="chosen"]', dialog).checked;
+      for (const leaf of $$(".leaf", dialog)) leaf.hidden = (Boolean(query) && !leaf.dataset.name.includes(query)) || (chosen && !$("input", leaf).checked);
+      for (const details of $$("details[data-tier]", dialog).reverse()) {
+        if (details.dataset.tier === "root") continue;
+        details.hidden = !$$(".leaf", details).some((leaf) => !leaf.hidden);
+        if (query && !details.hidden) details.open = true;
+      }
     };
     settle();
     dialog.onchange = (event) => {
+      if (event.target.dataset.scopeOpt === "procedures") dialog.classList.toggle("procedures", event.target.checked);
       const details = event.target.closest("summary")?.parentElement;
-      if (details) for (const box of $$("input", details)) box.checked = event.target.checked;
+      if (details) for (const box of $$("input[data-scope]", details)) box.checked = event.target.checked;
       settle();
+      sift();
     };
-    dialog.onclick = (event) => {
-      if (!event.target.closest("[data-scope-act]")) return;
-      for (const box of $$("input", dialog)) box.checked = true;
+    dialog.oninput = (event) => { if (event.target.matches("[data-scope-find]")) sift(); };
+    dialog.onclick = async (event) => {
+      const act = event.target.closest("[data-scope-act]")?.dataset.scopeAct;
+      if (act === "all") for (const box of $$("input[data-scope]", dialog)) box.checked = true;
+      if (act === "expand" || act === "collapse") for (const details of $$("details[data-tier]", dialog)) details.open = act === "expand" || details.dataset.tier === "root";
+      if (act) {
+        settle();
+        return sift();
+      }
+      // The procedures of an object are read when they are asked for.
+      const procs = event.target.closest("[data-scope-procs]");
+      if (procs) {
+        const leaf = procs.closest(".leaf");
+        const open = procs.getAttribute("aria-expanded") !== "true";
+        procs.setAttribute("aria-expanded", String(open));
+        procs.textContent = open ? "▾" : "▸";
+        $(".members", leaf)?.remove();
+        if (!open) return undefined;
+        const within = await inside(procs.dataset.scopeProcs).catch(() => undefined);
+        if (procs.getAttribute("aria-expanded") === "true") leaf.insertAdjacentHTML("beforeend", P.scopeProcedures(procs.dataset.scopeProcs, (within?.nodes ?? []).filter(({ kind }) => kind === "member")));
+        return undefined;
+      }
+      const go = event.target.closest("[data-scope-go]");
+      if (go) {
+        dialog.close("cancel");
+        return set({ level: "objects", inside: go.dataset.scopeGo, focus: "", story: "", sel: go.dataset.member });
+      }
+      return undefined;
     };
     dialog.onclose = () => {
       if (dialog.returnValue === "cancel" || !dialog.returnValue) return;
       // The shortest way to say it: an app, a namespace, or single objects.
       const chosen = [];
       let all = true;
-      for (const app of $$(".tree > details", dialog)) {
+      for (const app of $$('.tree details[data-tier="app"]', dialog)) {
         const own = $("summary input", app);
         if (own.checked) {
           chosen.push(own.dataset.scope);
           continue;
         }
         all = false;
-        for (const module of $$("details", app)) {
+        for (const module of $$('details[data-tier="module"]', app)) {
           const box = $("summary input", module);
           if (box.checked) chosen.push(box.dataset.scope);
           else chosen.push(...$$(".leaves input", module).filter((leaf) => leaf.checked).map((leaf) => leaf.dataset.scope));
@@ -782,7 +828,8 @@
   function shows() {
     const element = $("#shows");
     element.hidden = !scene.entries.length;
-    element.textContent = P.shows(scene);
+    // With a filter: how many of the nodes there are without it.
+    element.textContent = P.shows(scene, scene.most || scene.within ? undefined : S.totalOf(atlas, found, state));
     element.title = `${scene.title}: ${scene.summary}`;
   }
 
@@ -806,7 +853,7 @@
       sides: at >= 0 ? S.viewpointsOf(atlas, found, node.id).filter(({ id }) => id !== state.viewpoint || state.level !== "objects" || state.inside || state.focus) : [],
       focus: state.focus,
       live: LIVE,
-      numbers: S.numbersOf(found, node, at)
+      numbers: S.numbersOf(found, node, at, atlas)
     });
   }
   $("#inspector").addEventListener("click", (event) => {
@@ -827,12 +874,27 @@
       });
       return undefined;
     }
+    const spot = event.target.closest("[data-place]");
+    if (spot) return source({ file: spot.dataset.place, line: spot.dataset.line ? Number(spot.dataset.line) : undefined });
     const act = event.target.closest("[data-act]")?.dataset.act;
+    // Its guides: the viewpoint of the pages and the guides, with this object and what is next to it.
+    if (act === "guides") return set({ level: "objects", viewpoint: "usage", inside: "", focus: entry.node.id, depth: "1", direction: "", path: "", story: "", sel: entry.node.id });
     if (act === "inside") return open(entry);
     if (act === "focus") return set({ focus: state.focus === entry.node.id ? "" : entry.node.id, story: "" });
     if (act === "source") return source(entry.node);
     if (act === "link") return copyLink();
     return undefined;
+  });
+
+  /** A node as the focus of the map; the same node again shows all. */
+  function focusOn(id) {
+    return set(state.focus === id ? { focus: "", path: "" } : { focus: id, path: "", story: "", sel: id });
+  }
+  $("#list").addEventListener("contextmenu", (event) => {
+    const row = event.target.closest("tr[data-row]");
+    if (!row || !scene?.entries[Number(row.dataset.row)]) return;
+    event.preventDefault();
+    focusOn(scene.entries[Number(row.dataset.row)].node.id);
   });
 
   function copyLink() {
@@ -1049,6 +1111,11 @@
       const entry = scene.classes.find(({ key }) => String(key) === item.dataset.filterClass);
       const named = entry && list(state.hide).has(String(entry.label)) ? String(entry.label) : item.dataset.filterClass;
       set({ hide: toggled(state.hide, named) }).then(refreshMenu);
+    } else if (item.dataset.filterCross !== undefined) {
+      set({ cross: S.effective(atlas, found, state).cross ? "" : "1" }).then(refreshMenu);
+    } else if (item.dataset.filterState && !S.SEVERITIES.includes(item.dataset.filterState)) {
+      // Without a guide, changed: one that is asked for on top of the findings.
+      set({ state: toggled(S.effective(atlas, found, state).state, item.dataset.filterState) }).then(refreshMenu);
     } else if (item.dataset.filterState) {
       const now = S.effective(atlas, found, state);
       // The chips are the four severities; a rule or a reach that is asked for stays as it is.

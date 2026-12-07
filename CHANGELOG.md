@@ -6,6 +6,25 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **The scope window, complete.** The project is the root of the tree; a
+  search, **Expand all** and **Collapse all**, **Only what is chosen**, the
+  procedures of an object (a click opens the object at one), and a line
+  that says how much is chosen.
+- **More to filter by.** **only between modules** leaves the relations that
+  cross a namespace or an app (`crossing` of a filter in `.bca.json`,
+  `#cross=1`); **without a guide** and **changed** are states next to the
+  findings; the depth of a focus can be **all** (`--depth all`,
+  `"depth": "all"`); elements and relationships show their ArchiMate name
+  next to the AL name; and with a filter the map says "10 of 16 nodes".
+- **A right click makes a node the focus**, on the map and in the list.
+- **The inspector says more.** An object: what it implements, which
+  permission sets permit it, how many guides show it with a button to them,
+  and its procedures and events. An app or a namespace: its abstractness
+  and its guide reach. A finding has its message as the headline and its
+  place in the source as a link.
+- **The inside of an object in three columns** as a diagram: who calls, the
+  object with its procedures in the order of the source, and what they
+  touch. The pictures of the object pages `bca docs` writes change with it.
 - **Every empty or broken state is a card with its next step.** A project
   without `.bca.json`: set it up, or go on with the defaults. Too many
   nodes: choose a scope, or show all anyway (`#all=1`). A filter without

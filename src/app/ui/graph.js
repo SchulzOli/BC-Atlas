@@ -19,7 +19,7 @@
    * @param onInfo called with { hover, selected } (node indexes) when one changes
    * @param onOpen called with a node index on a double click
    */
-  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {} } = {}) {
+  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {}, onFocus = () => {} } = {}) {
     const { nodes, edges, kinds } = scene;
     const canvas = document.createElement("canvas");
     canvas.className = "graph-canvas";
@@ -344,7 +344,12 @@
       const found = hit(x, y);
       if (found >= 0) onOpen(found);
     });
-    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    canvas.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      const { x, y } = local(event);
+      const found = hit(x, y);
+      if (found >= 0) onFocus(found);
+    });
     canvas.addEventListener("pointerleave", () => {
       over = false;
       redraw();

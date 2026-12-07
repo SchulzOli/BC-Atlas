@@ -29,7 +29,8 @@
   const SIZES = [["", "Same size"], ...METRICS];
 
   /** What the map shows, in a line next to the filter: how many nodes and relations. */
-  const shows = (scene) => `${plural(scene.entries.length, "node")}, ${plural(scene.edges.length, "relation")}`;
+  const shows = (scene, total) => `${total !== undefined && total !== scene.entries.length ? `${fmt(scene.entries.length)} of ${plural(total, "node")}` : plural(scene.entries.length, "node")}, ${plural(scene.edges.length, "relation")}`;
+  const words = (name) => String(name ?? "").replace(/([a-z])([A-Z])/gu, "$1 $2");
 
   /**
    * The inspector of the selected node: its facts, what can be done with it,
@@ -37,7 +38,10 @@
    */
   function inspector({ scene, index, findings, off, kindNames, canOpen, sides, focus, live, numbers = [] }) {
     const { node } = scene.entries[index];
-    const facts = FACTS.filter(([key]) => node[key] !== undefined && node[key] !== "").map(([key, label]) => [label, node[key]]);
+    // An event is a procedure of its own kind: the two are told apart.
+    const facts = FACTS.filter(([key]) => node[key] !== undefined && node[key] !== "").map(([key, label]) => [label, key === "procedures" && node.events ? `${node[key]} and ${plural(node.events, "event")}` : node[key]]);
+    if (node.kind === "object" && node.events && node.procedures === undefined) facts.push(["Procedures", `none, and ${plural(node.events, "event")}`]);
+    const shownBy = node.kind === "object" && numbers.some(([label, value]) => label === "Guides" && /^\d/u.test(value));
     if (node.level) facts.splice(3, 0, ["Visibility", `${node.level}${node.canBe ? `; can be ${node.canBe}` : ""}${node.why ? ` (${node.why})` : ""}`]);
     if (node.file) facts.push(["Source", `${node.file}${node.line ? `:${node.line}` : ""}`]);
     // The numbers of an app or a namespace, and how far a change to an object reaches.
@@ -64,6 +68,7 @@
         ${canOpen ? `<button class="btn primary" data-act="inside" title="${node.kind === "object" ? "Its procedures and what each does" : "Its objects and what they do with each other"} (double click)">Open</button>` : ""}
         <button class="btn" data-act="focus">${focus === node.id ? "Show all" : "Neighbors"}</button>
         ${node.file ? `<button class="btn" data-act="source">${live ? "Go to source" : "Source"}</button>` : ""}
+        ${shownBy ? `<button class="btn" data-act="guides" title="The user guides that show this object, in Application Usage">Guides</button>` : ""}
         <button class="btn" data-act="link">Link</button>
       </div>
       ${node.text ? `<section class="guide" data-part="guide"><h3>The guide</h3>
@@ -71,7 +76,7 @@
         ${node.text.sections.map(({ title, steps }) => `${title ? `<h4>${rich(title)}</h4>` : ""}<ol>${steps.map((step) => `<li>${rich(step)}</li>`).join("")}</ol>`).join("")}
         ${node.text.result.length ? `<h4>Result</h4><ul>${node.text.result.map((line) => `<li>${rich(line)}</li>`).join("")}</ul>` : ""}</section>` : ""}
       ${sides.length ? `<h3>See in</h3><div class="chips sides">${sides.map((viewpoint) => `<button class="chip" data-side="${esc(viewpoint.id)}" title="${esc(viewpoint.summary)}">${esc(viewpoint.title)}</button>`).join("")}</div>` : ""}
-      ${findings.length ? `<h3>${plural(findings.length, "finding")}</h3>${findings.slice(0, 20).map((finding) => `<div class="finding ${esc(finding.severity)}"><b>${esc(finding.severity)} · ${esc(finding.rule)}</b><p>${rich(finding.message)}</p>${finding.fix ? `<p class="fix">${rich(finding.fix)}</p>` : ""}</div>`).join("")}` : ""}
+      ${findings.length ? `<h3>${plural(findings.length, "finding")}</h3>${findings.slice(0, 20).map((finding) => `<div class="finding ${esc(finding.severity)}"><small class="rule"><b>${esc(finding.severity)}</b> · ${esc(finding.rule)}</small><h4>${rich(finding.message)}</h4>${finding.fix ? `<p class="fix">${rich(finding.fix)}</p>` : ""}${finding.file ? `<button class="place" data-place="${esc(finding.file)}"${finding.line ? ` data-line="${esc(finding.line)}"` : ""} title="${live ? "Open the place in the source" : "The place in the source"}">${esc(finding.file)}${finding.line ? `:${esc(finding.line)}` : ""}</button>` : ""}</div>`).join("")}` : ""}
       ${out.size ? `<h3>From here</h3><ul class="rows" data-part="relations">${rows(out, "→")}</ul>` : ""}
       ${into.size ? `<h3>To here</h3><ul class="rows" data-part="relations">${rows(into, "←")}</ul>` : ""}
       ${out.size || into.size ? "" : '<p class="about" data-part="relations">No relation in this view.</p>'}`;
@@ -174,7 +179,11 @@
       const states = new Set(asked.length ? asked : S.SEVERITIES);
       const scope = S.split(now.in);
       const short = (selector) => selector.replace(/^(app|namespace|module|[a-z]+):/u, "");
-      const chip = (attribute, key, label, out, color, count, line, symbol) => `<button class="chip ${out ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!out}" title="Show or leave out">${symbol ? sym(symbol, color) : color ? `<i ${line ? `class="line ${line === "dash" ? "dash" : ""}" ` : ""}style="color:${esc(color)}"></i>` : ""}${esc(label)}${count ? ` <small>${fmt(count)}</small>` : ""}</button>`;
+      // `also` is the ArchiMate name next to the AL name: what the element or the relationship is in the model.
+      const chip = (attribute, key, label, out, color, count, line, symbol, also) => `<button class="chip ${out ? "off" : ""}" ${attribute}="${esc(key)}" aria-pressed="${!out}" title="Show or leave out">${symbol ? sym(symbol, color) : color ? `<i ${line ? `class="line ${line === "dash" ? "dash" : ""}" ` : ""}style="color:${esc(color)}"></i>` : ""}${esc(label)}${also ? ` <em>${esc(words(also))}</em>` : ""}${count ? ` <small>${fmt(count)}</small>` : ""}</button>`;
+      // More states than the findings: what no guide reaches, and what changed against the compared state.
+      const more = [...(atlas.statuses?.some(({ id }) => id === "guides") ? [["unreached", "without a guide"]] : []), ...(atlas.changes ? [["changed", "changed"]] : [])];
+      const also = new Set((now.state ?? "").split("|"));
       // How many of each show now: the nodes of this project by what they are, the relations by their kind.
       const shown = new Map();
       for (const { node } of scene.entries) {
@@ -201,17 +210,18 @@
         <div class="actions"><button class="btn" data-filter-act="scope">Choose apps, modules, objects…</button></div>
         <h3>Focus</h3>
         ${names.focus ? `<p class="text"><b>${esc(names.focus)}</b>${names.path ? ` to <b>${esc(names.path)}</b>: the shortest ways` : " and what is near it"}.</p>
-          ${names.path ? "" : `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3, 4].map((depth) => `<option ${String(depth) === String(now.depth) ? "selected" : ""}>${depth}</option>`).join("")}</select></label>`}
+          ${names.path ? "" : `<label class="field"><span>Depth</span><select data-view="depth">${[1, 2, 3, 4, "all"].map((depth) => `<option ${String(depth) === String(now.depth) ? "selected" : ""}>${depth}</option>`).join("")}</select></label>`}
           <label class="field"><span>Direction</span><select data-view="direction">${direction.map(([key, label]) => `<option value="${key === "both" ? "" : key}" ${(now.direction || "both") === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
           <div class="actions">${names.selected && !names.path ? `<button class="btn" data-filter-act="path">Path to ${esc(names.selected)}</button>` : ""}${names.path ? `<button class="btn" data-filter-act="nopath">Near it, not the path</button>` : ""}<button class="btn" data-filter-act="nofocus">Show all</button></div>`
           : `<p class="text" style="color:var(--muted)">${names.selected ? "" : "Select a node first. "}Only a node and what is near it, where it leads, or the way to another node.</p>${names.selected ? `<div class="actions"><button class="btn" data-filter-act="focus">Focus on ${esc(names.selected)}</button></div>` : ""}`}
         ${status ? `<h3>Status: ${esc(status.title)}</h3><div class="chips" data-part="classes">${scene.classes.map(classChip).join("")}</div>` : ""}
         <h3>Elements</h3>
-        <div class="chips" data-part="elements">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()) || hide.has(type), color, shown.get(type), undefined, atlas.looks?.types[type]?.symbol ?? "circle")).join("")}${others.map(classChip).join("")}</div>
+        <div class="chips" data-part="elements">${types.map(([type, color]) => chip("data-filter-only", type, type, out.has(type.toLowerCase()) || hide.has(type), color, shown.get(type), undefined, atlas.looks?.types[type]?.symbol ?? "circle", atlas.looks?.types[type]?.element)).join("")}${others.map(classChip).join("")}</div>
         <h3>Relationships</h3>
-        <div class="chips" data-part="relationships">${relations.map(({ kind, color, dash }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()) || off.has(kind), color, drawn.get(kind), dash ? "dash" : "solid")).join("")}</div>
+        <div class="chips" data-part="relationships">${relations.map(({ kind, color, dash }) => chip("data-filter-only", kind, kind, out.has(kind.toLowerCase()) || off.has(kind), color, drawn.get(kind), dash ? "dash" : "solid", undefined, atlas.relations.find((relation) => relation.kind === kind)?.relationship)).join("")}</div>
+        <div class="chips" data-part="crossing"><button class="chip ${now.cross ? "" : "off"}" data-filter-cross aria-pressed="${Boolean(now.cross)}" title="Only the relations between objects of two namespaces or apps">only between modules</button></div>
         <h3>State</h3>
-        <div class="chips">${[["error", "with an error"], ["warning", "with a warning"], ["info", "with an info"], ["none", "without a finding"]].map(([key, label]) => chip("data-filter-state", key, label, !states.has(key))).join("")}</div>
+        <div class="chips">${[["error", "with an error"], ["warning", "with a warning"], ["info", "with an info"], ["none", "without a finding"]].map(([key, label]) => chip("data-filter-state", key, label, !states.has(key))).join("")}${more.map(([key, label]) => chip("data-filter-state", key, label, !also.has(key))).join("")}</div>
         <hr>
         <label class="field wide"><span>What is left out</span><select data-view="dim"><option value="">goes away</option><option value="1" ${now.dim ? "selected" : ""}>steps back</option></select></label>
         <label class="field wide"><span>Keep as</span><input type="text" id="filter-name" placeholder="a name" value="${esc(state.filter)}" autocomplete="off" spellcheck="false"></label>
@@ -240,17 +250,30 @@
    */
   function scope(tree, title) {
     const box = (selector, label, extra = "", checked = false) => `<label><input type="checkbox" data-scope="${esc(selector)}" ${checked ? "checked" : ""}> <span>${esc(label)}</span>${extra}</label>`;
+    const total = tree.reduce((sum, app) => sum + app.count, 0);
     return `
       <form method="dialog">
-        <header><h2>Scope</h2><p>What of ${esc(title)} the map shows. Everything checked: the whole project.</p></header>
+        <header><h2>Scope</h2><p>What of ${esc(title)} the map shows. Everything checked: the whole project.</p>
+          <div class="tools">
+            <input type="search" data-scope-find placeholder="Search the tree" aria-label="Search the tree" autocomplete="off" spellcheck="false">
+            <button class="btn" type="button" data-scope-act="expand">Expand all</button><button class="btn" type="button" data-scope-act="collapse">Collapse all</button>
+            <label><input type="checkbox" data-scope-opt="chosen"> <span>Only what is chosen</span></label>
+            <label title="The procedures of an object, to open it at one of them"><input type="checkbox" data-scope-opt="procedures"> <span>Procedures</span></label>
+          </div></header>
         <div class="tree">
-          ${tree.map((app) => `<details open><summary>${box(app.selector, app.app, ` <small>${fmt(app.count)}</small>`)}</summary>
-            ${app.modules.map((module) => `<details><summary>${box(module.selector, module.name || "No namespace", ` <small>${fmt(module.objects.length)}</small>`)}</summary>
-              <div class="leaves">${module.objects.map((object) => box(object.selector, object.label, ` <small>${esc(object.type)}</small>`, object.checked)).join("")}</div></details>`).join("")}</details>`).join("")}
+          <details open data-tier="root"><summary>${box("*", `Project ${title}`, ` <small>${fmt(total)}</small>`)}</summary>
+          ${tree.map((app) => `<details open data-tier="app"><summary>${box(app.selector, app.app, ` <small>${fmt(app.count)}</small>`)}</summary>
+            ${app.modules.map((module) => `<details data-tier="module"><summary>${box(module.selector, module.name || "No namespace", ` <small>${fmt(module.objects.length)}</small>`)}</summary>
+              <div class="leaves">${module.objects.map((object) => `<div class="leaf" data-name="${esc(`${object.label} ${object.type}`.toLowerCase())}">${box(object.selector, object.label, ` <small>${esc(object.type)}</small>`, object.checked)}${object.id ? `<button class="mini procs" type="button" data-scope-procs="${esc(object.id)}" aria-expanded="false" title="Its procedures">▸</button>` : ""}</div>`).join("")}</div></details>`).join("")}</details>`).join("")}
+          </details>
         </div>
-        <footer><button class="btn" type="button" data-scope-act="all">Whole project</button><span class="spacer"></span><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="apply">Apply</button></footer>
+        <footer><span data-scope-count aria-live="polite"></span><span class="spacer"></span><button class="btn" type="button" data-scope-act="all">Choose all</button><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="apply">Apply</button></footer>
       </form>`;
   }
+  /** The procedures of an object in the scope window: each opens the object at it. */
+  const scopeProcedures = (object, members) => `<div class="members">${members.length ? members.map((member) => `<button class="item" type="button" data-scope-go="${esc(object)}" data-member="${esc(member.id)}"><small>${esc(member.type)}</small> ${esc(member.label)}</button>`).join("") : "<small>No procedure.</small>"}</div>`;
+  /** How much of the tree is chosen: "1 of 2 namespaces · 15 of 16 objects chosen". */
+  const scopeCount = ({ modules, chosenModules, objects, chosenObjects }) => `${fmt(chosenModules)} of ${plural(modules, "namespace")} · ${fmt(chosenObjects)} of ${plural(objects, "object")} chosen`;
 
   /**
    * The map as a list: a table of the same nodes, grouped like the map, sortable by column.
@@ -536,5 +559,5 @@
       </form>`;
   }
 
-  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, findings, chips, card, cards, scope, change, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, findings, chips, card, cards, scopeProcedures, scopeCount, words, scope, change, menus, start, setup };
 })();

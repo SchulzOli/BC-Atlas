@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The scope window, complete**: the project as the root, a search, expand
+  and collapse, only what is chosen, procedures, and how much is chosen.
+- **More to filter by**: only between modules, without a guide, changed,
+  the depth all, ArchiMate names next to the AL names, and "10 of 16
+  nodes". A right click makes a node the focus.
+- **The inspector says more**: implements, permitted by, guides, events,
+  abstractness, and guide reach; a finding links to its place.
+- **The inside of an object in three columns**: who calls, its procedures,
+  what they touch.
 - **Every empty or broken state is a card with its next step**: no
   `.bca.json` (set up, or go on with defaults), too many nodes (a scope, or
   all anyway), a filter without hits (remove the last, or reset), a file

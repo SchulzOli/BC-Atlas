@@ -524,9 +524,18 @@
                 "description": "The node: type:name, such as codeunit:Sales-Post, or its name."
               },
               "depth": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "How many steps away (default 1)."
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "enum": [
+                      "all"
+                    ]
+                  }
+                ],
+                "description": "How many steps away (default 1), or all: everything that can be reached."
               },
               "direction": {
                 "enum": [
@@ -549,6 +558,10 @@
               "dim"
             ],
             "description": "What the filter leaves out goes away (default), or steps back."
+          },
+          "crossing": {
+            "type": "boolean",
+            "description": "Only the relations between objects of two namespaces or apps: what crosses a module."
           },
           "list": {
             "description": "How the list shows with this filter: its groups, its sorting, its columns, and its rows.",
