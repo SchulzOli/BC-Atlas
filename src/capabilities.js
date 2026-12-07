@@ -7,7 +7,7 @@ export const SEVERITIES = Object.freeze(["error", "warning", "info"]);
 export const FAIL_LEVELS = Object.freeze(["error", "warning", "info", "never"]);
 // What the map shows (the three switches of src/app/atlas.js), its forms, and what `bca view` writes.
 export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objects", "procedures"]);
-export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "motivation", "organization"]);
+export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "motivation", "implementation", "migration", "organization"]);
 /** The metrics of the glossary a channel of the map can show: the size of a node, the tint of a group, a ring. */
 export const VIEW_METRICS = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
 export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"]);
@@ -193,7 +193,7 @@ export function createCapabilities(version) {
           width: string("Width of a picture in pixels.", { group: RENDERING, value: "px", default: "1440" }),
           height: string("Height of a picture in pixels.", { group: RENDERING, value: "px", default: "900" }),
           format: string("text (default), md, csv, svg, png, or link (the address of this view in the app). Inferred from the extension of --output.", { group: OUTPUT, short: "f", enum: VIEW_FORMATS }),
-          rows: string("One row per node or per relation: for csv, and for a list in Markdown (--form list -f md), where relations lists from, relationship, and to.", { group: OUTPUT, enum: ["nodes", "relations"], default: "nodes" }),
+          rows: string("One row per node or per relation: for csv, and for a list in Markdown (--form list -f md), where relations lists from, relationship, and to. matrix (a list only) counts the relations aspect by aspect: who uses whom.", { group: OUTPUT, enum: ["nodes", "relations", "matrix"], default: "nodes" }),
           output: string("Write to this file instead of stdout (a PNG always needs it).", { group: OUTPUT, short: "o", value: "path" }),
           projectRoot: projectOptions.projectRoot,
           against: projectOptions.against,

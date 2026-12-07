@@ -50,7 +50,9 @@
     { key: "reach", title: "Reach", number: true },
     { key: "test", title: "Test" }
   ]);
-  const ROWS = Object.freeze(["nodes", "relations"]);
+  const ROWS = Object.freeze(["nodes", "relations", "matrix"]);
+  // The aspects of ArchiMate, in the order a matrix names them.
+  const ASPECTS = Object.freeze(["Active Structure", "Behavior", "Passive Structure", "Motivation", "Composite"]);
   const SIZES = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
   // What the thickness of a line can say: how many places in the code a relation has.
   const LINES = Object.freeze(["sites"]);
@@ -201,7 +203,7 @@
       groupBy: GROUPS.includes(state.group) ? state.group : undefined,
       sort: state.sort || undefined,
       columns: columns.length ? columns : undefined,
-      rows: state.rows === "relations" ? "relations" : undefined
+      rows: ROWS.indexOf(state.rows) > 0 ? state.rows : undefined
     }).filter(([, value]) => value !== undefined));
     return Object.keys(made).length ? made : undefined;
   }
@@ -1749,6 +1751,7 @@
    */
   function table(found, view, flags, sort = "", { atlas, cols = "", rows: what = "" } = {}) {
     if (what === "relations") return relationTable(view, flags, sort);
+    if (what === "matrix") return matrixTable(view, flags, sort);
     const chosen = list(cols);
     const reversed = String(sort).startsWith("-");
     const by = SORTS.includes(String(sort).replace(/^-/u, "")) ? String(sort).replace(/^-/u, "") : "name";
@@ -1861,6 +1864,34 @@
     const order = (a, b) => (column.number ? a.cells[column.key] - b.cells[column.key] : String(a.cells[column.key]).localeCompare(String(b.cells[column.key]), undefined, { numeric: true }));
     rows.sort((a, b) => (descending ? order(b, a) : order(a, b)) || a.cells.from.localeCompare(b.cells.from) || a.cells.to.localeCompare(b.cells.to) || a.cells.relation.localeCompare(b.cells.relation));
     return { relations: true, columns, sort: column.key, descending, groups: rows.length ? [{ title: "", rows }] : [] };
+  }
+
+  /**
+   * Who uses whom, aspect by aspect: a row per aspect a relation starts in, a column per aspect it ends in,
+   * and in each cell how many relations of the scene go that way.
+   */
+  function matrixTable(view, flags, sort = "") {
+    const reversed = String(sort).startsWith("-");
+    const of = (index) => view.entries[index].node.aspect ?? "No aspect";
+    const counts = new Map();
+    const present = new Set();
+    for (const [from, to] of visibleEdges(view, flags)) {
+      const [a, b] = [of(from), of(to)];
+      present.add(a).add(b);
+      counts.set(`${a}>${b}`, (counts.get(`${a}>${b}`) ?? 0) + 1);
+    }
+    const place = (aspect) => (ASPECTS.includes(aspect) ? ASPECTS.indexOf(aspect) : ASPECTS.length);
+    const aspects = [...present].sort((a, b) => place(a) - place(b) || a.localeCompare(b));
+    const columns = [{ key: "from", title: "From, and to" }, ...aspects.map((aspect) => ({ key: aspect, title: aspect, number: true })), { key: "total", title: "Total", number: true }];
+    const column = columns.find(({ key }) => key === String(sort).replace(/^-/u, ""));
+    const rows = aspects.map((aspect) => {
+      const cells = { from: aspect, total: 0 };
+      for (const other of aspects) cells.total += cells[other] = counts.get(`${aspect}>${other}`) ?? 0;
+      return { aspect, cells };
+    }).filter(({ cells }) => cells.total);
+    if (column?.number) rows.sort((a, b) => (reversed ? a.cells[column.key] - b.cells[column.key] : b.cells[column.key] - a.cells[column.key]));
+    else if (reversed) rows.reverse();
+    return { matrix: true, columns, sort: column?.key ?? "from", descending: Boolean(column?.number) !== reversed, groups: rows.length ? [{ title: "", rows }] : [] };
   }
 
   /** A cell of the list as text: a number of an app or namespace in its form, the rest as it is. */

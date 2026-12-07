@@ -78,6 +78,7 @@ bca view ./app --level objects --status coupling -f md    # what is stable, bala
 bca view ./app --level modules --form list --sort instability -f md   # the namespaces by the same numbers: coupling, instability, cohesion, propagation
 bca view ./app --level objects --viewpoint process --form list --group journey --sort reach -f md   # the user guides by journey, the widest reach first
 bca view ./app --level objects --form list --rows relations -f md   # the relationships: from, relationship, to
+bca view ./app --level objects --form list --rows matrix -f md      # who uses whom, aspect by aspect
 bca view ./app --inside codeunit:50100 --form diagram -o posting.png
 bca view ./app --inside codeunit:50100 --form list -f md   # its procedures: what each reads, writes, calls, and raises
 bca view ./app --inside codeunit:50100 --only writes       # inside, only what writes: every filter applies there too
@@ -93,7 +94,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | --- | --- |
 | Level, Viewpoint, Status | `--level`, `--viewpoint`, `--status` |
 | 2D, Diagram, 3D | `--form 2d`, `diagram`, `3d` (for `svg` and `png`) |
-| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort`, with `--columns`, and `--rows relations` for the relationships |
+| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort`, with `--columns`, `--rows relations` for the relationships, and `--rows matrix` for the matrix of the aspects |
 | Find | `--find` |
 | Check | `--check` |
 | Story, and a step of it | `--story`, `--step`; `--stories` for all |
@@ -116,7 +117,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | Option | Value | Description |
 | --- | --- | --- |
 | `--level` | id | How close: `landscape` (default: how it works, in columns of ArchiMate elements: application interfaces, application components, data objects), `apps`, `modules`, `objects`, or `procedures` (one object from the inside; needs `--inside`). |
-| `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `process` (Business Process Cooperation: the permission sets the user guides name as business roles, the guides in their order, and the pages that serve them; only in a project with user guides), `motivation` (the rules of the check and the objects each has a finding on; only in a project with findings), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
+| `--viewpoint` | id | Which elements and relationships show, by the ArchiMate viewpoint: `layered` (default: all), `information` (data objects and what reads, writes, relates, and extends them), `cooperation` (calls, runs, and events), `structure` (interfaces and what implements them), `usage` (pages and reports, and the user guides that document them), `process` (Business Process Cooperation: the permission sets the user guides name as business roles, the guides in their order, and the pages that serve them; only in a project with user guides), `motivation` (the rules of the check as constraints, each finding as an assessment, and the objects they are about; only in a project with findings), `implementation` (the files of the source and the objects written in each), `migration` (the two states of Git as plateaus and the gap between them; only with a comparison, `--against`), `organization` (permission sets and what they permit). On the level of the apps or the modules the relations of the objects are summed up between their holders. |
 | `--status` | id | What the colors say: `health` (the worst finding; the same as `--check`), `changes` (new, changed, removed, and affected against `--against`), `guides` (what a user guide documents and reaches), `permissions` (what a permission set permits), `coupling` (stable, balanced, unstable), `cohesion` (how much the objects of a namespace or app have to do with each other), `propagation` (how far a change reaches), or `visibility` (public, internal, local). Without it each node has the color of what it is. Markdown and CSV get a column for it. |
 | `--inside` | node | Go into one node. An object opens to its procedures, triggers, and events, and what each does with other objects; an app or a namespace opens to how it works (its application interfaces, application components, and data objects), or with `--level objects` to its objects and everything they do with each other. A name, an ID, or a selector such as `codeunit:50100`. |
 | `--focus` | node | Only this node and what is near it. A name, an ID, or a selector such as `table:Customer`. |
@@ -147,7 +148,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--theme` | theme | Colors of a picture: `light` (default) or `dark`. |
 | `--width`, `--height` | px | Size of a picture. Default: 1440 × 900. |
 | `-f`, `--format` | format | `text` (default), `md`, `csv`, `svg`, `png`, or `link`. Inferred from the extension of `--output`. |
-| `--rows` | rows | One row per node (`nodes`, default) or per relation (`relations`): for `csv`, and for a list in Markdown (`--form list -f md`), where `relations` lists from, relationship, and to. |
+| `--rows` | rows | One row per node (`nodes`, default) or per relation (`relations`): for `csv`, and for a list in Markdown (`--form list -f md`), where `relations` lists from, relationship, and to. `matrix` (a list only) counts the relations aspect by aspect: who uses whom. |
 | `-o`, `--output` | path | Write to this file instead of stdout. A PNG needs it. |
 | `--project-root` | path | Analyze this app or multi-app workspace; the positional path becomes the focus. |
 | `--config` | path | Configuration file. Default: `<app-root>/.bca.json` when present. |

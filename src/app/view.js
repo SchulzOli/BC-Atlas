@@ -138,7 +138,8 @@ export function viewState(atlas, options = {}) {
     for (const column of columns) if (!known.includes(column)) throw new UsageError(`--columns must be of: ${known.join(", ")}`);
     state.cols = known.filter((key) => columns.includes(key)).join("|");
   }
-  if (options.rows === "relations" && options.form === "list") state.rows = "relations";
+  if (options.rows === "matrix" && options.form !== "list") throw new UsageError("--rows matrix is a list: add --form list");
+  if (["relations", "matrix"].includes(options.rows) && options.form === "list") state.rows = options.rows;
   state.size = oneOf(options.size, S.SIZES, "--size");
   state.tint = oneOf(options.tint, S.SIZES, "--tint");
   state.ring = oneOf(options.ring, S.SIZES, "--ring");
@@ -267,7 +268,7 @@ function storyText(atlas, story) {
 /**
  * What the view shows for a set of options, in a format.
  * @param workspace the analyzed project (workspace.js)
- * @param options the state (see viewState), and: format (VIEW_FORMATS), rows ("nodes" | "relations", for csv),
+ * @param options the state (see viewState), and: format (VIEW_FORMATS), rows ("nodes" | "relations" | "matrix", for csv and the list),
  *   stories (true: every story as one document), width, height, theme ("light" | "dark")
  * @returns { content: string | Buffer, format, state, scene?, atlas }
  */

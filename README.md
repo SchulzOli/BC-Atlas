@@ -98,7 +98,7 @@ project has.
 | Switch | Values | Answers |
 | --- | --- | --- |
 | `--level` | `landscape`, `apps`, `modules`, `objects`, `procedures` | How close: how it works in three columns, the apps, the namespaces, every object, or one object from the inside (`--inside`). |
-| `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `motivation`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, who does what (business roles, the user guides as business processes, and their pages), the rules of the check and what they find, permission sets. |
+| `--viewpoint` | `layered`, `information`, `cooperation`, `structure`, `usage`, `process`, `motivation`, `implementation`, `migration`, `organization` | Which elements and relationships, by the ArchiMate viewpoint: everything, the data and what reads and writes it, calls and events, interfaces and what implements them, pages and reports, who does what (business roles, the user guides as business processes, and their pages), the rules of the check and what they find, the files and what is written in each, two states of Git and the gap between them, permission sets. |
 | `--status` | `health`, `guides`, `permissions`, `coupling`, `cohesion`, `propagation`, `visibility` | What the colors say: the worst finding, what a user guide reaches, what a permission set permits, how stable a node is, how much a namespace holds together, how far a change reaches, what is public. |
 
 ```sh

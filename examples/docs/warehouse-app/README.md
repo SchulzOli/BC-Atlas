@@ -51,7 +51,8 @@ The same system on each level, in each viewpoint, and by each status: every view
 | [Application Structure](views/structure.md) | 3 | 3 | Application interfaces and what implements them. |
 | [Application Usage](views/usage.md) | 7 | 6 | Pages and reports, and what they show, run, and contain. The user guides from the AL UI tests show which pages they document. |
 | [Business Process Cooperation](views/process.md) | 5 | 5 | Who does what: the business roles, the processes the user guides tell in their order, and the pages that serve each. |
-| [Motivation](views/motivation.md) | 3 | 2 | Why something has to change: the rules of the check as constraints, and the objects each has a finding on. |
+| [Motivation](views/motivation.md) | 5 | 4 | Why something has to change: the rules of the check as constraints, and the objects each has a finding on. |
+| [Implementation and Deployment](views/implementation.md) | 13 | 9 | Where everything is written: the files of the source as artifacts, and the objects each realizes. |
 | [Organization](views/organization.md) | 6 | 6 | Permission sets, as business roles, and what they permit and include. |
 | [Health](views/health.md) | 9 | 21 | Each node in the color of its worst finding. |
 | [Guide reach](views/guides.md) | 9 | 21 | What a user guide documents, what it reaches from there, and what no guide reaches. |

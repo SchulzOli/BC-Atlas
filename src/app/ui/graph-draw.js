@@ -338,6 +338,21 @@
     return { width, height, x: width < v.width - left - right + 1 ? (left - right) / 2 : 0, y: height < v.height - top - bottom + 1 ? (top - bottom) / 2 : 0 };
   }
 
+  // How ArchiMate draws each relationship: the line, and what stands at its two ends. The diagram draws them so.
+  const NOTATION = Object.freeze({
+    Composition: { source: "filled-diamond" },
+    Aggregation: { source: "diamond" },
+    Assignment: { source: "dot", target: "arrow" },
+    Realization: { dash: true, target: "triangle" },
+    Serving: { target: "open" },
+    Access: { dash: true, target: "open" },
+    Influence: { dash: true, target: "open" },
+    Triggering: { target: "arrow" },
+    Flow: { dash: true, target: "arrow" },
+    Specialization: { target: "triangle" },
+    Association: {}
+  });
+
   /** Draws the picture as it is now through a pen. */
   function picture(pen, v) {
     const { look } = v;
@@ -345,6 +360,17 @@
     pen.clear(v.width, v.height, look.background, look.dot);
     const distance = distanceOf(v);
     const boxed = v.form === "diagram";
+    // In the diagram the line is the one of the ArchiMate relationship; elsewhere the one of the relation.
+    const notationOf = (kind) => (boxed ? NOTATION[v.kinds[kind].relationship] : undefined);
+    const dashOf = (kind) => (notationOf(kind) ? Boolean(notationOf(kind).dash) : v.kinds[kind].dash);
+    // What stands at an end of a relationship. (x, y) is where the line meets the box, d the way the line runs into it.
+    const mark = (what, x, y, d, color, opacity) => {
+      if (what === "arrow") pen.triangle(x, y, x - d * 7, y + 3.2, x - d * 7, y - 3.2, color, opacity);
+      else if (what === "open") pen.lines([x - d * 7, y - 3.6, x, y, x, y, x - d * 7, y + 3.6], color, Math.min(1, opacity * 1.3), 1.2);
+      else if (what === "triangle") pen.area([[x, y], [x - d * 8, y - 4.2], [x - d * 8, y + 4.2]], look.surface, 1, color, opacity, 1.2);
+      else if (what === "diamond" || what === "filled-diamond") pen.area([[x, y], [x - d * 6, y - 3.4], [x - d * 12, y], [x - d * 6, y + 3.4]], what === "diamond" ? look.surface : color, 1, color, opacity, 1.2);
+      else if (what === "dot") pen.area(Array.from({ length: 10 }, (_, at) => [x - d * 2.6 + Math.cos(at * Math.PI / 5) * 2.6, y + Math.sin(at * Math.PI / 5) * 2.6]), color, opacity, color, opacity, 1);
+    };
     const placed = v.nodes.map((_, index) => (v.visible[index] && (!boxed || v.boxes[index]) ? projectOn(v, v.place ? v.place(index) : boxed ? { x: v.boxes[index].x, y: v.boxes[index].y, z: 0 } : v.points[index], distance) : undefined));
     const focus = emphasisOf(v);
     const lit = (index) => !focus || focus.has(index);
@@ -480,14 +506,14 @@
       // In the overview relations stay in the background until something is selected.
       const opacity = focus ? (v.quiet ? 0.07 : 0.1) : many ? 0.16 : v.quiet ? (v.kinds[kind].color ? 0.75 : 0.34) : boxed ? 0.55 : 0.42;
       const color = v.kinds[kind].color ?? (v.quiet ? look.muted ?? "#64748B" : "#64748B");
-      if (boxed) pen.curves(path, color, opacity, 1, v.kinds[kind].dash);
+      if (boxed) pen.curves(path, color, opacity, 1, dashOf(kind));
       else {
         if (behind.length) pen.lines(behind, color, opacity * 0.45, 0.8, v.kinds[kind].dash);
         pen.lines(path, color, opacity, 1, v.kinds[kind].dash);
         if (front.length) pen.lines(front, color, Math.min(1, opacity * 1.5), 1.6, v.kinds[kind].dash);
       }
       thick?.forEach((lines, step) => {
-        if (lines.length) pen[boxed ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, v.kinds[kind].dash);
+        if (lines.length) pen[boxed ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, dashOf(kind));
       });
     }
     const arrow = (edge, opacity, weight, own) => {
@@ -498,11 +524,19 @@
       let ux;
       let uy;
       if (boxed) {
-        pen.curves(line, color, opacity, weight, v.kinds[edge[2]].dash);
+        pen.curves(line, color, opacity, weight, dashOf(edge[2]));
         tipX = line.at(-2);
         tipY = line.at(-1);
         ux = Math.sign(tipX - line.at(-4)) || 1;
         uy = 0;
+        const notation = notationOf(edge[2]);
+        if (notation) {
+          // What uses is drawn first, though ArchiMate says it from what serves: the two ends change places.
+          const [first, second] = v.kinds[edge[2]].reversed ? ["target", "source"] : ["source", "target"];
+          mark(notation[first], line[0], line[1], -(Math.sign(line[2] - line[0]) || 1), color, opacity);
+          mark(notation[second], tipX, tipY, ux, color, opacity);
+          return;
+        }
       } else {
         const length = Math.hypot(line[2] - line[0], line[3] - line[1]);
         if (length < 6) return;
@@ -677,5 +711,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}" role="img" aria-label="${String(scene.title ?? "Graph").replace(/[&<>"]/gu, "")}">${parts.join("")}</svg>`;
   }
 
-  root.BCA_GRAPH_DRAW = { SYMBOLS, symbolPath, canvasPen, svgPen, shorten, extentOf, distanceOf, projectOn, radiusOf, frameOn, freeOf, picture, NO_ROUTES, boxWidthOf, drawing };
+  root.BCA_GRAPH_DRAW = { SYMBOLS, symbolPath, canvasPen, svgPen, shorten, extentOf, distanceOf, projectOn, radiusOf, frameOn, freeOf, picture, NOTATION, NO_ROUTES, boxWidthOf, drawing };
 })(globalThis);

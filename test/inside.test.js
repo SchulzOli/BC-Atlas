@@ -52,7 +52,7 @@ test("the inside of a codeunit of the warehouse example shows which procedure wr
 
   // The same as text.
   const text = await renderView(warehouse, { inside: "Warehouse Processor", form: "list", group: "none", format: "md" });
-  assert.ok(text.content.split("\n").some((line) => line.startsWith(`| ${PROCESS} | procedure | Application Function | `) && line.endsWith(`|  | Warehouse Request | ValidateRequest(Record "Warehouse Request") | OnRequestProcessed() |`)), text.content);
+  assert.ok(text.content.split("\n").some((line) => line.startsWith(`| ${PROCESS} | procedure | Application Service | `) && line.endsWith(`|  | Warehouse Request | ValidateRequest(Record "Warehouse Request") | OnRequestProcessed() |`)), text.content);
 });
 
 test("every filter still applies inside an object", async () => {
@@ -96,7 +96,7 @@ test("the same inspector opens for an app, a module, an object, a procedure, and
     procedure: card({ level: "objects", inside: processor.id }, (node) => node.label === PROCESS, within),
     guide: card({ level: "objects", viewpoint: "process" }, (node) => node.kind === "guide" && !node.draft)
   };
-  const elements = { app: "Application Component", module: "Application Component", object: "Application Component", procedure: "Application Function", guide: "Business Process" };
+  const elements = { app: "Application Component", module: "Application Component", object: "Application Component", procedure: "Application Service", guide: "Business Process" };
   for (const [kind, html] of Object.entries(cards)) {
     // The same parts in the same order: what it is, its facts, what to do with it, and its relations.
     const parts = [...html.matchAll(/data-part="(\w+)"/gu)].map(([, part]) => part);

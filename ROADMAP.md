@@ -237,17 +237,15 @@ ArchiMate name next to the AL name, and "10 of 16 nodes"; a right click
 makes a node the focus; the inspector tells what an object implements, who
 permits it, its guides and events, and for an app its abstractness and
 guide reach; and the inside of an object stands in three columns
-(`test/details.test.js`).
-
-### 22. ArchiMate, further
-
-- Application Service for public procedures and interface methods; Artifact,
-  Assessment, Plateau, and Gap as elements, so the layers Technology,
-  Motivation, and Implementation are not empty.
-- The exchange file carries procedures and events, and the AL facts as
-  `al.*` properties.
-- The diagram draws relationships in ArchiMate notation.
-- A matrix of aspect by aspect: who uses whom.
+(`test/details.test.js`); 22, a public procedure and a method of an
+interface are an Application Service, the files of the source are Artifacts
+(the viewpoint Implementation and Deployment), a finding is an Assessment
+between its rule and its object, and with a comparison the two states of Git
+are Plateaus with the Gap between them (the viewpoint Migration); the
+exchange file carries the files, procedures, and events, with what AL says
+as `al.*` properties; the diagram draws every relationship as ArchiMate
+does; and the list has the matrix of the aspects, who uses whom
+(`test/archimate-further.test.js`).
 
 ### 23. Surfaces, tidied
 

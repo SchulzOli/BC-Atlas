@@ -62,7 +62,14 @@ async function writeFormat(input, values, { log, workspace, format, folder }) {
   const output = path.resolve(values.output ?? (folder ? path.join(path.resolve(values.projectRoot ?? input), folder, DEFAULT_FILES[format]) : DEFAULT_FILES[format]));
   if (format === "archimate") {
     const atlas = await workspace.atlas();
-    const model = renderExchange(atlas, { title: values.title ?? atlas.title });
+    // With what is inside every object of the project: the procedures, triggers, and events.
+    const inside = {};
+    for (const node of atlas.nodes) {
+      if (node.kind !== "object" || node.external) continue;
+      const within = await workspace.inside(node.id).catch(() => undefined);
+      if (within?.nodes.length) inside[node.id] = within;
+    }
+    const model = renderExchange(atlas, { title: values.title ?? atlas.title, inside });
     await fs.mkdir(path.dirname(output), { recursive: true });
     await fs.writeFile(output, model.xml);
     log(`${values.title ?? atlas.title}: ${model.elements} element(s), ${model.relationships} relationship(s)${model.associations ? `; ${model.associations} of them an Association, because ArchiMate has no other relationship between the two elements` : ""}.`);

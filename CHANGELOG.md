@@ -6,6 +6,32 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **ArchiMate, further.** A public procedure and every method of an
+  interface is an **Application Service**; a local or internal procedure
+  stays an Application Function. The files of the source are **Artifacts**
+  with what is written in each (the viewpoint **Implementation and
+  Deployment**, `--viewpoint implementation`). A finding is an
+  **Assessment** between its rule and its object, so **Motivation** reads in
+  three columns: constraints, assessments, what they are about. Compared
+  with another state of Git, the two states are **Plateaus** and what
+  differs is the **Gap** (the viewpoint **Migration**, `--viewpoint
+  migration`).
+- **The diagram draws relationships in ArchiMate notation**: a diamond for
+  what is composed, a hollow triangle and a dashed line for a realization,
+  an open arrow for serving and access, a dot and an arrow for an
+  assignment. See [the notation](docs/archimate.md#the-notation).
+- **A matrix of the aspects** as rows of the list (`--rows matrix`, and
+  **Rows** in the display panel): how many relations go from active
+  structure to behavior to passive structure. Who uses whom.
+- **The exchange file carries more.** The files, and every procedure,
+  trigger, and event of the project are elements, each object assigned to
+  its procedures. **Changed:** the properties are named `al.*` (`al.type`,
+  `al.id`, `al.file`, `al.line`, `al.access`, `al.declaration`,
+  `al.relation`, `al.weight`, `al.mappedFrom`, and more) in place of "AL
+  type", "Object ID", "Weight", and "Mapped from"; a tool that read those
+  names has to read the new ones.
+- **Changed:** the viewpoint Motivation has the relations `finds` and
+  `about` in place of error, warning, and info between a rule and an object.
 - **The scope window, complete.** The project is the root of the tree; a
   search, **Expand all** and **Collapse all**, **Only what is chosen**, the
   procedures of an object (a click opens the object at one), and a line

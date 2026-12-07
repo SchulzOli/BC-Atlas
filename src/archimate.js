@@ -107,13 +107,23 @@ export const AL_TYPE_ELEMENTS = Object.freeze({
   event: ["ApplicationEvent", "Something that happens and that other code can react to."]
 });
 
+/**
+ * A procedure that is offered to the outside is a service, not a function: a public procedure, and
+ * every method of an interface. The AL type stays `procedure`; the element says which it is.
+ */
+export const SERVICE = Object.freeze(["ApplicationService", "Behavior offered to other code: a public procedure, or a method of an interface."]);
+
 /** The element a node that is not an AL object is, by its kind: [element, why]. */
 export const KIND_ELEMENTS = Object.freeze({
   app: ["ApplicationComponent", "An app is the unit that is built, published, and installed."],
   module: ["ApplicationComponent", "A namespace is a part of an app with its own responsibility."],
   area: ["Grouping", "Objects shown as one box."],
   guide: ["BusinessProcess", "What a person does, step by step, read from a documented UI test."],
-  rule: ["Constraint", "A rule of the health check that the source has to keep."]
+  rule: ["Constraint", "A rule of the health check that the source has to keep."],
+  finding: ["Assessment", "What a rule of the check found in one place: the result of looking at the source."],
+  file: ["Artifact", "A file of the source: where objects are written."],
+  plateau: ["Plateau", "A state of the source in Git: a branch, a tag, a commit, or the working copy."],
+  gap: ["Gap", "What differs between two states of the source."]
 });
 
 /**
@@ -150,6 +160,11 @@ export const RELATION_RELATIONSHIPS = Object.freeze({
   relates: ["Association", undefined, false, "A table relation: one record points at another."],
   selects: ["Association", undefined, false, "An enum value names the implementation to use."],
   permits: ["Association", undefined, false, "A role is allowed to use an object."],
+  defines: ["Realization", undefined, false, "A file is where an object is written: the artifact realizes it."],
+  finds: ["Association", undefined, false, "A rule has a finding: the constraint and the assessment of one place."],
+  about: ["Association", undefined, false, "A finding is about an object."],
+  between: ["Association", undefined, false, "A gap lies between two states of the source."],
+  changes: ["Association", undefined, false, "What a gap holds: an object that is new, changed, or removed."],
   error: ["Association", undefined, false, "A rule found an error on an object."],
   warning: ["Association", undefined, false, "A rule found something to look at on an object."],
   info: ["Association", undefined, false, "A rule has a note on an object."]
@@ -166,6 +181,10 @@ export const ELEMENT_DEFINITIONS = Object.freeze({
   BusinessRole: "The responsibility a person has when doing a part of the work.",
   BusinessProcess: "A sequence of steps people do to reach a result.",
   Constraint: "A limit on how the system may be built.",
+  Assessment: "The result of looking at the state of the system: what was found.",
+  Artifact: "A piece of data a system is built from or uses, such as a file.",
+  Plateau: "A state of the architecture that is stable for a time.",
+  Gap: "The difference between two plateaus.",
   Grouping: "Elements that belong together under one name."
 });
 
@@ -194,9 +213,10 @@ export const elementTitle = (element) => element.replaceAll(/(?<=[a-z])(?=[A-Z])
  * The ArchiMate element of a node: { element, layer, aspect }.
  * @throws when BC Atlas has no element for it: nothing is in the graph without one.
  */
-export function elementOf({ kind, type }) {
+export function elementOf({ kind, type, service }) {
   // A test names a page it cannot resolve by the type of its variable: a TestPage is a page.
-  const entry = kind === "object" || kind === "member" ? AL_TYPE_ELEMENTS[VARIABLE_TYPES[type] ?? type] : KIND_ELEMENTS[kind];
+  const entry = kind === "member" && type === "procedure" && service ? SERVICE
+    : kind === "object" || kind === "member" ? AL_TYPE_ELEMENTS[VARIABLE_TYPES[type] ?? type] : KIND_ELEMENTS[kind];
   if (!entry) throw new Error(`No ArchiMate element for ${kind === "object" || kind === "member" ? `the AL type "${type}"` : `the node kind "${kind}"`}; add it to src/archimate.js.`);
   const [layer, aspect] = ELEMENTS[entry[0]];
   return { element: entry[0], layer, aspect };
@@ -226,5 +246,7 @@ export function mappingTables() {
     row(["---", "---", "---", "---"]),
     ...Object.entries(RELATION_RELATIONSHIPS).map(([kind, [relationship, access, reversed, why]]) => row([`\`${kind}\``, access ? `${relationship} (${access})` : relationship, reversed ? "reversed" : "as drawn", why]))
   ].join("\n");
-  return { types: elements(AL_TYPE_ELEMENTS, "AL type"), kinds: elements(KIND_ELEMENTS, "Node"), relations };
+  // The one type with two elements: a procedure that is offered is a service.
+  const types = `${elements(AL_TYPE_ELEMENTS, "AL type")}\n${row(["`procedure`, public or of an interface", elementTitle(SERVICE[0]), ...ELEMENTS[SERVICE[0]], SERVICE[1]])}`;
+  return { types, kinds: elements(KIND_ELEMENTS, "Node"), relations };
 }

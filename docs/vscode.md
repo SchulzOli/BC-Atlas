@@ -134,7 +134,9 @@ select an object, switch, and it is still selected.
 | Application Structure | interfaces and what implements them | implements, selects | `structure` |
 | Application Usage | pages, reports, and what they show; the user guides from the AL UI tests | source tables, parts, actions; documents (a guide and the pages its steps use) | `usage` |
 | Business Process Cooperation | who does what, in three columns: the permission sets the guides name, as business roles; the user guides, as business processes in their order; and the pages that serve them. A UI test without documentation is a dashed node (only in a project with UI tests) | performs (the permission set a guide names), triggers (`[NEXT]` and `[REQUIRES]`: which process leads to which), documents | `process` |
-| Motivation | the rules of the check, and the objects each has a finding on (only in a project with findings) | error, warning, info | `motivation` |
+| Motivation | in three columns: the rules of the check as constraints, each finding as an assessment, and the objects they are about (only in a project with findings) | finds, about | `motivation` |
+| Implementation and Deployment | the files of the source, as artifacts, and the objects written in each | defines | `implementation` |
+| Migration | the state compared with and the working copy, as plateaus, the gap between them, and what is new, changed, and removed (only with a comparison) | between, changes | `migration` |
 | Organization | permission sets, as business roles, and what they cover | permits, includes | `organization` |
 
 On the level of the apps or the modules a viewpoint sums up the relations of

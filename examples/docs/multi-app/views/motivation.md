@@ -6,19 +6,27 @@
 
 Why something has to change: the rules of the check as constraints, and the objects each has a finding on.
 
-Read from the findings of `bca check`: every rule that found something, and where.
+Read from the findings of `bca check`: every rule that found something, each finding, and where.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |
-| CON Price Calculation | interface | Contoso.Core.Pricing | 1 |
-| CON Standard Pricing | codeunit | Contoso.Core.Pricing | 1 |
-| CON Pricing Mgt. | codeunit | Contoso.Core.Pricing | 1 |
-| CON Quote Export | codeunit | Contoso.Integration | 1 |
-| CON Item Sync | codeunit | Contoso.Integration | 2 |
-| CON Quote Mgt. | codeunit | Contoso.Sales.Quotes | 1 |
-| undeclared-app-dependency | rule | rule | 1 |
-| undocumented-public-api | rule | rule | 6 |
-| unresolved-references | rule | rule | 0 |
+| CON Price Calculation | interface | What they are about | 1 |
+| CON Standard Pricing | codeunit | What they are about | 1 |
+| CON Pricing Mgt. | codeunit | What they are about | 1 |
+| CON Quote Export | codeunit | What they are about | 1 |
+| CON Item Sync | codeunit | What they are about | 2 |
+| CON Quote Mgt. | codeunit | What they are about | 1 |
+| undeclared-app-dependency | rule | Constraints | 1 |
+| Contoso Integration uses Contoso Core (3 relations) without naming it… | finding | Assessments | 2 |
+| undocumented-public-api | rule | Constraints | 6 |
+| codeunit 50010 CON Standard Pricing: 1 public procedure(s) without a /… | finding | Assessments | 2 |
+| codeunit 50011 CON Pricing Mgt.: 1 public procedure(s) without a /// s… | finding | Assessments | 2 |
+| codeunit 50100 CON Quote Mgt.: 1 public procedure(s) without a /// sum… | finding | Assessments | 2 |
+| codeunit 50200 CON Quote Export: 1 public procedure(s) without a /// s… | finding | Assessments | 2 |
+| codeunit 50201 CON Item Sync: 1 public procedure(s) without a /// summ… | finding | Assessments | 2 |
+| interface CON Price Calculation: 1 public procedure(s) without a /// s… | finding | Assessments | 2 |
+| unresolved-references | rule | Constraints | 1 |
+| 2 reference(s) to 1 external or unresolved target(s); add .alpackages… | finding | Assessments | 1 |
 
 ## Findings
 

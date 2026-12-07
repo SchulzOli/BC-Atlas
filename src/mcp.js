@@ -131,7 +131,7 @@ function createMcpServer(version = pkg.version) {
       width: z.number().int().optional(),
       height: z.number().int().optional(),
       format: z.enum(["data", ...VIEW_FORMATS]).optional().describe("data (default): nodes and relations as structured data; text, md, csv, link; svg and png need output"),
-      rows: z.enum(["nodes", "relations"]).optional().describe("csv, and a list in md: one row per node or per relation"),
+      rows: z.enum(["nodes", "relations", "matrix"]).optional().describe("csv, and a list in md: one row per node or per relation; matrix (a list in md): the relations counted aspect by aspect"),
       output: z.string().min(1).optional().describe("Write to this file; its extension selects the format when format is omitted"),
       strict: z.boolean().optional()
     }),

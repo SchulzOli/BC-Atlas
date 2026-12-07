@@ -123,11 +123,20 @@ test("the viewpoint Motivation shows the rules and what each has a finding on", 
   const workspace = new Workspace(example("multi-app"), {}, { live: false });
   const atlas = await workspace.atlas();
   const at = atlas.viewpoints.findIndex(({ id }) => id === "motivation");
-  assert.equal(atlas.viewpoints[at + 1].id, "organization");
+  assert.equal(atlas.viewpoints[at + 1].id, "implementation");
   const scene = S.scene(atlas, S.index(atlas), { ...S.DEFAULTS, level: "objects", viewpoint: "motivation" });
   const rules = scene.entries.filter(({ node }) => node.kind === "rule");
   assert.ok(rules.length > 0 && rules.length < scene.entries.length);
-  for (const [from] of scene.edges) assert.equal(scene.entries[from].node.kind, "rule", "a rule points at what it found");
+  // A rule has its findings, and a finding is about an object: constraint, assessment, and what it is about.
+  const findings = scene.entries.filter(({ node }) => node.kind === "finding");
+  assert.equal(findings.length, atlas.findings.length);
+  for (const { node } of findings) assert.equal(node.element, "Assessment");
+  for (const [from, to, kind] of scene.edges) {
+    const [a, b] = [scene.entries[from].node, scene.entries[to].node];
+    if (scene.kinds[kind].kind === "finds") assert.deepEqual([a.kind, b.kind], ["rule", "finding"]);
+    else assert.deepEqual([scene.kinds[kind].kind, a.kind, b.kind], ["about", "finding", "object"]);
+  }
+  assert.deepEqual(scene.columns.map(({ title }) => title), ["Constraints", "Assessments", "What they are about"]);
   const list = await renderView(workspace, { level: "objects", viewpoint: "motivation", form: "list", format: "md" });
   assert.match(list.content, /# multi-app: Motivation/u);
   // A project without findings has nothing to say here.

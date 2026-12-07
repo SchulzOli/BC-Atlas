@@ -44,7 +44,12 @@ const ATLAS_RELATIONS = {
   source: { color: "#31783B" },
   documents: { color: GUIDE_COLOR },
   triggers: { color: "#B45309" },
-  performs: { color: "#0F766E" }
+  performs: { color: "#0F766E" },
+  defines: { color: "#64748B", dash: true },
+  finds: { color: "#64748B" },
+  about: { color: "#64748B", dash: true },
+  between: { color: "#0072B2" },
+  changes: { color: "#0072B2", dash: true }
 };
 
 
@@ -80,7 +85,11 @@ export const VIEWPOINTS = [
     // Three columns, from who does it to where: a relation between two processes is their order, top to bottom.
     lanes: [{ key: "role", title: "Business Roles", types: ["permissionset"] }, { key: "process", title: "Business Processes", kinds: ["guide"] }, { key: "interface", title: "Application Interfaces" }],
     reads: "the documented AL UI tests, the permission sets they name, their `[NEXT]` and `[REQUIRES]` links, and the pages their steps use" },
-  { id: "motivation", title: "Motivation", hint: "the rules of the check and what they find", summary: "Why something has to change: the rules of the check as constraints, and the objects each has a finding on.", relations: ["error", "warning", "info"], kinds: ["rule"], reads: "the findings of `bca check`: every rule that found something, and where" },
+  { id: "motivation", title: "Motivation", hint: "the rules of the check and what they find", summary: "Why something has to change: the rules of the check as constraints, and the objects each has a finding on.", relations: ["finds", "about"], kinds: ["rule", "finding"], form: "diagram",
+    lanes: [{ key: "constraint", title: "Constraints", kinds: ["rule"] }, { key: "assessment", title: "Assessments", kinds: ["finding"] }, { key: "object", title: "What they are about" }],
+    reads: "the findings of `bca check`: every rule that found something, each finding, and where" },
+  { id: "implementation", title: "Implementation and Deployment", hint: "the files of the source and what is written in each", summary: "Where everything is written: the files of the source as artifacts, and the objects each realizes.", relations: ["defines"], kinds: ["file"], reads: "the `.al` files of the source and the objects in each" },
+  { id: "migration", title: "Migration", hint: "two states of Git and what lies between them", summary: "The state compared with and the working copy as plateaus, and the gap between them: what is new, changed, and removed.", relations: ["between", "changes"], kinds: ["plateau", "gap"], reads: "Git: the state compared with (`--against`, or `sources.git.against`) and the working copy" },
   { id: "organization", title: "Organization", hint: "business roles and what they permit", summary: "Permission sets, as business roles, and what they permit and include.", relations: ["permits", "includes"], types: ["permissionset"], reads: "`permissionset` objects, their `Permissions`, and `IncludedPermissionSets`" }
 ];
 /** The numbers of a node: what its size on the map and the columns of the list can show. */
@@ -315,6 +324,13 @@ async function health(workspace, graph, findings, out = new Set()) {
     graph.node({ id: rule, kind: "rule", label: finding.rule, color: SEVERITY_COLORS[finding.severity] ?? NEUTRAL, severity: finding.severity });
     const target = finding.object && graph.has(finding.object) ? finding.object : undefined;
     if (target) graph.edge(rule, target, finding.severity);
+    // The finding itself is an assessment: of one place, by one rule.
+    const assessment = `finding::${findings.length}`;
+    graph.node({ id: assessment, kind: "finding", label: finding.message.length > 72 ? `${finding.message.slice(0, 70).trimEnd()}…` : finding.message, color: SEVERITY_COLORS[finding.severity] ?? NEUTRAL, severity: finding.severity, about: finding.message, file: finding.file?.replaceAll("\\", "/"), line: finding.line });
+    if (graph.has(assessment)) {
+      graph.edge(rule, assessment, "finds");
+      if (target) graph.edge(assessment, target, "about");
+    }
     findings.push(compact({
       severity: finding.severity,
       rule: finding.rule,
@@ -496,6 +512,13 @@ export async function createAtlas(workspace) {
   // The user guides: a project without documented UI tests has none.
   const guides = await workspace.guides().catch(() => undefined);
   addGuides(graph, guides);
+  // The files of the source are artifacts: each realizes the objects written in it.
+  for (const node of [...graph.nodes]) {
+    if (node.kind !== "object" || node.external || !node.file) continue;
+    const file = `file::${node.file}`;
+    graph.node({ id: file, kind: "file", label: node.file, color: "#64748B", file: node.file, about: "A file of the AL source." });
+    if (graph.has(file)) graph.edge(file, node.id, "defines");
+  }
   const report = await health(workspace, graph, findings, new Set(Object.entries(settings.important ?? {}).filter(([, yes]) => !yes).map(([name]) => name.toLowerCase().replace(/[\s_-]+/gu, ""))));
   const overview = await workspace.overview();
   const unread = [...new Set(report.findings.filter(({ rule }) => rule === "parse-error").map(({ file }) => file).filter(Boolean))].sort();
@@ -510,6 +533,19 @@ export async function createAtlas(workspace) {
     summary: report.summary,
     guides: guides?.guides?.length ?? 0
   });
+
+  // Compared with another state: the two states are plateaus, and what differs is the gap between them.
+  if (changes) {
+    const [was, now, gap] = [`plateau::${changes.against}`, "plateau::working copy", `gap::${changes.against}`];
+    const { counts } = changes;
+    graph.node({ id: was, kind: "plateau", label: changes.against, color: "#64748B", about: "The state of Git the working copy is compared with." });
+    graph.node({ id: now, kind: "plateau", label: "Working copy", color: "#0072B2", about: "The source as it is on disk now." });
+    graph.node({ id: gap, kind: "gap", label: `${changes.against} to the working copy`, color: "#B7791F", about: `${counts.new} new, ${counts.changed} changed, and ${counts.removed} removed objects; ${counts.affected} more use what changed.` });
+    if (graph.has(gap)) {
+      for (const plateau of [was, now]) if (graph.has(plateau)) graph.edge(gap, plateau, "between");
+      for (const node of [...graph.nodes]) if (node.kind === "object" && ["new", "changed", "removed"].includes(node.change)) graph.edge(gap, node.id, "changes");
+    }
+  }
 
   // What the switches offer: a level, a viewpoint, or a status with nothing in it is left out.
   const kinds = new Set(graph.nodes.map(({ kind }) => kind));
@@ -732,7 +768,9 @@ export async function createInside(workspace, id) {
   const add = (name, type, facts = {}) => {
     const key = `${id}::${type}::${name}`;
     if (!member.has(name)) {
-      const element = elementOf({ kind: "member", type });
+      // A procedure others can call is a service: every method of an interface, and what is public elsewhere.
+      const service = type === "procedure" && (object.type === "interface" || (facts.level ?? "public") === "public");
+      const element = elementOf({ kind: "member", type, service });
       const look = looks.type(type, element.element);
       // What .bca.json leaves out is not inside either.
       if (!look.show) return undefined;

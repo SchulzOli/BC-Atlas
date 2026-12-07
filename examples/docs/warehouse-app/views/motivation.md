@@ -6,13 +6,15 @@
 
 Why something has to change: the rules of the check as constraints, and the objects each has a finding on.
 
-Read from the findings of `bca check`: every rule that found something, and where.
+Read from the findings of `bca check`: every rule that found something, each finding, and where.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |
-| Handles Warehouse Activity | interface | BCA.Example.Inventory | 1 |
-| Warehouse Processor | codeunit | BCA.Example.Inventory | 1 |
-| undocumented-public-api | rule | rule | 2 |
+| Handles Warehouse Activity | interface | What they are about | 1 |
+| Warehouse Processor | codeunit | What they are about | 1 |
+| undocumented-public-api | rule | Constraints | 2 |
+| codeunit 50101 Warehouse Processor: 2 public procedure(s) without a //… | finding | Assessments | 2 |
+| interface Handles Warehouse Activity: 1 public procedure(s) without a… | finding | Assessments | 2 |
 
 ## Findings
 

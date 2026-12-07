@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **ArchiMate, further**: public procedures and interface methods are
+  Application Services; the viewpoints Implementation and Deployment (the
+  files and what is written in each) and Migration (two states of Git and
+  the gap, with **Compare**); Motivation shows each finding as an assessment
+  between its rule and its object.
+- **The diagram draws relationships in ArchiMate notation**, and the list
+  has the **matrix of the aspects** as rows: who uses whom.
 - **The scope window, complete**: the project as the root, a search, expand
   and collapse, only what is chosen, procedures, and how much is chosen.
 - **More to filter by**: only between modules, without a guide, changed,

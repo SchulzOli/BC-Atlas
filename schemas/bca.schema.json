@@ -584,8 +584,8 @@
                 "uniqueItems": true
               },
               "rows": {
-                "enum": ["nodes", "relations"],
-                "description": "One row per node (default), or one per relation: from, relationship, to."
+                "enum": ["nodes", "relations", "matrix"],
+                "description": "One row per node (default), one per relation (from, relationship, to), or the matrix of the ArchiMate aspects: who uses whom."
               }
             }
           }
@@ -1551,6 +1551,11 @@
               "relates",
               "selects",
               "permits",
+              "defines",
+              "finds",
+              "about",
+              "between",
+              "changes",
               "error",
               "warning",
               "info"

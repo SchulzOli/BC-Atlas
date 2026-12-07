@@ -109,7 +109,7 @@ test("the atlas is everything read from the source as one graph", async () => {
   // Three switches choose the part of the one graph that shows: how close, which relationships, what the colors say.
   assert.equal(atlas.lenses, undefined, "no lenses: a lens of earlier versions is a combination of the switches");
   assert.deepEqual(atlas.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
-  assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "motivation", "organization"]);
+  assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "motivation", "implementation", "organization"]);
   assert.deepEqual(atlas.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"], "one with nothing to say is left out: this project has no guides");
   const kinds = new Set(atlas.relations.map(({ kind }) => kind));
   for (const level of atlas.levels) assert.ok(level.title && level.summary && level.reads, `${level.id} says what it shows and what it reads`);
@@ -283,7 +283,7 @@ test("bca export writes the app as one offline file with the whole atlas", () =>
     assert.equal(snapshot.atlas.summary.objects, 12);
     assert.equal(snapshot.atlas.live, false);
     assert.ok(!text.includes(JSON.stringify(workspace).slice(1, -1)), "no local paths in a file meant to be shared");
-    assert.ok(snapshot.atlas.levels.length === 5 && snapshot.atlas.viewpoints.length === 7 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
+    assert.ok(snapshot.atlas.levels.length === 5 && snapshot.atlas.viewpoints.length === 8 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
     // What is inside every object comes along, so a double click works offline.
     const objects = snapshot.atlas.nodes.filter(({ kind, external }) => kind === "object" && !external);
     const withMembers = objects.filter(({ id }) => snapshot.inside[id]);

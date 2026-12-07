@@ -157,11 +157,11 @@
         const S = globalThis.BCA_SCENE;
         const chosen = new Set(String(state.cols ?? "").split("|").filter(Boolean));
         const guided = [["feature", "Feature"], ["journey", "Journey"], ["role", "Business role"], ["page", "Page"], ["file", "Test file"]];
-        return `${select("Rows", [["", "Nodes"], ["relations", "Relationships"]], state.rows ?? "")}
-        ${state.rows === "relations" ? "" : `${select("Group", [...groups.slice(0, -1), ...(scene?.entries.some(({ node }) => node.kind === "guide") || guided.some(([key]) => key === state.group) ? guided : []), groups.at(-1)], state.group)}
+        return `${select("Rows", [["", "Nodes"], ["relations", "Relationships"], ["matrix", "Matrix of the aspects"]], state.rows ?? "")}
+        ${state.rows === "relations" || state.rows === "matrix" ? "" : `${select("Group", [...groups.slice(0, -1), ...(scene?.entries.some(({ node }) => node.kind === "guide") || guided.some(([key]) => key === state.group) ? guided : []), groups.at(-1)], state.group)}
         <h3>Columns</h3>
         <div class="checks">${S.COLUMNS.map(({ key, title }) => `<label><input type="checkbox" data-col="${key}" ${chosen.has(key) ? "checked" : ""}> ${esc(title)}</label>`).join("")}</div>`}
-        <p class="text" style="color:var(--muted);font-size:12.5px">${state.rows === "relations" ? "One row per relation: from, relationship, to." : "A group folds, and orders itself by the column that sorts. A saved filter keeps the group, the sorting, and the columns."} Tint, size, ring, and line show on the map.</p>
+        <p class="text" style="color:var(--muted);font-size:12.5px">${state.rows === "relations" ? "One row per relation: from, relationship, to." : state.rows === "matrix" ? "Who uses whom: a row per ArchiMate aspect a relation starts in, a column per aspect it ends in, and how many relations go that way." : "A group folds, and orders itself by the column that sorts. A saved filter keeps the group, the sorting, and the columns."} Tint, size, ring, and line show on the map.</p>
         <hr><div class="actions"><button class="btn" data-view-act="reset">Reset the view</button></div>`;
       }
       return `${select("Group", groups, state.group)}${select("Tint", [["", "No tint"], ...METRICS], state.tint)}${select("Size", SIZES, state.size)}${select("Ring", [["", "No ring"], ...METRICS], state.ring)}${select("Line", [["", "All the same"], ["sites", "Places in the code"]], state.line)}
@@ -286,7 +286,9 @@
     const named = (index, text) => `${sym(scene.nodes[index].symbol, scene.nodes[index].color)}${esc(text)}`;
     const cell = (key, number, metric, cells) => (metric ? esc(S.cellText(key, cells[key])) : number ? (cells[key] ? fmt(cells[key]) : "") : esc(cells[key]));
     // A relation is a row of its own: both ends have their symbol, and the row selects where it starts.
-    const row = ({ index, to, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) && !(relations && lit.has(to)) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name" || key === "from"
+    // In the matrix a row is an aspect, not a node: it has nothing to select, and a zero is a zero.
+    const count = ({ aspect, cells }) => `<tr>${columns.map(({ key, number }) => (number ? `<td class="number${key !== "total" && cells[key] ? " has" : ""}">${fmt(cells[key])}</td>` : `<th scope="row">${esc(aspect)}</th>`)).join("")}</tr>`;
+    const row = table.matrix ? count : ({ index, to, cells }) => `<tr data-row="${index}" tabindex="0" aria-selected="${index === selected}" class="${lit && !lit.has(index) && !(relations && lit.has(to)) ? "dim" : ""}">${columns.map(({ key, number, metric }) => (key === "name" || key === "from"
       ? `<th scope="row">${named(index, cells[key])}</th>`
       : key === "to" && relations ? `<td>${named(to, cells.to)}</td>`
       : `<td class="${number ? "number" : ""}${key === "findings" && cells.findings ? " has" : ""}">${cell(key, number, metric, cells)}</td>`)).join("")}</tr>`;

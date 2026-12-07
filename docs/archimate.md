@@ -54,6 +54,7 @@ relationship points the other way than BC Atlas draws it.
 | `subscriber` | Application Function | Application | Behavior | Behavior an event starts. |
 | `action` | Application Function | Application | Behavior | Behavior a person starts on a page. |
 | `event` | Application Event | Application | Behavior | Something that happens and that other code can react to. |
+| `procedure`, public or of an interface | Application Service | Application | Behavior | Behavior offered to other code: a public procedure, or a method of an interface. |
 
 ## Other nodes
 
@@ -64,6 +65,10 @@ relationship points the other way than BC Atlas draws it.
 | `area` | Grouping | Other | Composite | Objects shown as one box. |
 | `guide` | Business Process | Business | Behavior | What a person does, step by step, read from a documented UI test. |
 | `rule` | Constraint | Motivation | Motivation | A rule of the health check that the source has to keep. |
+| `finding` | Assessment | Motivation | Motivation | What a rule of the check found in one place: the result of looking at the source. |
+| `file` | Artifact | Technology | Passive Structure | A file of the source: where objects are written. |
+| `plateau` | Plateau | Implementation and Migration | Composite | A state of the source in Git: a branch, a tag, a commit, or the working copy. |
+| `gap` | Gap | Implementation and Migration | Passive Structure | What differs between two states of the source. |
 
 ## Relations
 
@@ -101,6 +106,11 @@ marked *reversed*; an event also triggers its subscriber, not the other way.
 | `relates` | Association | as drawn | A table relation: one record points at another. |
 | `selects` | Association | as drawn | An enum value names the implementation to use. |
 | `permits` | Association | as drawn | A role is allowed to use an object. |
+| `defines` | Realization | as drawn | A file is where an object is written: the artifact realizes it. |
+| `finds` | Association | as drawn | A rule has a finding: the constraint and the assessment of one place. |
+| `about` | Association | as drawn | A finding is about an object. |
+| `between` | Association | as drawn | A gap lies between two states of the source. |
+| `changes` | Association | as drawn | What a gap holds: an object that is new, changed, or removed. |
 | `error` | Association | as drawn | A rule found an error on an object. |
 | `warning` | Association | as drawn | A rule found something to look at on an object. |
 | `info` | Association | as drawn | A rule has a note on an object. |
@@ -112,6 +122,48 @@ Interfaces** (where the application is used), **Application Components** (what
 holds the behavior), and **Data Objects** (what the application keeps).
 Business roles, such as permission sets, are not part of that flow; the
 viewpoint Organization shows them.
+
+## The notation
+
+The form **Diagram** (`--form diagram`) draws every relationship as ArchiMate
+does, in the color of the relation:
+
+| Relationship | Line | At the source | At the target |
+| --- | --- | --- | --- |
+| Composition | solid | filled diamond | |
+| Aggregation | solid | hollow diamond | |
+| Assignment | solid | dot | filled arrow |
+| Realization | dashed | | hollow triangle |
+| Serving | solid | | open arrow |
+| Access | dashed | | open arrow |
+| Influence | dashed | | open arrow |
+| Triggering | solid | | filled arrow |
+| Flow | dashed | | filled arrow |
+| Specialization | solid | | hollow triangle |
+| Association | solid | | |
+
+A relation BC Atlas reads against the direction of its relationship keeps
+its direction on the map: a page `uses` a codeunit and stands before it, and
+the open arrow of Serving points at the page, as the codeunit serves it.
+The graph in 2D and 3D keeps one arrow for every relation.
+
+## The matrix
+
+The list has a third kind of rows next to nodes and relationships: the
+**matrix of the aspects** (`--form list --rows matrix`). A row per aspect a
+relation starts in, a column per aspect it ends in, and in each cell how
+many relations of the view go that way: who uses whom. It counts what the
+view shows, so a level, a viewpoint, a filter, and the inside of an object
+each have their own.
+
+```text
+bca view ./app --level objects --form list --rows matrix -f md
+```
+
+| From, and to | Active Structure | Passive Structure | Total |
+| --- | ---: | ---: | ---: |
+| Active Structure | 9 | 10 | 19 |
+| Passive Structure | 2 | 0 | 2 |
 
 ## The exchange file
 
@@ -125,18 +177,40 @@ that for the three examples.
 bca export ./app --format archimate -o model.xml
 ```
 
-- **Elements:** every app, namespace, object, and user guide, with its AL
-  type, object ID, namespace, app, and file as properties. The rules of the
-  check are not part of the model.
+- **Elements:** every app, namespace, object, file, and user guide, and
+  inside the objects of the project every procedure, trigger, and event. The
+  rules of the check, their findings, and what Git says (plateaus and the
+  gap) are not part of the model: the model is the system.
 - **Relationships:** every relation, with its name in BC Atlas as the name
-  of the relationship (`calls`, `reads`) and how often it occurs as the
-  property Weight. An app is composed of its namespaces.
-- **Folders** (`organizations`): the apps with their namespaces, the user
-  guides, and what is of other apps.
+  of the relationship (`calls`, `reads`). An app is composed of its
+  namespaces; an object is assigned to each of its procedures; and what a
+  procedure calls, reads, writes, and raises is a relationship of its own.
+- **Properties:** what AL says and ArchiMate has no word for, each named
+  `al.*`: see the table below.
+- **Folders** (`organizations`): the apps with their namespaces (an object
+  with its procedures), the files, the user guides, and what is of other
+  apps.
 - **Identifiers** come from the names, so the same source gives the same
   file and a tool can merge a newer one.
 
 The file has no views: the diagrams are drawn in the tool, or by `bca view`.
+
+| Property | On | Says |
+| --- | --- | --- |
+| `al.kind` | what is no AL object | `app`, `namespace`, `file`, `guide`, or for what is inside an object `procedure`, `trigger`, `event` |
+| `al.type` | objects | The AL type: `table`, `codeunit`, `page` |
+| `al.id` | objects | The object ID |
+| `al.namespace`, `al.app` | objects | Where the object is |
+| `al.file`, `al.line` | objects, procedures, files | The place in the source |
+| `al.access` | objects, procedures | The visibility: `public`, `internal`, `local` |
+| `al.lines`, `al.complexity` | objects, procedures | Lines of code, and the cyclomatic complexity |
+| `al.obsolete` | objects | The obsolete state |
+| `al.declaration` | procedures | The declaration as it is written |
+| `al.docId` | user guides | The ID the documentation gives the guide |
+| `al.external`, `al.publisher`, `al.version` | apps and objects | `true` for what is of another app; who published an app, and its version |
+| `al.relation` | relationships | The name of the relation in BC Atlas |
+| `al.weight` | relationships | How often the relation occurs, where more than once |
+| `al.mappedFrom` | relationships | The relationship an Association stands for (see below) |
 
 ### Which relationship between which elements
 
@@ -165,11 +239,13 @@ a(g)gregation, ass(i)gnment, i(n)fluence, ass(o)ciation, (r)ealization,
 from the specification and includes the relationships it derives.
 
 Where a relation of the source has no such relationship, the file has an
-**Association** with the name of the relation, and the property Mapped from
-says what it would have been. That is so for a data object that is used or
-called: a codeunit that calls a procedure of a table `uses` and `calls` the
+**Association** with the name of the relation, and the property
+`al.mappedFrom` says what it would have been. That is so for a data object
+that is used or called: a codeunit that calls a procedure of a table `uses` and `calls` the
 table, but in ArchiMate a data object neither serves nor is triggered; it is
 accessed. The `reads` and `writes` of the same pair are Access
 relationships. An enum that `implements` an interface is an Association as
 well: a data object realizes nothing but data. `bca export` says how many
-relations became an Association.
+relations became an Association. A file that `defines` an object is one too:
+the row of the Artifact is not in the table above yet, so the file says
+Association where the map says Realization.
