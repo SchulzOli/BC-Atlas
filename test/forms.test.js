@@ -69,7 +69,7 @@ test("the guides of the purchasing example read as a list, a graph, and a diagra
   assert.equal(S.formOf(atlas, best.state), "diagram");
   assert.equal(S.formOf(atlas, { ...best.state, form: "list" }), "list");
 
-  await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", format: "svg" }), /a list is text: write it with --format md, csv, json, or text/u);
+  await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", format: "svg" }), /a list is text: write it with --format md, csv, or text/u);
   await assert.rejects(renderView(purchasing, { ...PROCESS, sort: "in" }), /--sort sorts the list: add --form list/u);
   await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", sort: "size" }), /--sort must be one of: name, kind, element, status, in, out, findings/u);
 });

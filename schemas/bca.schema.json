@@ -804,7 +804,7 @@
               "items": {
                 "enum": [
                   "Start here",
-                  "Layers",
+                  "Levels",
                   "Apps",
                   "Namespaces",
                   "Views",
@@ -1125,7 +1125,7 @@
                     "items": {
                       "enum": [
                         "Start here",
-                        "Layers",
+                        "Levels",
                         "Apps",
                         "Namespaces",
                         "Views",

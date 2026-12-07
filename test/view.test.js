@@ -357,7 +357,7 @@ test("a picture is drawn without a browser, in every form, the same every time",
   const png = (await renderView(purchasing, { level: "apps", form: "diagram", format: "png" })).content;
   assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "a PNG");
   await assert.rejects(renderView(purchasing, { format: "svg", width: 50 }), /--width must be a number of pixels from 200 to 8000/u);
-  await assert.rejects(renderView(purchasing, { story: "system", format: "csv" }), /a story writes text, md, or json; add --step/u);
+  await assert.rejects(renderView(purchasing, { story: "system", format: "csv" }), /a story writes text or md; add --step/u);
 });
 
 test("a link opens the same view in the app", async () => {

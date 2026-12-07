@@ -94,7 +94,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | --- | --- |
 | Level, Viewpoint, Status | `--level`, `--viewpoint`, `--status` |
 | 2D, Diagram, 3D | `--form 2d`, `diagram`, `3d` (for `svg` and `png`) |
-| List | `--form list` (for `md`, `csv`, `json`, and `text`), sorted by `--sort`, with `--columns`, `--rows relations` for the relationships, and `--rows matrix` for the matrix of the aspects |
+| List | `--form list` (for `md`, `csv`, and `text`), sorted by `--sort`, with `--columns`, `--rows relations` for the relationships, and `--rows matrix` for the matrix of the aspects |
 | Find | `--find` |
 | Check | `--check` |
 | Story, and a step of it | `--story`, `--step`; `--stories` for all |
@@ -136,7 +136,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--story` | id | A story instead of a part of the map: its steps with their texts. `bca view` without options lists the stories of the project. |
 | `--step` | n | One step of the `--story`, from 1: its nodes, on its level and in its viewpoint. |
 | `--stories` | flag | Every story of the system as one document (`text` or `md`). |
-| `--form` | form | The form: `2d`, `diagram`, or `3d` for a picture, or `list` for a table of the same nodes, grouped like the map (`md`; also `csv`, `json`, `text`). Without it, the form the level reads best in: `diagram` for the landscape, the apps, and the business processes, `2d` for the rest. |
+| `--form` | form | The form: `2d`, `diagram`, or `3d` for a picture, or `list` for a table of the same nodes, grouped like the map (`md`; also `csv`, `text`). Without it, the form the level reads best in: `diagram` for the landscape, the apps, and the business processes, `2d` for the rest. |
 | `--sort` | column | The column a list is sorted by: `name` (default), `kind`, `element`, `status`, `in`, `out`, `findings`, the numbers of apps and namespaces (`usedBy`, `uses`, `instability`, `cohesion`, `propagation`), a chosen column (`visibility`, `guides`, `file`, `id`, `changed`), for user guides `role`, `pages`, `requires`, `next`, `reach`, or `test`, and for the list of relations `from`, `relation`, `relationship`, `to`, or `sites`. Text from A to Z, numbers from the largest; sorted by a number, the groups order themselves by it too. |
 | `--columns` | columns | Columns a list has on top of its own, comma-separated: `visibility`, `guides` (what a guide reaches), `file`, `id` (the object ID), `instability`, `changed` (against `--against`). |
 | `--size` | metric | Size the nodes by a metric of the glossary: `relations`, `usedBy`, `uses`, `instability`, `cohesion`, `propagation`, `lines`, `complexity`, `commits`, `objects`, or `findings`. |

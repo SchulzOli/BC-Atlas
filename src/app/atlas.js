@@ -578,7 +578,6 @@ export async function createAtlas(workspace) {
   const looked = looksOf(graph, looks);
 
   return {
-    schema: "bc-atlas.atlas/1",
     title: overview.title,
     version: overview.version,
     live: overview.live,

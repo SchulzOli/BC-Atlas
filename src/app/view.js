@@ -164,7 +164,6 @@ function sizes(atlas, found, offered, name) {
 export function viewOverview(atlas) {
   const found = S.index(atlas);
   return {
-    schema: "bc-atlas.overview/1",
     project: atlas.title,
     summary: atlas.summary,
     levels: [...sizes(atlas, found, atlas.levels, "level"), ...atlas.levels.filter(({ id }) => id === "procedures").map(({ id, title, summary, reads }) => ({ id, title, summary, reads }))],
@@ -282,10 +281,10 @@ export async function renderView(workspace, options = {}) {
 
   // Every story as one document.
   if (options.stories) {
-    if (format === "json") return { content: `${JSON.stringify({ schema: "bc-atlas.stories/1", project: atlas.title, stories: atlas.stories }, null, 2)}\n`, format, state, atlas };
+    if (format === "json") return { content: `${JSON.stringify({ project: atlas.title, stories: atlas.stories }, null, 2)}\n`, format, state, atlas };
     if (format === "md") return { content: `${S.documentation(atlas)}\n`, format, state, atlas };
     if (format === "text") return { content: atlas.stories.map((story) => storyText(atlas, story)).join("\n"), format, state, atlas };
-    throw new UsageError(`--stories writes text, md, or json, not ${format}`);
+    throw new UsageError(`--stories writes text or md, not ${format}`);
   }
   // The toolbar itself: what there is to see.
   if (!asked && format === "text") return { content: overviewText(atlas, found), format, state, atlas };
@@ -298,8 +297,8 @@ export async function renderView(workspace, options = {}) {
   if (story && options.step === undefined && !pictures) {
     if (format === "text") return { content: storyText(atlas, story), format, state, atlas };
     if (format === "md") return { content: `${S.storyMarkdown(atlas, story)}\n`, format, state, atlas };
-    if (format === "json") return { content: `${JSON.stringify({ schema: "bc-atlas.story/1", project: atlas.title, ...story }, null, 2)}\n`, format, state, atlas };
-    throw new UsageError("a story writes text, md, or json; add --step for the nodes of one step");
+    if (format === "json") return { content: `${JSON.stringify({ project: atlas.title, ...story }, null, 2)}\n`, format, state, atlas };
+    throw new UsageError("a story writes text or md; add --step for the nodes of one step");
   }
 
   const inner = state.inside ? atlas.nodes[found.position.get(state.inside)] : undefined;
@@ -318,7 +317,7 @@ export async function renderView(workspace, options = {}) {
   if (format === "json") return result(`${JSON.stringify(S.sceneData(atlas, found, scene, flags), null, 2)}\n`);
   // The list: the same nodes as a table, grouped like the map and sorted by a column.
   const listed = state.form === "list";
-  if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, json, or text");
+  if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, or text");
   // A named filter says how its list shows: its sorting, its columns, and its rows.
   const now = S.effective(atlas, found, state);
   if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, now.sort, { cols: now.cols, rows: now.rows }) : S.viewMarkdown(atlas, found, scene, flags)}\n`);

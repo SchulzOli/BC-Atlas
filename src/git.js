@@ -94,6 +94,25 @@ export async function gitRefs(folder, { most = 60 } = {}) {
   }
 }
 
+/**
+ * The commit a folder stands on: what an exported file says it was read from.
+ * @returns { commit, short, branch ("" on a detached head), changed: files below the folder that differ from the commit },
+ *   or nothing where there is no repository, no commit yet, or no Git
+ */
+export async function gitHead(folder) {
+  const root = await findGitRoot(folder);
+  if (!root) return undefined;
+  try {
+    const commit = (await run(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])).trim();
+    if (!commit) return undefined;
+    const branch = (await run(root, ["rev-parse", "--abbrev-ref", "HEAD"]).catch(() => "")).trim();
+    const changed = (await run(root, ["status", "--porcelain", "--", path.resolve(folder)]).catch(() => "")).split("\n").filter(Boolean).length;
+    return { commit, short: commit.slice(0, 8), branch: branch === "HEAD" ? "" : branch, changed };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Says whether Git knows a state, with the message of gitChanges() when it does not. */
 export async function verifyRef(folder, ref) {
   const root = await findGitRoot(folder);

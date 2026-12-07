@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Export… writes the ArchiMate file too**: the command asks what to
+  write, the offline HTML file or the model as an ArchiMate exchange file.
+- **Find, Check, Story, and Export on Start** as on the map; **a relation
+  in 2D is a soft bow**; and **the zoom stands in percent**, a click sets
+  100%.
+- **An exported file names its commit.** The MCP App is read only: only
+  VS Code writes `.bca.json`.
 - **ArchiMate, further**: public procedures and interface methods are
   Application Services; the viewpoints Implementation and Deployment (the
   files and what is written in each) and Migration (two states of Git and

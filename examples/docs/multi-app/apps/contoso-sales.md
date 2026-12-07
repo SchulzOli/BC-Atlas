@@ -1,6 +1,6 @@
 # App Contoso Sales
 
-[System](../README.md) › Layer 1: apps
+[System](../README.md) › Apps
 
 The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 table). It depends on 1 other app, and 1 other app depends on it.
 

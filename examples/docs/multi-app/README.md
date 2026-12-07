@@ -8,19 +8,19 @@
 
 1. **How it works**: the picture above, and [what is in it](views/landscape.md).
 2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.
-3. **Down the layers**: from the apps to each procedure, below.
+3. **Down the levels**: from the apps to each procedure, below.
 
-## Layers
+## Levels
 
-The system from the whole down to each procedure. Every page links one layer up and one layer down.
+The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.
 
-| Layer | What | Count | Where |
-| --- | --- | ---: | --- |
-| 0 | System | 1 | this page |
-| 1 | Apps | 3 | [below](#apps) |
-| 2 | Namespaces | 4 | [below](#namespaces) |
-| 3 | Objects | 12 | from the pages of layers 1 and 2 |
-| 4 | Procedures, triggers, and events |  | inside the page of each object |
+| Level | Count | Where |
+| --- | ---: | --- |
+| System | 1 | this page |
+| Apps | 3 | [below](#apps) |
+| Namespaces | 4 | [below](#namespaces) |
+| Objects | 12 | from the pages of the apps and the namespaces |
+| Procedures, triggers, and events |  | inside the page of each object |
 
 ## Apps
 

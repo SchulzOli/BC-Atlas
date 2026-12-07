@@ -245,17 +245,14 @@ are Plateaus with the Gap between them (the viewpoint Migration); the
 exchange file carries the files, procedures, and events, with what AL says
 as `al.*` properties; the diagram draws every relationship as ArchiMate
 does; and the list has the matrix of the aspects, who uses whom
-(`test/archimate-further.test.js`).
+(`test/archimate-further.test.js`); 23, the MCP app is read only (a
+filter is copied, not saved), an exported file names its commit, VS Code
+exports the ArchiMate file, the data of a view has no schema of our own and
+the pages of `bca docs` name the levels of the map in place of "Layer 0 to
+4", Find, Check, Story, and Export are on Start as on the map, a relation
+in 2D is a bow, and the zoom stands in percent (`test/surfaces.test.js`).
 
-### 23. Surfaces, tidied
-
-- The MCP app is read only: today it saves and removes filters in
-  `.bca.json`.
-- The exported file names its commit. VS Code exports the ArchiMate file.
-- The last of the JSON output (`bc-atlas.view/1`) and of "Layer 0 to 4" in
-  the generated pages goes.
-- Find, Check, Story, and Export on Start as on the map; curved lines in 2D;
-  the zoom in percent.
+With that the steps of this section are done; what is left is to decide.
 
 ### To decide
 

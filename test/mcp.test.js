@@ -89,6 +89,11 @@ test("serves BC Atlas tools over MCP stdio", async () => {
         assert.equal(readFileSync(path.join(copy, ".bca", "exports", "picture.svg"), "utf8"), "<svg/>");
         assert.equal((await ask("openFile", { file: "src/A.al", line: 3 })).error, "src/A.al:3");
         assert.match((await ask("nope")).error, /unknown|method/iu);
+        // The view in a chat reads: it does not change .bca.json.
+        const before = readFileSync(path.join(copy, ".bca.json"), "utf8");
+        assert.match((await ask("saveFilter", { name: "Tables", filter: { elements: { include: ["table"] } } })).error, /read only: it does not change \.bca\.json/u);
+        assert.match((await ask("changeSetting", { setting: ["title"], value: "Other", write: true })).error, /read only/u);
+        assert.equal(readFileSync(path.join(copy, ".bca.json"), "utf8"), before);
       } finally {
         rmSync(copy, { recursive: true, force: true });
       }

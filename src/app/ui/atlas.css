@@ -263,8 +263,8 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 #change .diff .new { background: color-mix(in srgb, #009E73 14%, transparent); }
 #list tr.group .metrics { margin-left: 14px; font-weight: 400; color: var(--muted); font-size: 12px; }
 #inspector .kind .element { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 999px; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; }
-/* On Start and Setup the tools of the map step back. */
-#app:not([data-area="map"]) :is(.search, #check-button, #story-button, #export-button) { display: none; }
+/* Find, Check, Story, and Export are on Start as on the map; in Setup they step back. */
+#app[data-area="setup"] :is(.search, #check-button, #story-button, #export-button) { display: none; }
 #graph { position: absolute; inset: 0; }
 .graph-canvas { display: block; outline: 0; touch-action: none; }
 #graph.dragging .graph-canvas { cursor: grabbing; }
@@ -509,6 +509,7 @@ button.link:hover { color: var(--accent); }
 #zoom { right: var(--gap); bottom: var(--gap); display: grid; overflow: hidden; }
 #zoom button { width: 32px; height: 30px; border: 0; background: none; display: grid; place-items: center; font-size: 16px; line-height: 1; }
 #zoom button + button { border-top: 1px solid var(--border); }
+#zoom #zoom-level { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
 #zoom button:hover { background: var(--hover); }
 
 #inspector {

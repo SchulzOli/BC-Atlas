@@ -2,11 +2,11 @@
 // procedure, one page per part, each with a picture, generated from the atlas
 // (src/app/atlas.js), the one graph the view shows.
 //
-//   Layer 0  README.md                 the system
-//   Layer 1  apps/<app>.md             each app and its objects
-//   Layer 2  namespaces/<name>.md      each namespace
-//   Layer 3  objects/<object>.md       each object: what it is, uses, and is used by
-//   Layer 4  (inside the object page)  its procedures, triggers, and events, and what each does
+//   System      README.md                 the system
+//   Apps        apps/<app>.md             each app and its objects
+//   Namespaces  namespaces/<name>.md      each namespace
+//   Objects     objects/<object>.md       each object: what it is, uses, and is used by
+//   Procedures  (inside the object page)  its procedures, triggers, and events, and what each does
 //   across   views/<view>.md           the same system on each level, in each viewpoint, by each status
 //            stories/<story>.md        the generated walks through the graph
 //            findings.md               what the checks found, on what
@@ -132,7 +132,7 @@ export async function buildLayers(workspace, { pictures = "auto", profile, guide
   const worst = (findings) => (findings.length ? `${findings.length} (${findings[0].severity})` : "");
   const indexOf = (node) => found.position.get(node.id);
 
-  // ------------------------------------------------------------ Layer 3 and 4
+  // ------------------------------------------------- Objects and procedures
   const holderOf = (kind, node) => atlas.nodes.find((candidate) => candidate.kind === kind && shown.has(candidate.id)
     && holderKey(candidate) === (kind === "module" ? `${node.app}\n${node.namespace}` : node.app));
   const crumbs = (node, from) => [`[System](${relative(from, "README.md")})`, ...HOLDERS.map(([kind]) => holderOf(kind, node)).filter(Boolean).map((holder) => link(holder, from))].join(" › ");
@@ -196,7 +196,7 @@ export async function buildLayers(workspace, { pictures = "auto", profile, guide
       sentence, "",
       table(["Fact", "Value"], facts), "",
       ...(image ? [image] : []),
-      ...(members.length ? ["## Inside", "", "Layer 4: its procedures, triggers, and events, and what each of them does.", "",
+      ...(members.length ? ["## Inside", "", "Its procedures, triggers, and events, and what each of them does.", "",
         table(["Member", "Kind", "Lines:", "Complexity:", "Does"], members.map((member) => [`\`${member.header ?? member.label}\``, member.type, member.lines ?? "", member.complexity ?? "", (does.get(member.id) ?? []).join("; ")])), ""] : []),
       ...(out.has(node.id) ? ["## Uses", "", ...grouped(out.get(node.id), file), ""] : []),
       ...(into.has(node.id) ? ["## Used by", "", ...grouped(into.get(node.id), file), ""] : []),
@@ -206,7 +206,7 @@ export async function buildLayers(workspace, { pictures = "auto", profile, guide
     ].join("\n"));
   }
 
-  // ----------------------------------------------------------- Layers 1 and 2
+  // ------------------------------------------------------ Apps and namespaces
   const holderRows = new Map();
   for (const [kind, , title, layer] of HOLDERS) {
     const rows = [];
@@ -236,7 +236,7 @@ export async function buildLayers(workspace, { pictures = "auto", profile, guide
         && own.some((object) => holderKey(candidate) === `${object.app}
 ${object.namespace}`))]].filter(([, nodes]) => nodes.length) : [];
       files.set(file, [
-        `# ${title} ${node.label}`, "", `[System](${relative(file, "README.md")}) › Layer ${layer}: ${title.toLowerCase()}s`, "",
+        `# ${title} ${node.label}`, "", `[System](${relative(file, "README.md")}) › ${title}s`, "",
         sentence, "",
         table(["Fact", "Value"], facts), "",
         ...(image ? [image] : []),
@@ -312,7 +312,7 @@ ${object.namespace}`))]].filter(([, nodes]) => nodes.length) : [];
     ] : []),
     FOOTER, ""
   ].join("\n"));
-  // ---------------------------------------------------------------- Layer 0
+  // --------------------------------------------------------------- The system
   const image = await picture("README.md", { level: atlas.levels[0].id });
   if (files.has("README.svg")) {
     files.set("system.svg", files.get("README.svg"));
@@ -329,14 +329,14 @@ ${object.namespace}`))]].filter(([, nodes]) => nodes.length) : [];
     "## Start here", "",
     `1. **How it works**: the picture above${views[0]?.view.level === atlas.levels[0].id ? `, and [what is in it](${viewPage(views[0])})` : ""}.`,
     `2. **[How it is connected](architecture.md)**: ${plural(counts.apps, "app")}${counts.namespaces ? `, ${plural(counts.namespaces, "namespace")}` : ""}, and what depends on what.`,
-    "3. **Down the layers**: from the apps to each procedure, below.", "",
-    "## Layers", "", "The system from the whole down to each procedure. Every page links one layer up and one layer down.", "",
-    table(["Layer", "What", "Count:", "Where"], [
-      ["0", "System", 1, "this page"],
-      ["1", "Apps", counts.apps, "[below](#apps)"],
-      ["2", "Namespaces", counts.namespaces, counts.namespaces ? "[below](#namespaces)" : "none: the objects have no namespace"],
-      ["3", "Objects", counts.objects, "from the pages of layers 1 and 2"],
-      ["4", "Procedures, triggers, and events", "", "inside the page of each object"]
+    "3. **Down the levels**: from the apps to each procedure, below.", "",
+    "## Levels", "", "The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.", "",
+    table(["Level", "Count:", "Where"], [
+      ["System", 1, "this page"],
+      ["Apps", counts.apps, "[below](#apps)"],
+      ["Namespaces", counts.namespaces, counts.namespaces ? "[below](#namespaces)" : "none: the objects have no namespace"],
+      ["Objects", counts.objects, "from the pages of the apps and the namespaces"],
+      ["Procedures, triggers, and events", "", "inside the page of each object"]
     ]), "",
     ...[["app", "Apps", "Version"], ["module", "Namespaces", "App"]].flatMap(([kind, title, fact]) => (holderRows.get(kind).length
       ? [`## ${title}`, "", table([title.slice(0, -1), fact, "Objects:", "Depends on", "Findings"], holderRows.get(kind)), ""] : [])),

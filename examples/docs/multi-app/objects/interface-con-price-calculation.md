@@ -20,7 +20,7 @@ The interface CON Price Calculation of the app Contoso Core has 1 member in 4 li
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

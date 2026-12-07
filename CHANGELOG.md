@@ -6,6 +6,29 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **The view in a chat is read only.** The MCP App no longer saves or
+  removes filters in `.bca.json`: as in an exported file, **Copy for
+  .bca.json** gives the filter as text. Only VS Code writes.
+- **An exported file names its commit**: in the bar next to the day it was
+  written (with a `+` where the working copy differed), and in the menu
+  behind it with the branch and how many files had changed.
+- **VS Code exports the ArchiMate file**: **BC Atlas: Export…** asks what to
+  write, the offline HTML file or the model for Archi and other tools.
+- **Find, Check, Story, and Export on Start** as on the map: a search goes
+  to the objects on the map, a story starts, and an export of the map shows
+  the map first. `/` puts the cursor into Find on Start too.
+- **A relation in 2D is a soft bow**, so two relations between the same
+  nodes, there and back, do not lie on each other. 3D and very large graphs
+  keep straight lines.
+- **The zoom in percent** between the zoom buttons; a click sets 100%.
+- **Changed: the pages of `bca docs` name the levels of the map** in place
+  of "Layer 0" to "Layer 4": the way up reads "System › Apps", the first
+  page has the section **Levels** (before: Layers), and the object page says
+  what is inside without a number. A profile that names the section
+  (`docs.sections.readme`) has to say `Levels`.
+- **Removed: the `schema` of the data** `bc_atlas_view` answers with
+  (`bc-atlas.view/1`, `bc-atlas.overview/1`, and the like). The JSON output
+  with a schema of our own went with 0.30; this was the last of it.
 - **ArchiMate, further.** A public procedure and every method of an
   interface is an **Application Service**; a local or internal procedure
   stays an Application Function. The files of the source are **Artifacts**

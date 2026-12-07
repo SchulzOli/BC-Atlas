@@ -19,7 +19,7 @@
    * @param onInfo called with { hover, selected } (node indexes) when one changes
    * @param onOpen called with a node index on a double click
    */
-  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {}, onFocus = () => {} } = {}) {
+  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {}, onFocus = () => {}, onZoom = () => {} } = {}) {
     const { nodes, edges, kinds } = scene;
     const canvas = document.createElement("canvas");
     canvas.className = "graph-canvas";
@@ -163,6 +163,7 @@
     /** Draws the picture as it is now through a pen. */
     const paint = (pen) => picture(pen, { ...state(), look: theme(), measure });
 
+    let percent = 0;
     function draw(time) {
       frame = 0;
       if (destroyed) return;
@@ -176,6 +177,8 @@
         if (progress >= 1) glide = undefined;
         redraw();
       }
+      // The zoom in percent, said when it changes.
+      if (Math.round(camera.zoom * 100) !== percent) onZoom(percent = Math.round(camera.zoom * 100));
       if (turn) {
         const progress = still() ? 1 : Math.min(1, (time - turn.start) / turn.duration);
         const ease = 1 - (1 - progress) ** 3;

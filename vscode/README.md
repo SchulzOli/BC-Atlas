@@ -128,7 +128,7 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 | Run Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
 | Write Documentation | Writes the pages of the system and the user guides from the AL UI tests (`bca docs`). |
 | Suggest Tags for UI Tests | Drafts the documentation tags of UI tests that have none (`bca docs tag`). |
-| Export… | Writes the view as one offline HTML file to share. |
+| Export… | Writes the view as one offline HTML file to share, or the model as an ArchiMate exchange file. |
 | Set Up… | Chooses the app, or a folder above several apps, and opens `.bca.json`, the one file with every setting. |
 
 ## Settings

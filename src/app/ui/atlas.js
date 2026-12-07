@@ -180,7 +180,8 @@
         },
         onOpen: (index) => open(scene.entries[index]),
         // A right click makes a node the focus: it and what is next to it.
-        onFocus: (index) => focusOn(scene.entries[index].node.id)
+        onFocus: (index) => focusOn(scene.entries[index].node.id),
+        onZoom: (percent) => { $("#zoom-level").textContent = `${percent}%`; }
       });
       applied = { key: next.key, form };
     } else {
@@ -564,7 +565,7 @@
     $("#story-button").setAttribute("aria-pressed", String(Boolean(state.story)));
     const sync = $("#sync-button");
     sync.className = `tool status menu ${LIVE ? "live" : ""}`;
-    $("#sync-text").textContent = LIVE ? "Live" : new Date(SNAPSHOT.generatedAt).toLocaleDateString();
+    $("#sync-text").textContent = LIVE ? "Live" : [new Date(SNAPSHOT.generatedAt).toLocaleDateString(), SNAPSHOT.commit && `${SNAPSHOT.commit.short}${SNAPSHOT.commit.changed ? "+" : ""}`].filter(Boolean).join(" · ");
   }
   /** The corners of the map: where it looks, and how it is drawn. */
   function mapBar() {
@@ -691,9 +692,9 @@
     if (!name) return toast("Give the filter a name first.");
     const filter = S.savedFilter(atlas, found, state);
     if (!Object.keys(filter).length) return toast("Nothing is filtered yet: choose a scope, a focus, elements, relationships, or a state.");
-    if (!LIVE) {
+    if (!EDIT) {
       const text = `"filters": { ${JSON.stringify(name)}: ${JSON.stringify(filter)} }`;
-      const done = () => toast("Copied. Put it into .bca.json: an exported file does not write.");
+      const done = () => toast(`Copied. Put it into .bca.json: ${MCP ? "the view in a chat" : "an exported file"} does not write.`);
       if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(done, () => toast(text));
       return toast(text);
     }
@@ -986,7 +987,7 @@
   function menuHtml(button) {
     const now = S.effective(atlas, found, state);
     const names = { focus: nodeLabel(now.focus), path: nodeLabel(now.path), selected: state.sel && state.sel !== now.focus ? nodeLabel(state.sel) : "" };
-    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS, hide: list(state.hide), off: list(state.off), compared: S.comparison(atlas, found), states });
+    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, edit: EDIT, snapshot: SNAPSHOT, exports: EXPORTS, hide: list(state.hide), off: list(state.off), compared: S.comparison(atlas, found), states });
   }
   /** A menu that stays open while its switches change shows what they are now. */
   function refreshMenu() {
@@ -1087,10 +1088,12 @@
     } else if (item.dataset.setStory) {
       closeMenu();
       stop();
-      set({ story: item.dataset.setStory, step: "0", q: "" });
+      set({ area: "map", story: item.dataset.setStory, step: "0", q: "" });
     } else if (item.dataset.export) {
       closeMenu();
       try {
+        // What is exported is the map: from Start it shows first. The documentation and the link are of where you are.
+        if (state.area !== "map" && !["docs", "link"].includes(item.dataset.export)) await set({ area: "map" });
         await EXPORTS.find(([id]) => id === item.dataset.export)[3]();
       } catch (error) {
         toast(error.message);
@@ -1179,7 +1182,8 @@
   let cursor = -1;
   $("#search").addEventListener("input", (event) => {
     cursor = -1;
-    set({ q: event.target.value, story: "" });
+    // From Start a search goes to the map, to the objects: there is what a name finds.
+    set({ q: event.target.value, story: "", ...(state.area === "map" ? {} : { area: "map", level: "objects", check: "" }) });
   });
   $("#search").addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -1198,6 +1202,7 @@
     if (action === "in") graph?.zoom(1.3);
     else if (action === "out") graph?.zoom(1 / 1.3);
     else if (action === "fit") graph?.fit();
+    else if (action === "reset") graph?.zoom(100 / (parseInt($("#zoom-level").textContent, 10) || 100));
   });
 
   addEventListener("keydown", (event) => {
@@ -1212,14 +1217,16 @@
       else if (atlas) up();
       return;
     }
-    if (typing || !atlas || state.area !== "map") return;
+    if (typing || !atlas || state.area === "setup") return;
+    if (event.key === "/") {
+      event.preventDefault();
+      return $("#search").focus();
+    }
+    if (state.area !== "map") return;
     if (event.key === "Backspace") {
       if (up()) event.preventDefault();
     } else if (event.key === "[" || event.key === "]") turn(event.key === "[" ? -1 : 1);
-    else if (event.key === "/") {
-      event.preventDefault();
-      $("#search").focus();
-    } else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
+    else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
     else if (event.key === "c" || event.key === "C") check();
     else if (event.key === "f" || event.key === "F") {
       event.preventDefault();

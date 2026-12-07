@@ -66,7 +66,7 @@ Each corner of the map holds what belongs together:
 | | **Viewpoint** | Which elements and relationships show, by the name of the ArchiMate viewpoint. See [Level, viewpoint, and status](#level-viewpoint-and-status). |
 | | **Status** | What the colors say: health, guide reach, permissions, coupling, cohesion, propagation, or visibility. None: each node in the color of what it is. |
 | | **Compare** | The working copy against another state of Git: choose a branch, a tag, or a commit, and the status shows what is new, changed, removed, and affected; a relation that is new is drawn strong, and inside an object the procedures say which of them changed. The panel lists the objects with their file and what each affects, the relations and findings that came and went, and the numbers then and now; **Only what changed** leaves the rest out. Choosing a state is for the session and writes nothing; `sources.git.against` in `.bca.json` keeps one for everyone. **Stop comparing** puts the status back. The button is on Start too. An exported file shows the comparison it was written with (`bca export --against`). |
-| | **Filter** | One panel for every filter: the scope (the project, its apps, namespaces, and objects as a tree in a window of its own, with a search, **Expand all** and **Collapse all**, **Only what is chosen**, the procedures of an object, and how much is chosen), the focus with its depth (a number, or **all**), direction, and the path to another node, what the colors of a status say, elements and relationships (each with its ArchiMate name next to the AL name, how many show now, its color and line; **only between modules** leaves the relations that cross a namespace or an app), and the state (the worst finding, **without a guide**, and **changed** against the compared state; a number of Start adds the permission or a rule of the check). What is left out goes away or steps back. Next to the button is how many nodes and relations show, with a filter as "10 of 16 nodes". A right click on a node, or on a row of the list, makes it the focus. The active filters are chips below it; a click on a chip takes it away. **Save in .bca.json** keeps the filter under a name: the panel and Start list it, and `bca view --filter` and an exported file show the same nodes. |
+| | **Filter** | One panel for every filter: the scope (the project, its apps, namespaces, and objects as a tree in a window of its own, with a search, **Expand all** and **Collapse all**, **Only what is chosen**, the procedures of an object, and how much is chosen), the focus with its depth (a number, or **all**), direction, and the path to another node, what the colors of a status say, elements and relationships (each with its ArchiMate name next to the AL name, how many show now, its color and line; **only between modules** leaves the relations that cross a namespace or an app), and the state (the worst finding, **without a guide**, and **changed** against the compared state; a number of Start adds the permission or a rule of the check). What is left out goes away or steps back. Next to the button is how many nodes and relations show, with a filter as "10 of 16 nodes". A right click on a node, or on a row of the list, makes it the focus. The active filters are chips below it; a click on a chip takes it away. **Save in .bca.json** keeps the filter under a name: the panel and Start list it, and `bca view --filter` and an exported file show the same nodes. Only VS Code writes: in the MCP App and in an exported file the button is **Copy for .bca.json**. |
 | | The **trail** | Where you are once you went into something: `Contoso Core › CON Item`. Every part of the way is one click back, and **‹** goes one step up. |
 | Top right: how it is drawn | **2D**, **Diagram**, **3D**, **List** | The form. The same nodes as a graph in a plane, as boxes in layers in the direction of their relations, as a graph in space, or as a list: a table grouped like the map, with a column for the status and for the relations in and out. A click on a column sorts by it, a click on a row selects the node, a double click goes into it. A click on the name of a group folds it, and sorted by a number the groups order themselves by it too. The display panel chooses more columns (visibility, guides, file, object ID, instability, changed), changes the groups, and turns the list into the list of the relationships (from, relationship, to). User guides have their business role, application interface, what they require, what comes next, their reach, and their test as columns, and group by feature, journey, business role, page, or test file. A saved filter keeps the group, the sorting, the columns, and the rows. Anything in any form, and the selection, the search, and what the filter leaves out stay; a level opens in the form it reads best in (the landscape, the apps, and the business processes as a diagram). |
 | Right | The card of the selected node | What it is, its facts, its findings, and its relations. |
@@ -81,7 +81,7 @@ In the bar at the top:
 | **Check** | Opens the findings of `bca check` as a table: severity, rule, finding, place, and node. Tabs by severity, a filter by rule (or by what the rules are about), a scope (an app or a namespace), and **Only new** against the compared state. The node of a row opens it on the map, the place the source, the rule its entry in Setup. **Show on the map** puts a ring on every node with a finding, in the color of the worst one. The number on the button is the errors and warnings. |
 | **Story** | Walks through the map step by step. See [Stories](#stories). |
 | **Export** | Saves what you see. See [Export](#export). |
-| **Live** | What the map is read from, and reading it again. See [In step with the source](#in-step-with-the-source). |
+| **Live** | What the map is read from, and reading it again. See [In step with the source](#in-step-with-the-source). In an exported file: the day it was written and its commit. |
 
 On the map:
 
@@ -193,6 +193,11 @@ Everything that shows can be saved, as it shows:
 | Documentation | Markdown: every story of the system |
 | Link | the address of this view |
 
+From Start, an export of the map shows the map first. An exported file says
+in its bar when it was written and from which commit (with a `+` where the
+working copy differed); the menu behind it names the branch and how many
+files had changed.
+
 The whole state of the view (area, level, viewpoint, status, form, selection, search, what is hidden,
 the step of a story) is in its address, so a link opens the same picture.
 
@@ -242,7 +247,7 @@ Seven commands, named like the areas of the view and the four tasks.
 | BC Atlas: Run Check | `bcAtlas.check` | Analyzes again and fills the Problems panel (`bca check`). |
 | BC Atlas: Write Documentation | `bcAtlas.docs` | Writes the pages of the system and the user guides (`bca docs`). |
 | BC Atlas: Suggest Tags for UI Tests | `bcAtlas.tag` | Drafts the tags of the UI tests without documentation, and writes them into the AL files when you say so (`bca docs tag`). |
-| BC Atlas: Export… | `bcAtlas.export` | Writes the view as one offline HTML file to share (`bca export`). |
+| BC Atlas: Export… | `bcAtlas.export` | Asks what to write: the view as one offline HTML file to share (`bca export`), or the model as an [ArchiMate exchange file](./archimate.md#the-exchange-file) for Archi and other tools (`bca export --format archimate`). |
 | BC Atlas: Set Up… | `bcAtlas.setup` | Picks the app, or a folder above several apps, when there are several, and opens `.bca.json`; `bca init` writes it when it is not there. |
 
 ## AI agents

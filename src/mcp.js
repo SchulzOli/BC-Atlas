@@ -25,6 +25,9 @@ import { scenarioSummary } from "./docs/model.js";
 import { createService } from "./app/service.js";
 import { Workspace } from "./app/workspace.js";
 
+// What of the view service writes .bca.json: the MCP app does not offer it.
+export const APP_WRITES = new Set(["saveFilter", "changeSetting"]);
+
 const pkg = JSON.parse(await fs.readFile(new URL("../package.json", import.meta.url)));
 
 // What every tool that reads a project takes.
@@ -188,6 +191,9 @@ function createMcpServer(version = pkg.version) {
         result = { path: path.relative(root, file).replaceAll("\\", "/") };
       } else if (method === "openFile") {
         throw new Error(`${params.file}${params.line ? `:${params.line}` : ""}`);
+      } else if (APP_WRITES.has(method)) {
+        // The view in a chat reads: .bca.json is changed in VS Code, or by hand.
+        throw new Error("The BC Atlas view in a chat is read only: it does not change .bca.json. Change it in VS Code (Setup), or by hand.");
       } else {
         result = await service.call(method, params);
       }

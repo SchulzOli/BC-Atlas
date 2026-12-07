@@ -279,7 +279,8 @@ test("bca export writes the app as one offline file with the whole atlas", () =>
     const packed = /window\.BCA_SNAPSHOT_GZIP = "([A-Za-z0-9+/=]+)";/u.exec(html)[1];
     const text = gunzipSync(Buffer.from(packed, "base64")).toString("utf8");
     const snapshot = JSON.parse(text);
-    assert.deepEqual(Object.keys(snapshot), ["generatedAt", "atlas", "inside"]);
+    // In a repository the file names its commit (test/surfaces.test.js).
+    assert.deepEqual(Object.keys(snapshot).filter((key) => key !== "commit"), ["generatedAt", "atlas", "inside"]);
     assert.equal(snapshot.atlas.summary.objects, 12);
     assert.equal(snapshot.atlas.live, false);
     assert.ok(!text.includes(JSON.stringify(workspace).slice(1, -1)), "no local paths in a file meant to be shared");

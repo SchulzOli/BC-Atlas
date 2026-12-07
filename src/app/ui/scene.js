@@ -1933,7 +1933,6 @@
   /** The scene as data: nodes with their facts and findings, and relations by node id. */
   function sceneData(atlas, found, view, flags) {
     return {
-      schema: "bc-atlas.view/1",
       generator: `BC Atlas ${atlas.version}`,
       project: atlas.title,
       level: view.view.level.id,

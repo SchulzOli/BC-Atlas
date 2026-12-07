@@ -258,13 +258,15 @@ function currentObject() {
 // ------------------------------------------------------------- CLI commands
 
 async function exportFiles() {
-  const target = logic.EXPORT;
+  // What to write: the page, or the model for an ArchiMate tool.
+  const target = await vscode.window.showQuickPick(logic.EXPORTS, { title: "BC Atlas: Export", placeHolder: "What to write" });
+  if (!target) return;
   const picked = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(path.join(project, target.file)), filters: target.filters });
   if (!picked) return;
   const destination = picked.fsPath;
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `BC Atlas: writing ${target.label}…` }, () =>
-      cli(logic.exportArgs(project, destination)));
+      cli(logic.exportArgs(project, destination, target.format)));
     const choice = await vscode.window.showInformationMessage(`BC Atlas wrote ${vscode.workspace.asRelativePath(destination)}.`, "Open");
     if (choice === "Open") vscode.env.openExternal(vscode.Uri.file(destination));
   } catch (error) {

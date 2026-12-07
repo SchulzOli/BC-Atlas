@@ -338,6 +338,12 @@
     return { width, height, x: width < v.width - left - right + 1 ? (left - right) / 2 : 0, y: height < v.height - top - bottom + 1 ? (top - bottom) / 2 : 0 };
   }
 
+  /** A line between two points as a soft bow: two relations between the same two nodes, there and back, do not lie on each other. */
+  const bend = (ax, ay, bx, by, bow = 0.1) => {
+    const [dx, dy] = [bx - ax, by - ay];
+    return [ax, ay, ax + dx / 3 + dy * bow, ay + dy / 3 - dx * bow, ax + (dx * 2) / 3 + dy * bow, ay + (dy * 2) / 3 - dx * bow, bx, by];
+  };
+
   // How ArchiMate draws each relationship: the line, and what stands at its two ends. The diagram draws them so.
   const NOTATION = Object.freeze({
     Composition: { source: "filled-diamond" },
@@ -482,6 +488,8 @@
 
     // Relations: one path per kind, the ones that stand out on top.
     const many = v.edges.length > 3000;
+    // In the plane a relation is a soft bow; in space, and where there are very many, a straight line.
+    const curved = flat && !boxed && !many;
     const strong = [];
     for (let kind = 0; kind < v.kinds.length; kind++) {
       if (!v.shown[kind]) continue;
@@ -501,19 +509,20 @@
         // A very large graph keeps one stroke per kind.
         const depth = flat || many ? 1 : (near(placed[edge[0]]) + near(placed[edge[1]])) / 2;
         const into = thick && v.widths[at] ? thick[v.widths[at] - 1] : depth < 0.88 ? behind : depth > 1.2 ? front : path;
-        for (const value of anchors(edge)) into.push(value);
+        const line = anchors(edge);
+        for (const value of curved ? bend(...line) : line) into.push(value);
       }
       // In the overview relations stay in the background until something is selected.
       const opacity = focus ? (v.quiet ? 0.07 : 0.1) : many ? 0.16 : v.quiet ? (v.kinds[kind].color ? 0.75 : 0.34) : boxed ? 0.55 : 0.42;
       const color = v.kinds[kind].color ?? (v.quiet ? look.muted ?? "#64748B" : "#64748B");
-      if (boxed) pen.curves(path, color, opacity, 1, dashOf(kind));
+      if (boxed || curved) pen.curves(path, color, opacity, 1, dashOf(kind));
       else {
         if (behind.length) pen.lines(behind, color, opacity * 0.45, 0.8, v.kinds[kind].dash);
         pen.lines(path, color, opacity, 1, v.kinds[kind].dash);
         if (front.length) pen.lines(front, color, Math.min(1, opacity * 1.5), 1.6, v.kinds[kind].dash);
       }
       thick?.forEach((lines, step) => {
-        if (lines.length) pen[boxed ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, dashOf(kind));
+        if (lines.length) pen[boxed || curved ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, dashOf(kind));
       });
     }
     const arrow = (edge, opacity, weight, own) => {
@@ -545,7 +554,14 @@
         const end = radiusOf(v, edge[1]) * grown(placed[edge[1]]) + 2;
         tipX = line[2] - ux * end;
         tipY = line[3] - uy * end;
-        pen.lines([line[0], line[1], tipX, tipY], color, opacity, weight, v.kinds[edge[2]].dash);
+        if (curved) {
+          // The arrow points the way the bow arrives.
+          const bow = bend(line[0], line[1], tipX, tipY);
+          const reach = Math.hypot(tipX - bow[4], tipY - bow[5]) || 1;
+          ux = (tipX - bow[4]) / reach;
+          uy = (tipY - bow[5]) / reach;
+          pen.curves(bow, color, opacity, weight, v.kinds[edge[2]].dash);
+        } else pen.lines([line[0], line[1], tipX, tipY], color, opacity, weight, v.kinds[edge[2]].dash);
       }
       pen.triangle(tipX, tipY, tipX - ux * 7 - uy * 3.2, tipY - uy * 7 + ux * 3.2, tipX - ux * 7 + uy * 3.2, tipY - uy * 7 - ux * 3.2, color, opacity);
     };

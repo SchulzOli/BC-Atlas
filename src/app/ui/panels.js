@@ -98,6 +98,10 @@
   }
 
   // The menus of the toolbar, by the data-menu of their button.
+  /** The commit an exported file was read from, as the end of a sentence. */
+  const snapshotCommit = ({ commit } = {}) => (commit
+    ? `, from commit <code data-part="commit" title="${esc(commit.commit)}">${esc(commit.short)}</code>${commit.branch ? ` of <b>${esc(commit.branch)}</b>` : ""}${commit.changed ? ` and ${plural(commit.changed, "file")} changed since` : ""}`
+    : "");
   const menus = {
     // The viewpoints by their ArchiMate names; each in one line, its full text on hover.
     viewpoint: ({ atlas, state }) => `<h3>Viewpoint: which elements and relationships</h3>${atlas.viewpoints.map((viewpoint) =>
@@ -171,7 +175,7 @@
     },
     // One place for every filter, and the key of the map: saved filters, the scope, the focus, what the
     // colors say, elements, relationships (each with how many show), state, and hide or dim.
-    filter: ({ atlas, scene, state, now, names, live, hide = new Set(), off = new Set() }) => {
+    filter: ({ atlas, scene, state, now, names, edit, hide = new Set(), off = new Set() }) => {
       const S = globalThis.BCA_SCENE;
       const only = S.split(now.only);
       const out = new Set(only.exclude.map((name) => name.toLowerCase()));
@@ -204,7 +208,7 @@
       const others = status ? [] : scene.classes.filter((entry) => !known.has(String(entry.label)));
       return `
         <p class="text shows"><b>${esc(scene.title)}</b> ${shows(scene)}. <span>${esc(scene.summary)}</span></p>
-        ${saved.length ? `<h3>Saved in .bca.json</h3>${saved.map((name) => `<div class="step"><button class="item" role="menuitemradio" data-filter-use="${esc(name)}" ${name === state.filter ? 'aria-current="true"' : ""}><b>${esc(name)}</b></button>${live ? `<button class="mini" data-filter-drop="${esc(name)}" title="Remove from .bca.json" aria-label="Remove ${esc(name)}">×</button>` : ""}</div>`).join("")}<hr>` : ""}
+        ${saved.length ? `<h3>Saved in .bca.json</h3>${saved.map((name) => `<div class="step"><button class="item" role="menuitemradio" data-filter-use="${esc(name)}" ${name === state.filter ? 'aria-current="true"' : ""}><b>${esc(name)}</b></button>${edit ? `<button class="mini" data-filter-drop="${esc(name)}" title="Remove from .bca.json" aria-label="Remove ${esc(name)}">×</button>` : ""}</div>`).join("")}<hr>` : ""}
         <h3>Scope</h3>
         <p class="text">${scope.include.length || scope.exclude.length ? `${scope.include.length ? `Only ${esc(scope.include.map(short).join(", "))}` : "Everything"}${scope.exclude.length ? `, without ${esc(scope.exclude.map(short).join(", "))}` : ""}.` : "The whole project."}</p>
         <div class="actions"><button class="btn" data-filter-act="scope">Choose apps, modules, objects…</button></div>
@@ -225,13 +229,13 @@
         <hr>
         <label class="field wide"><span>What is left out</span><select data-view="dim"><option value="">goes away</option><option value="1" ${now.dim ? "selected" : ""}>steps back</option></select></label>
         <label class="field wide"><span>Keep as</span><input type="text" id="filter-name" placeholder="a name" value="${esc(state.filter)}" autocomplete="off" spellcheck="false"></label>
-        <div class="actions"><button class="btn primary" data-filter-act="save" title="${live ? "Keeps the filter in .bca.json" : "Copies the filter for .bca.json: an exported file does not write"}">${live ? "Save in .bca.json" : "Copy for .bca.json"}</button><button class="btn" data-filter-act="reset">Reset</button></div>`;
+        <div class="actions"><button class="btn primary" data-filter-act="save" title="${edit ? "Keeps the filter in .bca.json" : "Copies the filter for .bca.json: only VS Code writes it"}">${edit ? "Save in .bca.json" : "Copy for .bca.json"}</button><button class="btn" data-filter-act="reset">Reset</button></div>`;
     },
     export: ({ exports }) => exports.map(([id, title, text]) => `<button class="item" role="menuitem" data-export="${id}"><b>${title}</b><small>${text}</small></button>`).join(""),
     sync: ({ atlas, scene, live, snapshot }) => `
       <p class="text"><b>${live ? "Live." : "A snapshot."}</b> ${live
         ? "The graph follows the AL source of this workspace: save a file and it is read again."
-        : `Read on ${esc(new Date(snapshot.generatedAt).toLocaleString())} with BC Atlas ${esc(atlas.version)}. Run <code>bca export</code> again to bring it up to date.`}</p>
+        : `Read on ${esc(new Date(snapshot.generatedAt).toLocaleString())} with BC Atlas ${esc(atlas.version)}${snapshotCommit(snapshot)}. Run <code>bca export</code> again to bring it up to date.`}</p>
       <p class="text" style="color:var(--muted)">The source code is the only fact. Everything you see is generated from it.</p>
       <h3>Read from</h3>
       <dl class="facts">${[["This view", scene.view.reads], ...atlas.sources].map(([name, value]) => `<dt>${esc(name)}</dt><dd>${rich(value)}</dd>`).join("")}</dl>
