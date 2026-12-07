@@ -330,6 +330,23 @@ layers into lines; use a viewpoint, **Find**, the filter, or **Neighbors** on a
 node to get to a part you can read. Use `bcAtlas.paths` to analyze only some
 folders of a large repository.
 
+## When something is missing, too large, or unreadable
+
+Nothing is left out without a word. Each of these states is a card that says
+what is the matter and has the next step as a button; a note at the edge of
+the map is hidden with its ×, and stays hidden for the project.
+
+| State | Where | What the card says | Next step |
+| --- | --- | --- | --- |
+| No `.bca.json` | Start | This project is not set up yet | **Set up** opens Setup; **Go on with defaults** hides the card |
+| Too many nodes (`map.maxNodes`) | the map | Too much for one view: each namespace or app stands for its objects, or the most connected nodes stay | **Choose a scope**, or **Show all anyway** (`#all=1`; **Back to the limit** takes it back) |
+| A filter without hits | the map | Nothing matches these filters, with the filters by name | **Remove the last filter**, or **Reset all filters** |
+| A file with a syntax error | Start and the map | How many files could not be read, and the first by name | **Open file** (in the editor), or **Show the finding** |
+| Targets outside of the source | the map | How many objects of other apps BC Atlas knows by name only | **How to load symbols**, or **Show the finding** |
+
+On the command line the same states are one sentence on standard error.
+`bca` exits with `2` where it finds no AL object in the folder it is given.
+
 ## Build the extension from source
 
 ```sh

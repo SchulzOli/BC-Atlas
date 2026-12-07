@@ -310,7 +310,18 @@
    * the nodes or the findings behind it.
    * @param tiles what BCA_SCENE.dashboard gives: the tiles of `dashboard` in .bca.json with their facts
    */
-  function start({ atlas, tiles, edit = false, custom }) {
+  /** An empty or a broken state (scene.js `states`): what is the matter, and the next step as a button. */
+  function card({ id, tone, title, text, how, actions = [], center }) {
+    const data = (action) => ["key", "file", "line", "rule"].filter((name) => action[name] !== undefined).map((name) => ` data-${name}="${esc(action[name])}"`).join("");
+    return `<section class="note${tone ? ` ${esc(tone)}` : ""}${center ? " center" : ""}" data-state="${esc(id)}">
+      <div class="says"><b>${esc(title)}</b><p>${rich(text)}</p>${how ? `<details><summary>${esc(how.label)}</summary><p>${rich(how.text)}</p></details>` : ""}</div>
+      ${actions.length ? `<div class="actions">${actions.map((action) => `<button class="btn${action.primary ? " primary" : ""}" data-state-act="${esc(action.act)}"${data(action)}>${esc(action.label)}</button>`).join("")}</div>` : ""}
+      ${center || actions.some(({ act }) => act === "dismiss") ? "" : `<button class="close" data-state-act="dismiss" aria-label="Hide this note" title="Hide this note">×</button>`}
+    </section>`;
+  }
+  const cards = (list = []) => list.map(card).join("");
+
+  function start({ atlas, tiles, edit = false, custom, notes = [] }) {
     const { summary } = atlas;
     const S = globalThis.BCA_SCENE;
     const to = (go) => `data-go='${esc(JSON.stringify(go))}'`;
@@ -378,7 +389,7 @@
     return `
       <header><h1>${esc(atlas.title)}</h1><p>${plural(summary.objects, "object")} in ${plural(summary.apps, "app")}, ${plural(summary.relations, "relation")}. Everything here is read from the AL source.</p>
         <button class="btn compare" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span> <b>${esc(atlas.changes?.against ?? "Off")}</b></button>${edit && !custom ? `<button class="btn customize" data-custom="start" title="Choose, order, and size the tiles">Customize</button>` : ""}</header>
-      ${atlas.unread?.length ? `<p class="notice" data-notice="unread"><b>${plural(atlas.unread.length, "file")} with a syntax error:</b> ${esc(atlas.unread.slice(0, 5).join(", "))}${atlas.unread.length > 5 ? `, and ${fmt(atlas.unread.length - 5)} more` : ""}. The map shows what could be read of ${atlas.unread.length === 1 ? "it" : "them"}; fix the syntax in the AL editor and the rest appears.</p>` : ""}
+      ${notes.length ? `<div class="notes">${cards(notes)}</div>` : ""}
       ${custom ? `<section class="customize" data-custom-panel aria-label="Customize Start">
         <h2>Customize Start</h2><p>The tiles in their order. What is saved is <code>dashboard</code> in .bca.json; the change is shown before it is written.</p>
         <ol>${custom.map((entry, at) => `<li data-at="${at}"><b>${esc(S.TILES[entry.tile]?.title ?? entry.tile)}</b>
@@ -525,5 +536,5 @@
       </form>`;
   }
 
-  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, findings, chips, scope, change, menus, start, setup };
+  globalThis.BCA_PANELS = { esc, sym, fmt, plural, rich, SIZES, shows, inspector, storyBar, list, findings, chips, card, cards, scope, change, menus, start, setup };
 })();

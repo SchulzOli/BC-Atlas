@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Every empty or broken state is a card with its next step**: no
+  `.bca.json` (set up, or go on with defaults), too many nodes (a scope, or
+  all anyway), a filter without hits (remove the last, or reset), a file
+  with a syntax error (open it, or show the finding), and targets outside of
+  the source (how to load symbols).
 - **Who does what**: Business Process Cooperation stands in three columns,
   the permission sets the guides name, the guides in their order, and their
   pages. A UI test without documentation is a dashed node.

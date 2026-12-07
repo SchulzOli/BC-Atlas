@@ -16,7 +16,7 @@
   // Calm colors that stay apart for people who see colors differently.
   const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7C3AED", "#4E5D78", "#A23636", "#14766E", "#8B7400", "#A21CAF"];
   const KIND_NAMES = { object: "Object", app: "App", module: "Namespace", rule: "Rule", member: "Member", area: "Area", guide: "User guide" };
-  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", tint: "", ring: "", line: "", cols: "", rows: "", sev: "", rule: "", where: "", fresh: "" });
+  const DEFAULTS = Object.freeze({ area: "map", level: "landscape", viewpoint: "layered", status: "", form: "", q: "", sel: "", focus: "", depth: "1", sort: "", check: "", story: "", step: "0", size: "", group: "", off: "", hide: "", inside: "", filter: "", in: "", only: "", state: "", direction: "", path: "", dim: "", all: "", tint: "", ring: "", line: "", cols: "", rows: "", sev: "", rule: "", where: "", fresh: "" });
   // What a status says about a node: the classes of each, in the order of the legend.
   const STATUS_CLASSES = {
     changes: [["new", "new", "#009E73"], ["changed", "changed", "#0072B2"], ["removed", "removed", "#D55E00"], ["affected", "affected: it uses what changed", "#B7791F"], ["same", "as it was", NEUTRAL]],
@@ -1957,8 +1957,93 @@
   /** The symbol of a node (`symbol` of `elements` in .bca.json, else that of its type): box, circle, hexagon, ... */
   const symbolOf = (atlas, node) => atlas.looks?.types[kindOf(node)]?.symbol ?? (node.kind === "area" ? "box" : "circle");
 
+  const count = (value, word, many = `${word}s`) => `${fmtCount(value)} ${value === 1 ? word : many}`;
+  /**
+   * What is missing, too large, or unreadable, where it shows (`area`: start or map). Each state is a card:
+   * { id, title, text, how?: { label, text }, actions: [{ act, label, primary?, ... }], center? }. It says what
+   * is the matter and offers the next step; nothing is left out without a word.
+   * @param filters the active filters of the map, in the order they were set: { key, label }
+   */
+  function states(atlas, { area = "map", scene: view, state = DEFAULTS, filters = [], live = atlas.live !== false } = {}) {
+    const cards = [];
+    // First start: no .bca.json. Only where the project is at hand; an exported file is read, not set up.
+    if (area === "start" && atlas.unconfigured && live) {
+      cards.push({
+        id: "unconfigured",
+        title: "This project is not set up yet",
+        text: "BC Atlas shows everything with its defaults. A `.bca.json` says what counts here, and everyone sees the same. `bca init` writes one in a terminal.",
+        actions: [{ act: "setup", label: "Set up", primary: true }, { act: "dismiss", label: "Go on with defaults" }]
+      });
+    }
+    // A file with a syntax error: what is in it may be missing, on Start and on the map.
+    if (atlas.unread?.length) {
+      const first = atlas.findings?.find(({ rule, file }) => rule === "parse-error" && file === atlas.unread[0]);
+      const rest = atlas.unread.length - 1;
+      cards.push({
+        id: "unread",
+        tone: "error",
+        title: `${count(atlas.unread.length, "file")} could not be read`,
+        text: `\`${atlas.unread[0]}\`${first?.line ? `, line ${first.line}` : ""}${rest ? `, and ${fmtCount(rest)} more` : ""}: the syntax is not recognized. The map shows what could be read of ${rest ? "them" : "it"}, and every number counts without the rest.`,
+        // An exported file has no editor to open the file in.
+        actions: [...(live ? [{ act: "open", label: "Open file", file: atlas.unread[0], line: first?.line, primary: true }] : []), { act: "finding", label: "Show the finding", rule: "parse-error", ...(live ? {} : { primary: true }) }]
+      });
+    }
+    if (area !== "map" || !view) return cards;
+    // A filter without hits: which filters, and the way back.
+    if (!view.entries.length) {
+      const set = filters.filter(({ key }) => key !== "dim");
+      cards.push(set.length
+        ? {
+          id: "nohits",
+          center: true,
+          title: "Nothing matches these filters",
+          text: `${set.map(({ label }) => label).join(" · ")}. Together they leave no node of ${view.title}.`,
+          actions: [{ act: "unfilter", label: set.length > 1 ? "Remove the last filter" : "Remove the filter", key: set.at(-1).key, primary: true }, ...(set.length > 1 ? [{ act: "reset", label: "Reset all filters" }] : [])]
+        }
+        : {
+          id: "empty",
+          center: true,
+          title: "Nothing to show here",
+          text: "This part of the source has no such nodes.",
+          actions: state.viewpoint && state.viewpoint !== "layered" ? [{ act: "layered", label: "Show every element", primary: true }] : []
+        });
+      return cards;
+    }
+    // Too many nodes: a group stands for its nodes, or the most connected stay.
+    if (view.most) {
+      const { nodes, max, by } = view.most;
+      cards.push({
+        id: "most",
+        title: "Too much for one view",
+        text: by
+          ? `${fmtCount(nodes)} nodes are more than the map draws (\`map.maxNodes\`: ${fmtCount(max)}), so each ${STANDS[by][0]} stands for its objects. Choose a scope to go deeper.`
+          : `The ${fmtCount(max)} most connected of ${fmtCount(nodes)} nodes show (\`map.maxNodes\`). Choose a scope to see the others.`,
+        actions: [{ act: "scope", label: "Choose a scope", primary: true }, { act: "all", label: "Show all anyway" }]
+      });
+    } else if (state.all && view.entries.length > (Number(atlas.map?.maxNodes) || MAX_NODES)) {
+      cards.push({
+        id: "all",
+        title: `All ${fmtCount(view.entries.length)} nodes show`,
+        text: `More than the map draws by itself (\`map.maxNodes\`: ${fmtCount(Number(atlas.map?.maxNodes) || MAX_NODES)}). It may be slow to move.`,
+        actions: [{ act: "limit", label: "Back to the limit", primary: true }]
+      });
+    }
+    // Objects of other apps without symbols: known by name only.
+    if (atlas.outside) {
+      const { count: targets, targets: names, packages } = atlas.outside;
+      cards.push({
+        id: "outside",
+        title: `${count(targets, "target lies", "targets lie")} outside of the source`,
+        text: `${names.join(", ")}${targets > names.length ? `, and ${fmtCount(targets - names.length)} more` : ""}. ${packages ? "No symbol package has them, so" : "Without `.alpackages`"} BC Atlas knows them by name only and draws no relation to them.`,
+        how: { label: "How to load symbols", text: "In VS Code run **AL: Download Symbols**, or put the `.app` files the project depends on into `.alpackages` next to `app.json`. BC Atlas reads them with the next change; `sources.symbols` in `.bca.json` names another folder." },
+        actions: [{ act: "finding", label: "Show the finding", rule: "unresolved-references" }]
+      });
+    }
+    return cards;
+  }
+
   root.BCA_SCENE = {
-    DEFAULTS, defaultsOf, symbolOf, COLUMNS, GUIDE_COLUMNS, ROWS, listPart, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
+    states, DEFAULTS, defaultsOf, symbolOf, COLUMNS, GUIDE_COLUMNS, ROWS, listPart, metricValues, groupFacts, ringValues, lineWidths, LINES, MAX_NODES, FORMS, SORTS, SIZES, GROUPS, FILTER_KEYS, DIRECTIONS, STATES, SEVERITIES, HOLDER_METRICS, MEMBER_COLUMNS, holderMetrics, numbersOf, metricsText, cellText, TILES, DASHBOARD, dashboard, statesOf, objectStatus, effective, filtered, filterState, savedFilter, nodeOf, selectorOf, split, masks, SEVERITY, KIND_NAMES, formOf, pathOf, viewOf, levelOf, viewState, checks,
     findingsTable, AREAS, index, scene, shown, matches, sizeValues, rings, comparison, marks, highlight, kindOf, into, trail, viewpointsOf,
     storyMarkdown, documentation, viewMarkdown, table, listMarkdown, nodesCsv, relationsCsv, sceneData, stateHash
   };

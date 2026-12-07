@@ -48,7 +48,7 @@ bca export
 | --- | --- |
 | `0` | Success. |
 | `1` | Operation failed, or a check (`check`, `docs --check`) found blocking issues. |
-| `2` | Invalid usage: unknown command, unknown option, invalid enum value, or missing required value. |
+| `2` | Invalid usage: unknown command, unknown option, invalid enum value, or missing required value. Also a folder BC Atlas finds no AL object in, or one the filters leave none of. |
 
 Global flags: `-h`, `--help` shows help; `-V`, `--version` shows the version.
 

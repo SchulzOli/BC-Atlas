@@ -120,7 +120,8 @@ export async function loadProject(input, values = {}, { cache, parseCache } = {}
   const looks = createLooks({ relationships: options.relationships });
   const model = addInsights(filterModel({ ...project, projectRoot, selectedPath }, options), options.forbiddenDependencies ?? [], looks.dependencies ? looks.dependency : undefined);
   if (!model.objects.length) {
-    throw new Error(noProject(selectedPath, project.objects?.length ? options : undefined));
+    // The folder is the wrong one, or the filters leave nothing: how bca was called, not what it found (exit code 2).
+    throw Object.assign(new Error(noProject(selectedPath, project.objects?.length ? options : undefined)), { exitCode: 2 });
   }
   const seriousDiagnostics = model.diagnostics.filter(({ severity }) => severity === "error" || severity === "warning");
   if (options.strict && seriousDiagnostics.length) {

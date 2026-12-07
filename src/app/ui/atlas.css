@@ -169,7 +169,6 @@ button { cursor: pointer; }
 .page { min-height: 0; overflow: auto; padding: 28px max(24px, calc((100% - 1120px) / 2)) 48px; background: var(--canvas); }
 .page > header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .page > header p { margin: 6px 0 0; color: var(--muted); max-width: 72ch; }
-.notice { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid #D55E00; border-radius: 8px; background: var(--bg); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 22px; align-items: start; }
 .tile { padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-solid); box-shadow: var(--shadow); min-width: 0; }
 .tile.wide { grid-column: 1 / -1; }
@@ -282,6 +281,23 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 }
 #message:empty { display: none; }
 #message b { color: var(--text); font-weight: 600; }
+
+/* An empty or a broken state: what is the matter, and the next step. */
+.note { position: relative; display: grid; gap: 10px; padding: 12px 34px 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--panel-solid); box-shadow: var(--shadow); text-align: left; color: var(--muted); pointer-events: auto; }
+.note.error { border-left-color: #D55E00; }
+.note b { color: var(--text); font-weight: 600; }
+.note p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.note details { margin-top: 6px; }
+.note summary { cursor: pointer; color: var(--accent); }
+.note .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.note .close { position: absolute; top: 6px; right: 6px; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.note .close:hover { color: var(--text); background: var(--hover, rgba(127, 127, 127, 0.15)); }
+.note.center { width: min(460px, 100%); padding: 22px 24px; border-left-width: 1px; text-align: center; justify-items: center; }
+.note.center b { font-size: 15px; }
+#notes { position: absolute; left: var(--gap); bottom: var(--gap); display: grid; gap: 8px; width: min(400px, calc(100% - 2 * var(--gap) - 60px)); max-height: 60%; overflow: auto; z-index: 3; }
+#notes:empty { display: none; }
+#stage[data-form="findings"] #notes { display: none; }
+.notes { display: grid; gap: 10px; margin-top: 16px; }
 
 /* What floats on the graph. */
 .float {

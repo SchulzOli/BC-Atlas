@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Every empty or broken state is a card with its next step.** A project
+  without `.bca.json`: set it up, or go on with the defaults. Too many
+  nodes: choose a scope, or show all anyway (`#all=1`). A filter without
+  hits: the filters by name, remove the last, or reset them. A file with a
+  syntax error, on the map too: open it, or show the finding. Targets
+  outside of the source: how many, and how to load symbols. A note is hidden
+  with its ×, and stays hidden for the project.
+- **`bca` exits with 2 where it finds no AL.** A folder without AL objects,
+  or one the filters leave none of, is how `bca` was called, not a failed
+  operation: the exit code was 1. A script that tells the two apart reads 2
+  now.
 - **Who does what, on the map.** The permission set a user guide names is
   the business role that performs it: a new relationship `performs` (an
   ArchiMate Assignment). The viewpoint Business Process Cooperation stands

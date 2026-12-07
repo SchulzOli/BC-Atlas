@@ -225,17 +225,11 @@ three columns (role, process, application interface), a UI test without
 documentation is a dashed node, the guide itself reads in the inspector of
 every surface, and the viewpoint Motivation shows the rules and what they
 find (`test/roles.test.js` reads the guide and who performs it from the
-exported file of the purchasing example).
-
-### 20. Empty and broken states, the rest
-
-A card with one next action for: a project without `.bca.json` (set up, or
-go on with defaults), too many nodes (choose a scope, or show all anyway),
-a filter without hits (which filters, remove the last, reset), an unreadable
-file (on the map too, with open file), targets outside without symbols.
-`bca` exits with 2 where no AL is found.
-
-Done when: each state has a test that names its message and its action.
+exported file of the purchasing example); 20, every empty or broken state is
+a card with its next step as a button (no `.bca.json`, too many nodes, a
+filter without hits, an unreadable file, targets outside without symbols),
+and `bca` exits with 2 where it finds no AL (`test/states.test.js` names the
+message and the actions of each).
 
 ### 21. Filter and inspector, the details
 

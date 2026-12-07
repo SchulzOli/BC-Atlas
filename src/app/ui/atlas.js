@@ -109,7 +109,7 @@
     // A large export leaves out what is inside each object: then the view shows what is next to it.
     if (inner?.kind === "object" && !within) Object.assign(state, { inside: "", focus: inner.id });
     // Never more nodes than map.maxNodes: above it a group stands for its nodes.
-    return S.scene(atlas, found, state, within, { max: true });
+    return S.scene(atlas, found, state, within, { max: state.all ? 0 : true });
   }
 
   // ----------------------------------------------------------------- graph
@@ -229,7 +229,7 @@
     applied.focus = focusKey;
 
     listing(listed, lit);
-    message(scene.entries.length ? "" : "<b>Nothing to show here.</b><span>This part of the source has no such nodes.</span>");
+    notes();
     toolbar();
     chips();
     shows();
@@ -400,7 +400,7 @@
       page.hidden = state.area !== id;
       if (page.hidden) continue;
       closeMenu();
-      const html = id === "start" ? P.start({ atlas, tiles: dashboard(), edit: EDIT, custom }) : P.setup({ atlas, live: LIVE, edit: EDIT });
+      const html = id === "start" ? P.start({ atlas, tiles: dashboard(), edit: EDIT, custom, notes: statesOf("start") }) : P.setup({ atlas, live: LIVE, edit: EDIT });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
       if (id === "setup") sift();
@@ -629,6 +629,49 @@
     button.classList.toggle("set", parts.length > 0);
     button.innerHTML = `<b>Filter</b>${parts.length ? `<span class="count">${parts.length}</span>` : ""}`;
   }
+  // ------------------------------------------------- empty and broken states
+  // What the person said to hide: for this project, until the page of it is closed for good.
+  const hiddenKey = () => `bca.hidden.${atlas?.title ?? ""}`;
+  let hiddenSet;
+  const hiddenStates = () => (hiddenSet ??= new Set((() => { try { return JSON.parse(localStorage.getItem(hiddenKey())) ?? []; } catch { return []; } })()));
+  /** The states of an area that still show (scene.js `states`). */
+  function statesOf(area) {
+    return S.states(atlas, { area, scene: area === "map" ? scene : undefined, state, filters: area === "map" ? activeFilters() : [], live: LIVE }).filter(({ id, center }) => center || !hiddenStates().has(id));
+  }
+  /** On the map: what leaves nothing stands in the middle, the rest as notes at the edge. */
+  function notes() {
+    const all = statesOf("map");
+    $("#message").innerHTML = P.cards(all.filter(({ center }) => center));
+    $("#notes").innerHTML = P.cards(all.filter(({ center }) => !center));
+  }
+  function stateAct(event) {
+    const button = event.target.closest("[data-state-act]");
+    if (!button) return undefined;
+    const { stateAct: act, key = "", file, line, rule } = button.dataset;
+    const id = button.closest("[data-state]").dataset.state;
+    if (act === "dismiss") {
+      hiddenStates().add(id);
+      try { localStorage.setItem(hiddenKey(), JSON.stringify([...hiddenStates()])); } catch { /* optional */ }
+      return render();
+    }
+    if (act === "setup") return set({ area: "setup" });
+    if (act === "open") return source({ file, line: line ? Number(line) : undefined });
+    if (act === "finding") return set({ area: "map", check: "list", rule, sev: "", where: "", fresh: "", story: "" });
+    if (act === "scope") return chooseScope();
+    if (act === "all") return set({ all: "1" });
+    if (act === "limit") return set({ all: "" });
+    if (act === "layered") return set({ viewpoint: "layered" });
+    if (act === "reset") return set(NO_FILTER);
+    if (act === "unfilter") {
+      const [name, ...rest] = key.split(":");
+      const item = rest.join(":");
+      if (name === "focus") return set(NO_FOCUS);
+      return set({ [name]: item ? toggled(state[name], item) : "" });
+    }
+    return undefined;
+  }
+  for (const id of ["message", "notes", "start"]) $(`#${id}`).addEventListener("click", stateAct);
+
   const NO_FOCUS = { focus: "", path: "", direction: "", depth: "1" };
   const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", hide: "", off: "", ...NO_FOCUS };
   $("#chips").addEventListener("click", (event) => {

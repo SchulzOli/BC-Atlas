@@ -498,6 +498,8 @@ export async function createAtlas(workspace) {
   const report = await health(workspace, graph, findings, new Set(Object.entries(settings.important ?? {}).filter(([, yes]) => !yes).map(([name]) => name.toLowerCase().replace(/[\s_-]+/gu, ""))));
   const overview = await workspace.overview();
   const unread = [...new Set(report.findings.filter(({ rule }) => rule === "parse-error").map(({ file }) => file).filter(Boolean))].sort();
+  // What the source names and nobody has symbols for: objects of other apps, known by name only.
+  const outside = report.findings.find(({ rule }) => rule === "unresolved-references")?.targets ?? [];
   // Git: what is new, changed, removed, and affected against another state, and how often each object changes.
   const changes = markChanges(graph, await workspace.changes(), (await workspace.model()).options.projectRoot, {
     links: (await workspace.levels()).object.edges,
@@ -581,6 +583,9 @@ export async function createAtlas(workspace) {
     ...(Object.keys(opens).length ? { map: opens } : {}),
     // The files with a syntax error: what is in them may be missing on the map.
     ...(unread.length ? { unread } : {}),
+    ...(outside.length ? { outside: { count: outside.length, targets: outside.slice(0, 6), packages: (model.symbolPackages ?? []).length } } : {}),
+    // No .bca.json: everything shows with the defaults.
+    ...(context.config?.path ? {} : { unconfigured: true }),
     // The tiles of Start, when .bca.json names them: their order and size.
     dashboard: context.config?.settings?.dashboard,
     visibility: Object.fromEntries(Object.entries(LEVEL_COLORS).map(([level, { color }]) => [level, color])),
