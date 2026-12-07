@@ -167,13 +167,19 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
       }).filter(([, value]) => value !== undefined))));
   }
 
+  // The most objects a dependency cycle names in its message.
+  const LONGEST_NAMED = 8;
   if (cycleSeverity !== "off") {
     (model.insights?.cycles ?? []).forEach((cycle, at) => {
       const names = cycle.map((key) => objectLabel(byKey.get(key)));
       // A circle of a few objects is named whole. A knot of many is counted, by what its objects are,
       // and named by its shortest circle: where to cut first.
       const circle = model.insights.cycleCircles?.[at] ?? cycle;
-      const ring = [...circle, circle[0]].map((key) => objectLabel(byKey.get(key))).join(" -> ");
+      // A circle of very many objects names where it starts and how many follow: the finding has every one (objects, circle).
+      const label = (key) => objectLabel(byKey.get(key));
+      const ring = circle.length > LONGEST_NAMED
+        ? `${circle.slice(0, LONGEST_NAMED - 2).map(label).join(" -> ")} -> ... (${circle.length - LONGEST_NAMED + 2} more) -> ${label(circle[0])}`
+        : [...circle, circle[0]].map(label).join(" -> ");
       const types = new Map();
       for (const key of cycle) types.set(byKey.get(key)?.type ?? "object", (types.get(byKey.get(key)?.type ?? "object") ?? 0) + 1);
       const counted = [...types].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => `${count} ${count === 1 ? type : type.endsWith("y") ? `${type.slice(0, -1)}ies` : `${type}s`}`).join(", ");

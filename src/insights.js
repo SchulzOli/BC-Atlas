@@ -128,34 +128,41 @@ export function shortestCircles(objects, edges, cycles = findCycles(objects, edg
     outgoing.get(from).add(to);
   }
   return cycles.map((members) => {
-    const inside = new Set(members);
+    // The cycle by numbers: what each member depends on inside it, in the order of the keys.
+    const at = new Map(members.map((key, index) => [key, index]));
+    const targets = members.map((key) => [...(outgoing.get(key) ?? [])].filter((target) => at.has(target)).sort().map((target) => at.get(target)));
+    const count = members.length;
+    const before = new Int32Array(count);
+    const seen = new Int32Array(count).fill(-1);
+    const queue = new Int32Array(count);
     let best;
-    for (const start of members) {
+    for (let start = 0; start < count && !(best?.length === 2); start++) {
       // Breadth first from the start: the first way back to it is its shortest circle.
-      const before = new Map([[start, undefined]]);
-      let front = [start];
-      let found;
-      for (let depth = 1; front.length && !found && (!best || depth < best.length); depth++) {
-        const next = [];
-        for (const key of front) {
-          for (const target of [...(outgoing.get(key) ?? [])].sort()) {
-            if (target === start) {
-              found = key;
-              break;
-            }
-            if (!inside.has(target) || before.has(target)) continue;
-            before.set(target, key);
-            next.push(target);
+      seen[start] = start;
+      before[start] = -1;
+      queue[0] = start;
+      let [head, tail, depth, level, found] = [0, 1, 1, 1, -1];
+      while (head < tail && found < 0 && (!best || depth < best.length)) {
+        const node = queue[head++];
+        for (const target of targets[node]) {
+          if (target === start) {
+            found = node;
+            break;
           }
-          if (found) break;
+          if (seen[target] === start) continue;
+          seen[target] = start;
+          before[target] = node;
+          queue[tail++] = target;
         }
-        front = next;
+        if (head === level) {
+          depth++;
+          level = tail;
+        }
       }
-      if (!found) continue;
+      if (found < 0) continue;
       const circle = [];
-      for (let key = found; key !== undefined; key = before.get(key)) circle.unshift(key);
+      for (let node = found; node >= 0; node = before[node]) circle.unshift(members[node]);
       if (!best || circle.length < best.length) best = circle;
-      if (best.length === 2) break;
     }
     return best ?? members;
   });

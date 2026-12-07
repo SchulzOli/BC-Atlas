@@ -116,9 +116,11 @@ export async function buildLayers(workspace, { pictures = "auto", profile, guide
     for (const index of indexes) for (const finding of found.findingsOf.get(index) ?? []) seen.add(finding);
     return [...seen].sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || a.rule.localeCompare(b.rule) || a.message.localeCompare(b.message));
   };
+  // A finding on very many objects (a large dependency cycle) names the first of them: each of them has the finding on its own page.
+  const MOST_ON = 12;
   const findingLines = (findings, from) => findings.map((finding) => {
     const on = finding.nodes.map((index) => atlas.nodes[index]).filter((node) => node.kind !== "rule");
-    return `- **${finding.severity}** \`${finding.rule}\`: ${finding.message}${finding.fix ? `\n  - Fix: ${finding.fix}` : ""}${on.length ? `\n  - On: ${on.map((node) => link(node, from)).join(", ")}` : ""}${finding.file ? `\n  - Source: \`${finding.file}${finding.line ? `:${finding.line}` : ""}\`` : ""}`;
+    return `- **${finding.severity}** \`${finding.rule}\`: ${finding.message}${finding.fix ? `\n  - Fix: ${finding.fix}` : ""}${on.length ? `\n  - On: ${on.slice(0, MOST_ON).map((node) => link(node, from)).join(", ")}${on.length > MOST_ON ? `, and ${plural(on.length - MOST_ON, "more object")}` : ""}` : ""}${finding.file ? `\n  - Source: \`${finding.file}${finding.line ? `:${finding.line}` : ""}\`` : ""}`;
   });
   const picture = async (file, options, title) => {
     if (pictures === "none") return "";
