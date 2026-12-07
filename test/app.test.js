@@ -350,7 +350,9 @@ test("the exported page works in a browser: the three areas, a selection, every 
     await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", sel: sync.id })}`);
     await page.waitForSelector("#inspector:not([hidden])");
     assert.match(await page.innerText("#inspector"), /CON Item Sync[\s\S]*Contoso\.Integration/u, "the selected node shows its facts");
-    for (const menu of ["story", "export", "sync", "viewpoint", "status", "compare", "filter", "view"]) {
+    // An exported file without a comparison has nothing to compare: the switch says so and does not open.
+    assert.equal(await page.getAttribute('[data-menu="compare"]', "aria-disabled"), "true");
+    for (const menu of ["story", "export", "sync", "viewpoint", "status", "filter", "view"]) {
       await page.click(`[data-menu="${menu}"]`);
       assert.ok(await page.isVisible("#popover"), `${menu} opens`);
       await page.keyboard.press("Escape");

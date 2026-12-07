@@ -10,23 +10,23 @@ Read from the `.al` files of the source and the objects in each.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |
-| CON Item | table | Contoso.Core.Items | 1 |
-| CON Price Group | table | Contoso.Core.Items | 1 |
-| CON Item Card | page | Contoso.Core.Items | 1 |
-| CON Price Calculation | interface | Contoso.Core.Pricing | 1 |
-| CON Standard Pricing | codeunit | Contoso.Core.Pricing | 1 |
-| CON Pricing Mgt. | codeunit | Contoso.Core.Pricing | 1 |
-| CON Quote Export | codeunit | Contoso.Integration | 1 |
-| CON Item Sync | codeunit | Contoso.Integration | 1 |
-| CON Sales Quote | table | Contoso.Sales.Quotes | 1 |
-| CON Quote Mgt. | codeunit | Contoso.Sales.Quotes | 1 |
-| CON Sales Quote | page | Contoso.Sales.Quotes | 1 |
-| CON Sales | permissionset | Contoso.Sales.Quotes | 1 |
-| core/Items.al | file | file | 3 |
-| core/Pricing.al | file | file | 3 |
-| integration/Export.al | file | file | 1 |
-| integration/ItemSync.al | file | file | 1 |
-| sales/Quotes.al | file | file | 4 |
+| CON Item | table | What is written in them | 1 |
+| CON Price Group | table | What is written in them | 1 |
+| CON Item Card | page | What is written in them | 1 |
+| CON Price Calculation | interface | What is written in them | 1 |
+| CON Standard Pricing | codeunit | What is written in them | 1 |
+| CON Pricing Mgt. | codeunit | What is written in them | 1 |
+| CON Quote Export | codeunit | What is written in them | 1 |
+| CON Item Sync | codeunit | What is written in them | 1 |
+| CON Sales Quote | table | What is written in them | 1 |
+| CON Quote Mgt. | codeunit | What is written in them | 1 |
+| CON Sales Quote | page | What is written in them | 1 |
+| CON Sales | permissionset | What is written in them | 1 |
+| core/Items.al | file | Files | 3 |
+| core/Pricing.al | file | Files | 3 |
+| integration/Export.al | file | Files | 1 |
+| integration/ItemSync.al | file | Files | 1 |
+| sales/Quotes.al | file | Files | 4 |
 
 ## Findings
 

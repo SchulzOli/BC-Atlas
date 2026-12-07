@@ -137,7 +137,7 @@ test("in the page an object opens, a procedure is selected, and a filter still a
     await page.locator("#list tbody tr").filter({ has: page.locator("th", { hasText: PROCESS }) }).click();
     await page.waitForSelector("#inspector:not([hidden])");
     const card = await page.innerText("#inspector");
-    assert.match(card, /procedure\s*Application Function/iu);
+    assert.match(card, /procedure\s*Application Service/iu);
     assert.match(card, /writes\s*Warehouse Request/u);
     assert.match(card, /publishes\s*OnRequestProcessed\(\)/u);
 

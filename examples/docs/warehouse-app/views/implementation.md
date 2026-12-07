@@ -10,19 +10,19 @@ Read from the `.al` files of the source and the objects in each.
 
 | Node | Kind | Group | Relations |
 | --- | --- | --- | ---: |
-| Warehouse Notifications | codeunit | BCA.Example.Automation | 1 |
-| WAREHOUSE PROCESS | permissionset | BCA.Example.Automation | 1 |
-| Handles Warehouse Activity | interface | BCA.Example.Inventory | 1 |
-| Warehouse Request | table | BCA.Example.Inventory | 1 |
-| Warehouse Processor | codeunit | BCA.Example.Inventory | 1 |
-| Warehouse Handler | enum | BCA.Example.Inventory | 1 |
-| Warehouse Requests | page | BCA.Example.UI | 1 |
-| Warehouse Request Ext. | pageextension | BCA.Example.UI | 1 |
-| WarehouseUITests | codeunit | BCA.Example.UI | 1 |
-| Automation.al | file | file | 2 |
-| Inventory.al | file | file | 4 |
-| WarehouseUI.al | file | file | 2 |
-| WarehouseUITests.al | file | file | 1 |
+| Warehouse Notifications | codeunit | What is written in them | 1 |
+| WAREHOUSE PROCESS | permissionset | What is written in them | 1 |
+| Handles Warehouse Activity | interface | What is written in them | 1 |
+| Warehouse Request | table | What is written in them | 1 |
+| Warehouse Processor | codeunit | What is written in them | 1 |
+| Warehouse Handler | enum | What is written in them | 1 |
+| Warehouse Requests | page | What is written in them | 1 |
+| Warehouse Request Ext. | pageextension | What is written in them | 1 |
+| WarehouseUITests | codeunit | What is written in them | 1 |
+| Automation.al | file | Files | 2 |
+| Inventory.al | file | Files | 4 |
+| WarehouseUI.al | file | Files | 2 |
+| WarehouseUITests.al | file | Files | 1 |
 
 ## Findings
 

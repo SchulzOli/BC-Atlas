@@ -157,22 +157,21 @@ test("in the exported file a click on a number shows its nodes on the map", { sk
     await page.goto(`file://${file}`);
     await page.waitForSelector("#start:not([hidden]) .tile");
     assert.equal(await page.getAttribute('#areas [data-area="start"]', "aria-current"), "true", "the file opens on Start");
-    assert.deepEqual(await page.$$eval("#start .tile", (tiles) => tiles.map((tile) => tile.dataset.tile)), S.DASHBOARD.map(({ tile }) => tile));
+    assert.deepEqual(await page.$$eval("#start .tile", (tiles) => tiles.map((tile) => tile.dataset.tile).filter((tile) => tile !== "hotspots")), S.DASHBOARD.map(({ tile }) => tile).filter((tile) => tile !== "hotspots"), "the hotspots show where Git has a history");
 
+    // A rule with findings opens the findings of the check, filtered by it.
     const count = Number(await page.innerText('#start [data-number="undocumented-public-api"] b'));
     await page.click('#start [data-number="undocumented-public-api"]');
-    await page.waitForSelector("#shows:not([hidden])");
-    assert.match(page.url(), /state=undocumented-public-api/u);
-    assert.match(await page.innerText("#chips"), /State: undocumented-public-api/u);
-    await page.click('#forms [data-form="list"]');
-    await page.waitForSelector("#list tbody tr[data-row]");
-    assert.equal(await page.$$eval("#list tbody tr[data-row]", (rows) => rows.length), count);
+    await page.waitForSelector("#list tbody tr[data-finding]");
+    assert.match(page.url(), /check=list&rule=undocumented-public-api/u);
+    assert.equal(await page.$$eval("#list tbody tr[data-finding]", (rows) => rows.length), count);
 
-    // Back on Start, the warnings lead to the node that has one.
+    // Back on Start, the warnings lead to the one finding that is a warning.
     await page.click('#areas [data-area="start"]');
     await page.click('#start [data-number="warning"]');
-    await page.waitForSelector("#list tbody tr[data-row]");
-    assert.equal(await page.$$eval("#list tbody tr[data-row]", (rows) => rows.length), 1);
+    await page.waitForSelector("#list tbody tr[data-finding]");
+    assert.match(page.url(), /check=list&sev=warning/u);
+    assert.equal(await page.$$eval("#list tbody tr[data-finding]", (rows) => rows.length), 1);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

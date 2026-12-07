@@ -33,7 +33,7 @@ follows [Semantic Versioning](https://semver.org/).
   interface is an **Application Service**; a local or internal procedure
   stays an Application Function. The files of the source are **Artifacts**
   with what is written in each (the viewpoint **Implementation and
-  Deployment**, `--viewpoint implementation`). A finding is an
+  Deployment**, `--viewpoint implementation`, a diagram in two columns). A finding is an
   **Assessment** between its rule and its object, so **Motivation** reads in
   three columns: constraints, assessments, what they are about. Compared
   with another state of Git, the two states are **Plateaus** and what

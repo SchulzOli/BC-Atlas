@@ -131,11 +131,12 @@ test("in the page the list is a real table, and the selection survives a change 
 
     await page.click('#forms [data-form="list"]');
     await page.waitForSelector("#list table");
-    assert.deepEqual(await page.$$eval("#list thead th", (cells) => cells.map((cell) => cell.textContent.trim())), ["Name", "Kind", "Element", "In", "Out", "Findings"]);
-    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.firstChild.textContent.trim())), ["BCA.Example.Purchasing", "User guides"]);
+    assert.deepEqual(await page.$$eval("#list thead th", (cells) => cells.map((cell) => cell.textContent.trim())), ["Name", "Kind", "Element", "In", "Out", "Findings", "Business role", "Application interface", "Requires", "Next", "Reach", "Test"], "with user guides in the list, their columns too");
+    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.firstChild.textContent.trim())), ["Business Roles", "Business Processes", "Application Interfaces"], "grouped like the three columns of the diagram");
     const rows = await page.$$eval("#list tbody tr[data-row] th", (cells) => cells.map((cell) => cell.textContent.trim()));
     for (const guide of GUIDES) assert.ok(rows.includes(guide), `${guide} is a row`);
-    assert.ok(await page.isHidden("#zoom"), "a list has no zoom");
+    for (const zoom of ["in", "out", "reset", "fit"]) assert.ok(await page.isHidden(`#zoom [data-zoom="${zoom}"]`), `a list has no zoom: ${zoom}`);
+    assert.ok(await page.isVisible('#zoom [data-menu="view"]'), "the display of the list stays");
 
     // A click on a row selects the node: the card shows it, and the address keeps it.
     await page.click(`#list tbody tr:has-text("${GUIDES[2]}")`);
