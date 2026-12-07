@@ -87,7 +87,7 @@
     return `
       <i class="progress" style="width:${((at + 1) / story.steps.length) * 100}%"></i>
       <div class="head"><h2>${esc(step.title)}</h2>${step.status ? `<span class="state ${esc(step.status)}">${esc(step.status)}</span>` : ""}<small>${at + 1} / ${story.steps.length}</small><button class="close" data-story="end" aria-label="End the story" title="End the story (Esc)">×</button></div>
-      <p>${rich(step.text)}</p>
+      <p>${rich(step.message ?? step.text)}</p>${step.fix ? `<p class="fix"><b>Fix</b> ${rich(step.fix)}</p>` : ""}
       <div class="controls">
         <button class="btn" data-story="previous" ${at ? "" : "disabled"} title="Previous step (←)">←</button>
         <button class="btn primary" data-story="play" title="Play or pause (Space)">${playing ? "Pause" : "Play"}</button>

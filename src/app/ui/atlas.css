@@ -296,6 +296,8 @@ button.num b { text-decoration: underline; text-decoration-color: var(--border);
 .note.center b { font-size: 15px; }
 #notes { position: absolute; left: var(--gap); bottom: var(--gap); display: grid; gap: 8px; width: min(400px, calc(100% - 2 * var(--gap) - 60px)); max-height: 60%; overflow: auto; z-index: 3; }
 #notes:empty { display: none; }
+/* A story has the bottom of the map: the notes wait until it ends. */
+#stage:has(#story:not([hidden])) #notes { display: none; }
 #stage[data-form="findings"] #notes { display: none; }
 .notes { display: grid; gap: 10px; margin-top: 16px; }
 
@@ -575,7 +577,9 @@ code { font-family: var(--mono); font-size: 0.92em; padding: 1px 4px; border-rad
 #story .head { display: flex; align-items: baseline; gap: 10px; }
 #story .head small { color: var(--muted); white-space: nowrap; }
 #story h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-#story p { margin: 6px 0 10px; max-height: 7.4em; overflow: auto; }
+#story p { margin: 6px 0 10px; max-height: 7.4em; overflow: auto; overflow-wrap: anywhere; }
+#story p.fix { margin-top: -4px; color: var(--muted); font-size: 12.5px; }
+#story p.fix b { margin-right: 4px; color: var(--text); font-weight: 600; }
 #story .controls { display: flex; align-items: center; gap: 6px; }
 #story .controls .title { flex: 1; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #story .progress { position: absolute; left: 0; top: 0; height: 2px; background: var(--accent); transition: width 0.3s ease; }

@@ -325,19 +325,23 @@ async function health(workspace, graph, findings, out = new Set()) {
     graph.node({ id: rule, kind: "rule", label: finding.rule, color: SEVERITY_COLORS[finding.severity] ?? NEUTRAL, severity: finding.severity });
     const target = finding.object && graph.has(finding.object) ? finding.object : undefined;
     if (target) graph.edge(rule, target, finding.severity);
+    // A finding about several objects, such as a cycle, is on each of them.
+    const members = (finding.keys ?? []).filter((key) => key !== target && graph.has(key));
+    for (const member of members) graph.edge(rule, member, finding.severity);
     // The finding itself is an assessment: of one place, by one rule.
     const assessment = `finding::${findings.length}`;
     graph.node({ id: assessment, kind: "finding", label: finding.message.length > 72 ? `${finding.message.slice(0, 70).trimEnd()}…` : finding.message, color: SEVERITY_COLORS[finding.severity] ?? NEUTRAL, severity: finding.severity, about: finding.message, file: finding.file?.replaceAll("\\", "/"), line: finding.line });
     if (graph.has(assessment)) {
       graph.edge(rule, assessment, "finds");
       if (target) graph.edge(assessment, target, "about");
+      for (const member of members) graph.edge(assessment, member, "about");
     }
     findings.push(compact({
       severity: finding.severity,
       rule: finding.rule,
       message: finding.message,
       fix: finding.fix ?? finding.help,
-      nodes: [graph.at(rule), ...(target ? [graph.at(target)] : [])].filter((at) => at !== undefined),
+      nodes: [graph.at(rule), ...(target ? [graph.at(target)] : []), ...members.map((member) => graph.at(member))].filter((at) => at !== undefined),
       // With forward slashes on every system, so the same source gives the same pages.
       file: finding.file?.replaceAll("\\", "/"),
       line: finding.line,
@@ -443,6 +447,8 @@ function stories({ graph, findings, report, title }) {
         .map((finding) => ({
           title: `${finding.severity}: ${finding.rule}`,
           text: `${finding.message}${finding.fix ? ` Fix: ${finding.fix}` : ""}`,
+          // The same in two parts, for the card of the story: what is wrong, and what to do.
+          ...(finding.fix ? { message: finding.message, fix: finding.fix } : {}),
           view: { level: "objects", status: "health" },
           nodes: finding.nodes,
           status: finding.severity

@@ -168,12 +168,23 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
   }
 
   if (cycleSeverity !== "off") {
-    for (const cycle of model.insights?.cycles ?? []) {
+    (model.insights?.cycles ?? []).forEach((cycle, at) => {
       const names = cycle.map((key) => objectLabel(byKey.get(key)));
-      findings.push(finding(cycleSeverity, "dependency-cycle", `Dependency cycle: ${names.join(" -> ")} -> ${names[0]}`, {
-        objects: names
-      }));
-    }
+      // A circle of a few objects is named whole. A knot of many is counted, by what its objects are,
+      // and named by its shortest circle: where to cut first.
+      const circle = model.insights.cycleCircles?.[at] ?? cycle;
+      const ring = [...circle, circle[0]].map((key) => objectLabel(byKey.get(key))).join(" -> ");
+      const types = new Map();
+      for (const key of cycle) types.set(byKey.get(key)?.type ?? "object", (types.get(byKey.get(key)?.type ?? "object") ?? 0) + 1);
+      const counted = [...types].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => `${count} ${count === 1 ? type : type.endsWith("y") ? `${type.slice(0, -1)}ies` : `${type}s`}`).join(", ");
+      findings.push(finding(cycleSeverity, "dependency-cycle",
+        circle.length === cycle.length ? `Dependency cycle: ${ring}` : `Dependency cycle of ${cycle.length} objects (${counted}): each depends on every other, directly or through others. The shortest circle: ${ring}`, {
+          objects: names,
+          circle: circle.map((key) => objectLabel(byKey.get(key))),
+          keys: cycle,
+          fix: "Cut one relation of the circle: move what both sides need into an object of its own, or let one side raise an event the other subscribes to."
+        }));
+    });
   }
 
   const { incoming, outgoing } = distinctDegrees(model, internal);

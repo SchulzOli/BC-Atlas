@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A dependency cycle reads**: a large cycle is counted and named by its
+  shortest circle in place of one line with every object; the story shows
+  the fix on a line of its own.
 - **Export… writes the ArchiMate file too**: the command asks what to
   write, the offline HTML file or the model as an ArchiMate exchange file.
 - **Find, Check, Story, and Export on Start** as on the map; **a relation

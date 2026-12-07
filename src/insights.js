@@ -112,6 +112,55 @@ function representativePath(start, members, outgoing, edgesByPair) {
   return search(start) ?? [];
 }
 
+/**
+ * The shortest circle inside each cycle of findCycles(): the fewest objects that depend on each other
+ * in a ring. A cycle of many objects is a knot of many circles; the shortest one says where to cut first.
+ * @returns for each cycle the keys of one circle, in the order of the dependencies; the same source gives the same circle
+ */
+export function shortestCircles(objects, edges, cycles = findCycles(objects, edges)) {
+  const keys = new Set(objects.map(({ key }) => key));
+  const outgoing = new Map();
+  for (const edge of edges) {
+    const from = edge.from ?? edge.source;
+    const to = edge.to ?? edge.target;
+    if (!to || from === to || !keys.has(from) || !keys.has(to)) continue;
+    if (!outgoing.has(from)) outgoing.set(from, new Set());
+    outgoing.get(from).add(to);
+  }
+  return cycles.map((members) => {
+    const inside = new Set(members);
+    let best;
+    for (const start of members) {
+      // Breadth first from the start: the first way back to it is its shortest circle.
+      const before = new Map([[start, undefined]]);
+      let front = [start];
+      let found;
+      for (let depth = 1; front.length && !found && (!best || depth < best.length); depth++) {
+        const next = [];
+        for (const key of front) {
+          for (const target of [...(outgoing.get(key) ?? [])].sort()) {
+            if (target === start) {
+              found = key;
+              break;
+            }
+            if (!inside.has(target) || before.has(target)) continue;
+            before.set(target, key);
+            next.push(target);
+          }
+          if (found) break;
+        }
+        front = next;
+      }
+      if (!found) continue;
+      const circle = [];
+      for (let key = found; key !== undefined; key = before.get(key)) circle.unshift(key);
+      if (!best || circle.length < best.length) best = circle;
+      if (best.length === 2) break;
+    }
+    return best ?? members;
+  });
+}
+
 /** Provides one deterministic, evidence-backed representative path per structural cycle. */
 function findCyclePaths(objects, edges) {
   const cycles = findCycles(objects, edges);
@@ -202,6 +251,7 @@ export function addInsights(model, forbidden = [], counts) {
       orphans,
       hubs,
       cycles: findCycles(model.objects, depends),
+      cycleCircles: shortestCircles(model.objects, depends),
       cyclePaths: findCyclePaths(model.objects, depends),
       // The kinds of relation that are no dependency here.
       ...(counts ? { loose: [...new Set(model.edges.filter(({ kind }) => !counts(kind)).map(({ kind }) => kind))].sort() } : {})

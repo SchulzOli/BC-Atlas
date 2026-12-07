@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **A dependency cycle reads.** A knot of many objects was one line with
+  every name in it, joined by arrows as if it were one path. Now it says how
+  many objects it holds, counted by what they are, and names its shortest
+  circle: where to cut first. A circle of a few objects is named whole, as
+  before. The finding is on every object of the cycle (the map and the story
+  show them all, and each object says so), and it has a fix. In the story
+  the fix stands on a line of its own.
 - **The view in a chat is read only.** The MCP App no longer saves or
   removes filters in `.bca.json`: as in an exported file, **Copy for
   .bca.json** gives the filter as text. Only VS Code writes.

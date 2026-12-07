@@ -51,7 +51,7 @@ references, and what could not be read).
 | `forbidden-dependency` | from the policy | A dependency matches a `forbiddenDependencies` rule. |
 | other diagnostics | warning or error | Analysis diagnostics such as unreadable symbol packages. |
 | `undeclared-app-dependency` | warning | An app uses another without naming it in the `dependencies` of its `app.json`; the AL compiler does not build it. One finding per pair of apps, on the first line that uses the other app. Configure with `check.undeclaredDependencies`. |
-| `dependency-cycle` | warning | Objects depend on each other in a cycle. Configure with `check.cycles`. |
+| `dependency-cycle` | warning | Objects depend on each other in a cycle. A circle of a few objects is named whole; a knot of many is counted by what its objects are and named by its shortest circle, where to cut first. The finding is on every object of the cycle. Configure with `check.cycles`. |
 | `high-fan-in` | warning | More than `maxFanIn` distinct objects depend on one object. |
 | `high-fan-out` | warning | One object depends on more than `maxFanOut` distinct objects. |
 | `contract-fallback` | info; warning for configured expectations | A resolved enum implementation or inherited interface default has an empty body, a constant `true` return, or a conditional path that can complete without an error. Configure `check.contractExpectations` to make the selected methods warnings. |
