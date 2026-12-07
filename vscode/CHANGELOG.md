@@ -2,6 +2,88 @@
 
 ## Unreleased
 
+- **A group shows its cohesion and its coupling**: the fill of its area is
+  the share of its relations that stay inside, its outline how much it
+  hangs on other groups, and one line from area to area is what one group
+  uses of the other. For every grouping, not only apps and namespaces.
+- **A dependency cycle reads**: a large cycle is counted and named by its
+  shortest circle in place of one line with every object; the story shows
+  the fix on a line of its own.
+- **Export… writes the ArchiMate file too**: the command asks what to
+  write, the offline HTML file or the model as an ArchiMate exchange file.
+- **Find, Check, Story, and Export on Start** as on the map; **a relation
+  in 2D is a soft bow**; and **the zoom stands in percent**, a click sets
+  100%.
+- **An exported file names its commit.** The MCP App is read only: only
+  VS Code writes `.bca.json`.
+- **ArchiMate, further**: public procedures and interface methods are
+  Application Services; the viewpoints Implementation and Deployment (the
+  files and what is written in each) and Migration (two states of Git and
+  the gap, with **Compare**); Motivation shows each finding as an assessment
+  between its rule and its object.
+- **The diagram draws relationships in ArchiMate notation**, and the list
+  has the **matrix of the aspects** as rows: who uses whom.
+- **The scope window, complete**: the project as the root, a search, expand
+  and collapse, only what is chosen, procedures, and how much is chosen.
+- **More to filter by**: only between modules, without a guide, changed,
+  the depth all, ArchiMate names next to the AL names, and "10 of 16
+  nodes". A right click makes a node the focus.
+- **The inspector says more**: implements, permitted by, guides, events,
+  abstractness, and guide reach; a finding links to its place.
+- **The inside of an object in three columns**: who calls, its procedures,
+  what they touch.
+- **Every empty or broken state is a card with its next step**: no
+  `.bca.json` (set up, or go on with defaults), too many nodes (a scope, or
+  all anyway), a filter without hits (remove the last, or reset), a file
+  with a syntax error (open it, or show the finding), and targets outside of
+  the source (how to load symbols).
+- **Who does what**: Business Process Cooperation stands in three columns,
+  the permission sets the guides name, the guides in their order, and their
+  pages. A UI test without documentation is a dashed node.
+- **The guide reads in the inspector**: what has to be there, the steps, and
+  the result.
+- **A viewpoint Motivation**: the rules of the check and what they find.
+- **Check opens the findings as a table**, with tabs by severity, a filter
+  by rule and scope, and only what is new against the compared state. A row
+  leads to the node on the map, the place in the source, and the rule in
+  Setup.
+- **A fuller Start**: the state by stability, security, and quality, the
+  single findings with file and line, documented UI tests and pages with a
+  guide, and a tile for hotspots. **Customize** chooses, orders, and sizes
+  the tiles and writes them to `.bca.json`.
+
+- **The list, complete.** More columns to choose (visibility, guides, file,
+  object ID, instability, changed), groups that fold and order themselves by
+  the column that sorts, and the relationships as a list of their own. User
+  guides list with their role, pages, what they require, what comes next,
+  their reach, and their test, grouped by feature, journey, role, page, or
+  test file. A saved filter keeps how its list shows.
+
+- **Groups show on the map.** Every group is an outlined area with its name
+  and numbers; a metric tints the area and leaves the nodes their colors.
+  The display panel has **Group**, **Tint**, **Size**, **Ring**, and
+  **Line**, and is reachable in the list too.
+
+- **A symbol per node.** A table is a cylinder, a codeunit a hexagon, a page
+  a box, a report a document, a permission set a person: on the map, in the
+  diagram, in the list, and in the filter.
+- **Setup edits elements, relationships, and what counts.** Whether an
+  element, a relationship, an AL type, or a relation shows, its color, its
+  symbol, and its line; whether a relationship is a dependency for the
+  check; and a switch per term for whether it counts in the project. A
+  value set back to its default leaves `.bca.json`. With a search and **Only
+  what counts**.
+- **`map` in `.bca.json` is what the map opens with**: level, viewpoint,
+  status, form, and group.
+
+- **Compare with Git from the map.** The new **Compare** switch chooses a
+  branch, a tag, or a commit: the map shows what is new, changed, removed,
+  and affected, marks new relations, and lists it all in a panel. Nothing is
+  written to `.bca.json`.
+- **The legend is part of the filter.** The panel at the bottom left of the
+  map is gone: the **Filter** menu shows every element and relationship in
+  its color with how many show now, and a click leaves it out.
+
 ## 0.30.0 - 2026-12-06
 
 - **Three areas: Start, Map, and Setup.** Start is the dashboard of the

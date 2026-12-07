@@ -22,7 +22,7 @@ The codeunit CON Pricing Mgt. of the app Contoso Core has 2 members in 17 lines.
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

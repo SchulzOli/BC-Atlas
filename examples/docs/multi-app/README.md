@@ -8,19 +8,19 @@
 
 1. **How it works**: the picture above, and [what is in it](views/landscape.md).
 2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.
-3. **Down the layers**: from the apps to each procedure, below.
+3. **Down the levels**: from the apps to each procedure, below.
 
-## Layers
+## Levels
 
-The system from the whole down to each procedure. Every page links one layer up and one layer down.
+The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.
 
-| Layer | What | Count | Where |
-| --- | --- | ---: | --- |
-| 0 | System | 1 | this page |
-| 1 | Apps | 3 | [below](#apps) |
-| 2 | Namespaces | 4 | [below](#namespaces) |
-| 3 | Objects | 12 | from the pages of layers 1 and 2 |
-| 4 | Procedures, triggers, and events |  | inside the page of each object |
+| Level | Count | Where |
+| --- | ---: | --- |
+| System | 1 | this page |
+| Apps | 3 | [below](#apps) |
+| Namespaces | 4 | [below](#namespaces) |
+| Objects | 12 | from the pages of the apps and the namespaces |
+| Procedures, triggers, and events |  | inside the page of each object |
 
 ## Apps
 
@@ -53,6 +53,8 @@ The same system on each level, in each viewpoint, and by each status: every view
 | [Application Cooperation](views/cooperation.md) | 5 | 5 | Which application components call and run which, and which publish events others subscribe to. |
 | [Application Structure](views/structure.md) | 2 | 1 | Application interfaces and what implements them. |
 | [Application Usage](views/usage.md) | 5 | 4 | Pages and reports, and what they show, run, and contain. |
+| [Motivation](views/motivation.md) | 17 | 15 | Why something has to change: the rules of the check as constraints, and the objects each has a finding on. |
+| [Implementation and Deployment](views/implementation.md) | 17 | 12 | Where everything is written: the files of the source as artifacts, and the objects each realizes. |
 | [Organization](views/organization.md) | 4 | 3 | Permission sets, as business roles, and what they permit and include. |
 | [Health](views/health.md) | 13 | 30 | Each node in the color of its worst finding. |
 | [Permissions](views/permissions.md) | 13 | 30 | What a permission set permits, and what none does. |

@@ -14,6 +14,7 @@ Read from pages, page extensions, reports, their source tables, parts, and actio
 | Warehouse Processor | codeunit | BCA.Example.Inventory | 2 |
 | Warehouse Requests | page | BCA.Example.UI | 6 |
 | Warehouse Request Ext. | pageextension | BCA.Example.UI | 1 |
+| Warehouse Requests Open List Shows Requests | guide | User guides | 0 |
 | Create a new Warehouse Request | guide | User guides | 1 |
 | Process an existing warehouse request from the request list | guide | User guides | 1 |
 

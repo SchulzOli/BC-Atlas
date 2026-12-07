@@ -109,7 +109,7 @@ test("the atlas is everything read from the source as one graph", async () => {
   // Three switches choose the part of the one graph that shows: how close, which relationships, what the colors say.
   assert.equal(atlas.lenses, undefined, "no lenses: a lens of earlier versions is a combination of the switches");
   assert.deepEqual(atlas.levels.map(({ id }) => id), ["landscape", "apps", "modules", "objects", "procedures"]);
-  assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "organization"]);
+  assert.deepEqual(atlas.viewpoints.map(({ id }) => id), ["layered", "information", "cooperation", "structure", "usage", "motivation", "implementation", "organization"]);
   assert.deepEqual(atlas.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"], "one with nothing to say is left out: this project has no guides");
   const kinds = new Set(atlas.relations.map(({ kind }) => kind));
   for (const level of atlas.levels) assert.ok(level.title && level.summary && level.reads, `${level.id} says what it shows and what it reads`);
@@ -244,7 +244,7 @@ test("the app is one page with three areas, and the map fills the view", () => {
   assert.match(body, /<main id="start" class="page"[^>]* hidden><\/main>\s*<main id="setup" class="page"[^>]* hidden><\/main>/u);
   assert.doesNotMatch(body, /role="tablist"|id="sidebar"|id="lens-button"/u);
   // Top left where the map looks: the level, the viewpoint, the status, and the way that was gone.
-  assert.match(body, /<div id="where" class="corner">\s*<div class="segments float" id="levels"[^\n]+\n\s*<button class="pill float menu" id="viewpoint-button"[^\n]+\n\s*<button class="pill float menu" id="status-button"[^\n]+\n\s*<button class="pill float menu" id="filter-button"[^\n]+\n\s*<nav id="trail"[^>]* hidden><\/nav>\s*<div id="chips"/u);
+  assert.match(body, /<div id="where" class="corner">\s*<div class="segments float" id="levels"[^\n]+\n\s*<button class="pill float menu" id="viewpoint-button"[^\n]+\n\s*<button class="pill float menu" id="status-button"[^\n]+\n\s*<button class="pill float menu" id="compare-button"[^\n]+\n\s*<button class="pill float menu" id="filter-button"[^\n]+\n\s*<span id="shows"[^>]* hidden><\/span>\s*<nav id="trail"[^>]* hidden><\/nav>\s*<div id="chips"/u);
   assert.match(html, /history\[moved \? "pushState" : "replaceState"\]/u, "a step to another place is one Back takes back");
   assert.match(html, /addEventListener\("popstate", followAddress\)/u);
   // The picture after a step starts from the picture before it.
@@ -252,9 +252,9 @@ test("the app is one page with three areas, and the map fills the view", () => {
   // Top right how it is drawn.
   assert.match(body, /<div id="how" class="corner">\s*<div class="segments float" id="forms"/u);
   assert.deepEqual([...body.matchAll(/data-form="(\w+)"/gu)].map(([, form]) => form), ["2d", "diagram", "3d", "list"], "any part of the map in four forms");
-  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "filter", "view"]);
-  // What floats on the map starts hidden: the legend, the selected node, the story.
-  for (const id of ["legend", "inspector", "story"]) assert.match(body, new RegExp(`id="${id}" class="float"[^>]* hidden>`, "u"));
+  assert.deepEqual([...body.matchAll(/data-menu="(\w+)"/gu)].map(([, menu]) => menu), ["story", "export", "sync", "viewpoint", "status", "compare", "filter", "view"]);
+  // What floats on the map starts hidden: what shows, the selected node, the story.
+  for (const id of ["shows", "inspector", "story"]) assert.match(body, new RegExp(`id="${id}" class="(pill )?float"[^>]* hidden>`, "u"));
   assert.match(html, /root\.BCA_GRAPH = \{ create, drawing, seed, step, random, layered \}/u, "the graph is part of the file");
   // What shows and how it reads as text is one module, shared with `bca view` (test/view.test.js).
   assert.ok(html.indexOf("root.BCA_SCENE = {") > html.indexOf("root.BCA_GRAPH = {") && html.indexOf("const S = BCA_SCENE;") > html.indexOf("root.BCA_SCENE = {"), "graph, scene, then the view");
@@ -279,11 +279,12 @@ test("bca export writes the app as one offline file with the whole atlas", () =>
     const packed = /window\.BCA_SNAPSHOT_GZIP = "([A-Za-z0-9+/=]+)";/u.exec(html)[1];
     const text = gunzipSync(Buffer.from(packed, "base64")).toString("utf8");
     const snapshot = JSON.parse(text);
-    assert.deepEqual(Object.keys(snapshot), ["generatedAt", "atlas", "inside"]);
+    // In a repository the file names its commit (test/surfaces.test.js).
+    assert.deepEqual(Object.keys(snapshot).filter((key) => key !== "commit"), ["generatedAt", "atlas", "inside"]);
     assert.equal(snapshot.atlas.summary.objects, 12);
     assert.equal(snapshot.atlas.live, false);
     assert.ok(!text.includes(JSON.stringify(workspace).slice(1, -1)), "no local paths in a file meant to be shared");
-    assert.ok(snapshot.atlas.levels.length === 5 && snapshot.atlas.viewpoints.length === 6 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
+    assert.ok(snapshot.atlas.levels.length === 5 && snapshot.atlas.viewpoints.length === 8 && snapshot.atlas.stories.length >= 2 && snapshot.atlas.findings.length > 0);
     // What is inside every object comes along, so a double click works offline.
     const objects = snapshot.atlas.nodes.filter(({ kind, external }) => kind === "object" && !external);
     const withMembers = objects.filter(({ id }) => snapshot.inside[id]);
@@ -310,7 +311,7 @@ test("the view is the same page in VS Code, as an MCP App, and as a file: every 
   const page = ["atlas.js", "host.js"].map((name) => readFileSync(new URL(`../src/app/ui/${name}`, import.meta.url), "utf8")).join("\n");
   const called = [...new Set([...page.matchAll(/\bcall\("(\w+)"/gu)].map(([, method]) => method))];
   const hostOnly = ["openFile", "saveFile"];
-  assert.deepEqual(called.slice().sort(), ["atlas", "changeSetting", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
+  assert.deepEqual(called.slice().sort(), ["atlas", "changeSetting", "compare", "compareStates", "inside", "openFile", "refresh", "saveFile", "saveFilter"]);
   for (const method of called) assert.ok(service.methods.includes(method) || hostOnly.includes(method), `the view calls ${method}, which no host answers`);
   // Both hosts answer the two that are theirs.
   const extension = readFileSync(new URL("../vscode/src/extension.js", import.meta.url), "utf8");
@@ -349,6 +350,8 @@ test("the exported page works in a browser: the three areas, a selection, every 
     await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", sel: sync.id })}`);
     await page.waitForSelector("#inspector:not([hidden])");
     assert.match(await page.innerText("#inspector"), /CON Item Sync[\s\S]*Contoso\.Integration/u, "the selected node shows its facts");
+    // An exported file without a comparison has nothing to compare: the switch says so and does not open.
+    assert.equal(await page.getAttribute('[data-menu="compare"]', "aria-disabled"), "true");
     for (const menu of ["story", "export", "sync", "viewpoint", "status", "filter", "view"]) {
       await page.click(`[data-menu="${menu}"]`);
       assert.ok(await page.isVisible("#popover"), `${menu} opens`);
@@ -408,7 +411,8 @@ test("the exported page works in a browser: the three areas, a selection, every 
     await page.click(`#start .way[data-go*='"viewpoint":"information"']`);
     await page.waitForSelector("#stage:not([hidden])");
     assert.deepEqual(await address(), { level: "objects", viewpoint: "information" }, "a way of Start leads into the map");
-    assert.match(await page.innerText("#legend"), /Information Structure\s+8 nodes, 9 relations/u, "to what it promised");
+    assert.equal(await page.innerText("#shows"), "8 nodes, 9 relations", "to what it promised");
+    assert.match(await page.getAttribute("#shows", "title"), /^Information Structure: /u);
     await page.click('#areas button[data-area="setup"]');
     await page.waitForSelector("#setup:not([hidden])");
     assert.match(await page.innerText("#setup"), /Read from[\s\S]*Levels[\s\S]*Viewpoints[\s\S]*Statuses[\s\S]*Elements[\s\S]*Application Component[\s\S]*Relationships/iu);

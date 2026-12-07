@@ -61,7 +61,8 @@ const oneOf = (value, allowed, name) => {
  * @param options { level, viewpoint, status, form, inside, focus, depth, select, find, check, story, step, size, group, hide, off }
  */
 export function viewState(atlas, options = {}) {
-  const state = { ...S.DEFAULTS };
+  // What the project opens with (`map` of .bca.json), unless an option says otherwise.
+  const state = { ...S.defaultsOf(atlas) };
   const story = options.story ? atlas.stories.find(({ id, title }) => id === options.story || normal(title) === normal(options.story)) : undefined;
   if (options.story && !story) throw new UsageError(`unknown story "${options.story}"; this project has: ${atlas.stories.map(({ id }) => id).join(", ")}`);
   if (story) {
@@ -119,19 +120,31 @@ export function viewState(atlas, options = {}) {
     }
     if (options.dim) state.dim = "1";
     if (options.depth !== undefined) {
-      if (!/^[1-9]\d*$/u.test(String(options.depth))) throw new UsageError("--depth must be a positive integer");
+      if (!/^([1-9]\d*|all)$/u.test(String(options.depth))) throw new UsageError("--depth must be a positive integer, or all");
       state.depth = String(options.depth);
     }
   }
   if (options.select) state.sel = findNode(atlas, options.select, "--select").id;
   // Without --form a level is drawn in the form it reads best in.
-  state.form = oneOf(options.form, S.FORMS, "--form") || "";
+  state.form = oneOf(options.form, S.FORMS, "--form") || state.form;
   if (options.sort !== undefined) {
     if (options.form !== "list") throw new UsageError("--sort sorts the list: add --form list");
     state.sort = oneOf(options.sort, S.SORTS, "--sort");
   }
+  const columns = [options.columns ?? []].flat().flatMap((value) => String(value).split(",")).map((value) => value.trim()).filter(Boolean);
+  if (columns.length) {
+    if (options.form !== "list") throw new UsageError("--columns are columns of the list: add --form list");
+    const known = S.COLUMNS.map(({ key }) => key);
+    for (const column of columns) if (!known.includes(column)) throw new UsageError(`--columns must be of: ${known.join(", ")}`);
+    state.cols = known.filter((key) => columns.includes(key)).join("|");
+  }
+  if (options.rows === "matrix" && options.form !== "list") throw new UsageError("--rows matrix is a list: add --form list");
+  if (["relations", "matrix"].includes(options.rows) && options.form === "list") state.rows = options.rows;
   state.size = oneOf(options.size, S.SIZES, "--size");
-  state.group = oneOf(options.group, S.GROUPS, "--group");
+  state.tint = oneOf(options.tint, S.SIZES, "--tint");
+  state.ring = oneOf(options.ring, S.SIZES, "--ring");
+  state.line = oneOf(options.line, S.LINES, "--line");
+  state.group = oneOf(options.group, S.GROUPS, "--group") || state.group;
   state.q = options.find ?? "";
   state.check = options.check ? "1" : "";
   state.hide = several(options.hide).join("|");
@@ -151,7 +164,6 @@ function sizes(atlas, found, offered, name) {
 export function viewOverview(atlas) {
   const found = S.index(atlas);
   return {
-    schema: "bc-atlas.overview/1",
     project: atlas.title,
     summary: atlas.summary,
     levels: [...sizes(atlas, found, atlas.levels, "level"), ...atlas.levels.filter(({ id }) => id === "procedures").map(({ id, title, summary, reads }) => ({ id, title, summary, reads }))],
@@ -255,7 +267,7 @@ function storyText(atlas, story) {
 /**
  * What the view shows for a set of options, in a format.
  * @param workspace the analyzed project (workspace.js)
- * @param options the state (see viewState), and: format (VIEW_FORMATS), rows ("nodes" | "relations", for csv),
+ * @param options the state (see viewState), and: format (VIEW_FORMATS), rows ("nodes" | "relations" | "matrix", for csv and the list),
  *   stories (true: every story as one document), width, height, theme ("light" | "dark")
  * @returns { content: string | Buffer, format, state, scene?, atlas }
  */
@@ -269,15 +281,15 @@ export async function renderView(workspace, options = {}) {
 
   // Every story as one document.
   if (options.stories) {
-    if (format === "json") return { content: `${JSON.stringify({ schema: "bc-atlas.stories/1", project: atlas.title, stories: atlas.stories }, null, 2)}\n`, format, state, atlas };
+    if (format === "json") return { content: `${JSON.stringify({ project: atlas.title, stories: atlas.stories }, null, 2)}\n`, format, state, atlas };
     if (format === "md") return { content: `${S.documentation(atlas)}\n`, format, state, atlas };
     if (format === "text") return { content: atlas.stories.map((story) => storyText(atlas, story)).join("\n"), format, state, atlas };
-    throw new UsageError(`--stories writes text, md, or json, not ${format}`);
+    throw new UsageError(`--stories writes text or md, not ${format}`);
   }
   // The toolbar itself: what there is to see.
   if (!asked && format === "text") return { content: overviewText(atlas, found), format, state, atlas };
   if (!asked && format === "json") return { content: `${JSON.stringify(atlas, null, 2)}\n`, format, state, atlas };
-  if (format === "link") return { content: `${S.stateHash(state)}\n`, format, state, atlas };
+  if (format === "link") return { content: `${S.stateHash(state, S.defaultsOf(atlas))}\n`, format, state, atlas };
 
   const story = atlas.stories.find(({ id }) => id === state.story);
   const pictures = format === "svg" || format === "png";
@@ -285,8 +297,8 @@ export async function renderView(workspace, options = {}) {
   if (story && options.step === undefined && !pictures) {
     if (format === "text") return { content: storyText(atlas, story), format, state, atlas };
     if (format === "md") return { content: `${S.storyMarkdown(atlas, story)}\n`, format, state, atlas };
-    if (format === "json") return { content: `${JSON.stringify({ schema: "bc-atlas.story/1", project: atlas.title, ...story }, null, 2)}\n`, format, state, atlas };
-    throw new UsageError("a story writes text, md, or json; add --step for the nodes of one step");
+    if (format === "json") return { content: `${JSON.stringify({ project: atlas.title, ...story }, null, 2)}\n`, format, state, atlas };
+    throw new UsageError("a story writes text or md; add --step for the nodes of one step");
   }
 
   const inner = state.inside ? atlas.nodes[found.position.get(state.inside)] : undefined;
@@ -305,8 +317,10 @@ export async function renderView(workspace, options = {}) {
   if (format === "json") return result(`${JSON.stringify(S.sceneData(atlas, found, scene, flags), null, 2)}\n`);
   // The list: the same nodes as a table, grouped like the map and sorted by a column.
   const listed = state.form === "list";
-  if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, json, or text");
-  if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, state.sort) : S.viewMarkdown(atlas, found, scene, flags)}\n`);
+  if (listed && pictures) throw new UsageError("a list is text: write it with --format md, csv, or text");
+  // A named filter says how its list shows: its sorting, its columns, and its rows.
+  const now = S.effective(atlas, found, state);
+  if (format === "md") return result(`${listed ? S.listMarkdown(atlas, found, scene, flags, now.sort, { cols: now.cols, rows: now.rows }) : S.viewMarkdown(atlas, found, scene, flags)}\n`);
   if (format === "csv") {
     const rows = options.rows ?? "nodes";
     if (!["nodes", "relations"].includes(rows)) throw new UsageError("--rows must be nodes or relations");
@@ -328,7 +342,10 @@ export async function renderView(workspace, options = {}) {
     visible: flags.nodes,
     shown: flags.kinds,
     highlight: lit,
-    rings: S.checks(state) ? S.rings(scene, found) : undefined,
+    rings: S.checks(state) ? S.rings(scene, found) : S.ringValues(scene, found, state, flags.degree),
+    groups: S.groupFacts(scene, found, state, flags),
+    widths: S.lineWidths(scene, state),
+    marks: S.marks(atlas, scene),
     sizes: S.sizeValues(scene, found, state.size, flags.degree),
     selected: state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1,
     look: { ...LOOKS[theme], font: FONT },

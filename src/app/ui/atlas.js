@@ -29,13 +29,20 @@
 
   let atlas;
   let found;
+  // Git: the states the map can be compared with (where something answers), and the status of before a comparison.
+  let states;
+  let statusBefore;
   let position = new Map();
   let findingsOf = new Map();
   const insides = new Map();
   /** Reads the atlas, and what follows from it: where each node is, and its findings. */
   async function load() {
+    const first = !atlas;
     atlas = LIVE ? await call("atlas") : SNAPSHOT.atlas;
     found = S.index(atlas);
+    // The address is read with what the project opens with; a change of that later leaves the view where it is.
+    DEFAULTS = S.defaultsOf(atlas);
+    if (first) state = readState();
     ({ position, findingsOf } = found);
     insides.clear();
   }
@@ -48,7 +55,8 @@
   }
   // ----------------------------------------------------------------- state
   // The whole view, as it is in the address: #level=objects&viewpoint=information&form=diagram&sel=...
-  const { DEFAULTS } = S;
+  // What the switches stand on before anything is chosen: `map` of .bca.json sets it for a project.
+  let DEFAULTS = S.DEFAULTS;
   function readState() {
     // An exported file opens where it was exported to start (bca export --open), unless its address names a view.
     const hash = location.hash.replace(/^#\/?/u, "") || (BOOT.start ?? "");
@@ -58,7 +66,7 @@
     return { ...DEFAULTS, ...Object.fromEntries([...params].filter(([key]) => key in DEFAULTS)) };
   }
   let state = readState();
-  const stateHash = (from = state) => S.stateHash(from);
+  const stateHash = (from = state) => S.stateHash(from, DEFAULTS);
   // Where the view is: a step to another place is one the Back key takes back; anything else changes the place it is at.
   const placeOf = (from) => (from.story ? `story\n${from.story}` : [from.area, from.level, from.viewpoint, from.inside, from.focus].join("\n"));
   let place;
@@ -101,7 +109,7 @@
     // A large export leaves out what is inside each object: then the view shows what is next to it.
     if (inner?.kind === "object" && !within) Object.assign(state, { inside: "", focus: inner.id });
     // Never more nodes than map.maxNodes: above it a group stands for its nodes.
-    return S.scene(atlas, found, state, within, { max: true });
+    return S.scene(atlas, found, state, within, { max: state.all ? 0 : true });
   }
 
   // ----------------------------------------------------------------- graph
@@ -170,7 +178,10 @@
             roomTimer = setTimeout(() => { if (scene === mine) graph.room(roomFor(scene), { follow: true }); }, 480);
           }
         },
-        onOpen: (index) => open(scene.entries[index])
+        onOpen: (index) => open(scene.entries[index]),
+        // A right click makes a node the focus: it and what is next to it.
+        onFocus: (index) => focusOn(scene.entries[index].node.id),
+        onZoom: (percent) => { $("#zoom-level").textContent = `${percent}%`; }
       });
       applied = { key: next.key, form };
     } else {
@@ -184,7 +195,7 @@
       applied.form = form;
     }
 
-    // What shows: classes and kinds of relation switched off in the legend.
+    // What shows: classes and kinds of relation switched off.
     flags = S.shown(scene, state, atlas);
     const showKey = `${state.hide}\n${state.off}`;
     if (applied.show !== showKey) {
@@ -193,8 +204,15 @@
     }
     graph.room(room, { follow: moved });
     graph.size(S.sizeValues(scene, found, state.size, flags.degree));
-    // Check: a ring in the color of the worst finding on a node.
-    graph.rings(S.checks(state) ? S.rings(scene, found) : undefined);
+    // The groups as areas with their numbers, tinted by a metric; and the lines as thick as their places in the code.
+    graph.groups(S.groupFacts(scene, found, state, flags));
+    graph.widths(S.lineWidths(scene, state));
+    // Check: a ring in the color of the worst finding on a node. Else a ring as wide as a metric says.
+    const worst = S.checks(state) ? S.rings(scene, found) : undefined;
+    const measured = S.ringValues(scene, found, state, flags.degree);
+    graph.rings(worst && measured ? worst.map((ring, index) => ring ?? measured[index]) : worst ?? measured);
+    // Compared with another state: a relation that is new stands out.
+    graph.marks(S.marks(atlas, scene));
 
     // What stands out: the step of a story, else what the search finds.
     const query = state.q.trim();
@@ -214,10 +232,10 @@
     applied.focus = focusKey;
 
     listing(listed, lit);
-    message(scene.entries.length ? "" : "<b>Nothing to show here.</b><span>This part of the source has no such nodes.</span>");
+    notes();
     toolbar();
     chips();
-    legend();
+    shows();
     inspector();
     storyBar(story, step);
     remember();
@@ -227,26 +245,84 @@
   /** The list: the same nodes as a table, in place of the graph. */
   function listing(listed, lit) {
     const element = $("#list");
-    $("#stage").dataset.form = listed ? "list" : "graph";
-    element.hidden = !listed;
-    $("#graph").style.visibility = listed ? "hidden" : "";
+    // Check opens the findings as a table, in place of the map.
+    const finds = state.check === "list";
+    $("#stage").dataset.form = finds ? "findings" : listed ? "list" : "graph";
+    element.hidden = !listed && !finds;
+    $("#graph").style.visibility = listed || finds ? "hidden" : "";
+    if (finds) {
+      const top = element.dataset.shown === "findings" ? element.scrollTop : 0;
+      element.innerHTML = P.findings(S.findingsTable(atlas, found, state), { state });
+      element.scrollTop = top;
+      element.dataset.shown = "findings";
+      // The finding Start led to is in sight.
+      if (state.sel) element.querySelector(`[data-find-node="${CSS.escape(state.sel)}"]`)?.closest("tr")?.classList.add("lit");
+      return;
+    }
     if (!listed) {
       element.innerHTML = "";
       return;
     }
     const selected = state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1;
     const top = element.scrollTop;
-    element.innerHTML = P.list(scene, S.table(found, scene, flags, state.sort), { lit, selected });
+    // A named filter brings its sorting, its columns, and its rows along.
+    const now = S.effective(atlas, found, state);
+    element.innerHTML = P.list(scene, S.table(found, scene, flags, now.sort, { atlas, cols: now.cols, rows: now.rows }), { lit, selected, folded });
     element.scrollTop = top;
     // The selection comes along from the graph: it is in sight.
     const row = selected >= 0 && element.dataset.shown !== `${scene.key}\n${state.sel}` ? element.querySelector(`[data-row="${selected}"]`) : undefined;
     row?.scrollIntoView({ block: "center" });
     element.dataset.shown = `${scene.key}\n${state.sel}`;
   }
+  /** The table of the findings: a tab, a node, a place in the source, a rule of Setup. */
+  function findingClick(event) {
+    const on = (name) => event.target.closest(`[data-${name}]`);
+    if (on("find-sev")) return set({ sev: on("find-sev").dataset.findSev });
+    const act = on("find-act")?.dataset.findAct;
+    if (act === "reset") return set({ sev: "", rule: "", where: "", fresh: "" });
+    // On the map the findings are rings on the nodes.
+    if (act === "map") return set({ check: "1", level: "objects", viewpoint: "layered", inside: "", form: state.form === "list" ? "" : state.form });
+    if (on("find-rule")) {
+      const rule = on("find-rule").dataset.findRule;
+      return set({ area: "setup" }).then(() => {
+        const entry = $(`#setup [data-rule="${CSS.escape(rule)}"]`);
+        entry?.scrollIntoView({ block: "center" });
+        entry?.classList.add("lit");
+      });
+    }
+    if (on("find-place")) {
+      const finding = atlas.findings[Number(on("find-place").dataset.findPlace)];
+      const node = finding.nodes.map((at) => atlas.nodes[at]).find(({ kind }) => kind !== "rule");
+      return source(finding.file ? { file: finding.file, line: finding.line, url: node?.file === finding.file ? node.url : undefined } : node);
+    }
+    if (on("find-node")) {
+      const id = on("find-node").dataset.findNode;
+      const node = atlas.nodes[position.get(id)];
+      const level = node.kind === "app" ? "apps" : node.kind === "module" ? "modules" : "objects";
+      return set({ check: "1", level, viewpoint: "layered", inside: "", focus: "", filter: "", in: "", only: "", state: "", form: state.form === "list" ? "" : state.form, sel: id })
+        .then(() => { if (scene.place.has(id)) graph.center([scene.place.get(id)]); });
+    }
+    return undefined;
+  }
+  $("#list").addEventListener("change", (event) => {
+    const field = event.target.dataset.find;
+    if (state.check !== "list" || !field) return;
+    set({ [field]: event.target.type === "checkbox" ? (event.target.checked ? "1" : "") : event.target.value });
+  });
+  // The groups that are folded, by name: for this page, not for the address.
+  const folded = new Set();
   $("#list").addEventListener("click", (event) => {
+    if (state.check === "list") return findingClick(event);
+    const fold = event.target.closest("[data-fold]");
+    if (fold) {
+      const name = fold.dataset.fold;
+      if (!folded.delete(name)) folded.add(name);
+      return render().then(() => $$("#list [data-fold]").find((button) => button.dataset.fold === name)?.focus());
+    }
     const sort = event.target.closest("[data-sort]")?.dataset.sort;
     // A click on the column that sorts turns it round.
-    if (sort) return set({ sort: state.sort === sort ? `-${sort}` : sort });
+    const sorted = S.effective(atlas, found, state).sort;
+    if (sort) return set({ sort: sorted === sort ? `-${sort}` : sort });
     const row = event.target.closest("[data-row]");
     if (row) set({ sel: scene.entries[Number(row.dataset.row)].node.id });
     return undefined;
@@ -327,14 +403,46 @@
       page.hidden = state.area !== id;
       if (page.hidden) continue;
       closeMenu();
-      const html = id === "start" ? P.start({ atlas, tiles: dashboard() }) : P.setup({ atlas, live: LIVE, edit: EDIT });
+      const html = id === "start" ? P.start({ atlas, tiles: dashboard(), edit: EDIT, custom, notes: statesOf("start") }) : P.setup({ atlas, live: LIVE, edit: EDIT });
       if (page.dataset.of !== html.length + atlas.title) page.innerHTML = html;
       page.dataset.of = html.length + atlas.title;
+      if (id === "setup") sift();
     }
   }
   /** The tiles of Start with their numbers: counted once for an atlas. */
   let tiles;
-  const dashboard = () => (tiles ??= S.dashboard(atlas, found));
+  // Customize: the tiles as they are being chosen, ordered, and sized, until they are written or left.
+  let custom;
+  const dashboard = () => (custom ? S.dashboard({ ...atlas, dashboard: custom }, found) : (tiles ??= S.dashboard(atlas, found)));
+  const startAgain = () => { $("#start").dataset.of = ""; areas(); };
+  $("#start").addEventListener("click", (event) => {
+    const act = event.target.closest("[data-custom]")?.dataset.custom;
+    if (!act || !EDIT) return;
+    const at = Number(event.target.closest("[data-at]")?.dataset.at);
+    if (act === "start") custom = dashboard().map(({ tile, size, filter }) => ({ tile, ...(size === "wide" ? { size } : {}), ...(filter ? { filter } : {}) }));
+    else if (act === "cancel") custom = undefined;
+    else if (act === "up" && at > 0) custom.splice(at - 1, 2, custom[at], custom[at - 1]);
+    else if (act === "down" && at < custom.length - 1) custom.splice(at, 2, custom[at + 1], custom[at]);
+    else if (act === "remove") custom.splice(at, 1);
+    else if (act === "save" || act === "usual") {
+      // The usual tiles are no setting: `dashboard` leaves the file.
+      const value = act === "usual" || !custom.length ? null : custom;
+      custom = undefined;
+      writeSetting(["dashboard"], value, startAgain);
+      return;
+    }
+    startAgain();
+  });
+  $("#start").addEventListener("change", (event) => {
+    if (!custom) return;
+    const at = Number(event.target.closest("[data-at]")?.dataset.at);
+    if (event.target.dataset.customSize !== undefined) custom[at] = { ...custom[at], size: event.target.value === "wide" ? "wide" : undefined };
+    else if (event.target.dataset.customFilter !== undefined) custom[at] = { ...custom[at], filter: event.target.value || undefined };
+    else if (event.target.dataset.customAdd !== undefined && event.target.value) custom.push({ tile: event.target.value });
+    else return;
+    custom = custom.map((entry) => Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== undefined)));
+    startAgain();
+  });
   $("#areas").addEventListener("click", (event) => {
     const area = event.target.closest("button")?.dataset.area;
     if (area) set({ area });
@@ -342,10 +450,20 @@
   /** A setting changed in Setup: the lines of .bca.json that would change are shown, then written. */
   async function changeSetting(control) {
     const setting = JSON.parse(control.dataset.setting);
-    const value = control.dataset.number === undefined ? control.value : Number(control.value);
+    const kind = control.dataset.kind;
+    let value = kind === "bool" ? control.checked : kind === "tri" ? (control.value === "" ? null : control.value === "true") : kind === "color" ? control.value.toUpperCase() : control.dataset.number === undefined ? control.value : Number(control.value);
+    // Back at its default a setting leaves the file.
+    if (control.dataset.default !== undefined && JSON.stringify(value) === control.dataset.default) value = null;
     const again = () => { $("#setup").dataset.of = ""; areas(); };
+    if (control.dataset.number !== undefined && value !== null && !(Number.isInteger(value) && value > 0)) {
+      again();
+      return toast("a limit is a whole number above 0");
+    }
+    return writeSetting(setting, value, again);
+  }
+  /** One setting of .bca.json: what would change is shown, then written; `again` draws the page as the file is. */
+  async function writeSetting(setting, value, again) {
     try {
-      if (control.dataset.number !== undefined && !(Number.isInteger(value) && value > 0)) throw new Error("a limit is a whole number above 0");
       const shown = await call("changeSetting", { setting, value });
       const dialog = $("#change");
       dialog.innerHTML = P.change(shown);
@@ -371,6 +489,44 @@
   $("#setup").addEventListener("change", (event) => {
     const control = event.target.closest("[data-setting]");
     if (control && EDIT) changeSetting(control);
+    if (event.target.id === "setup-counts") sift();
+  });
+  // Setup, searched: a row, a term, or a rule stays when it has the words; "Only what counts" keeps what .bca.json marks as important.
+  const sifted = { q: "", counts: false };
+  function sift() {
+    const page = $("#setup");
+    const search = page.querySelector("#setup-search");
+    if (!search) return;
+    if (document.activeElement !== search) search.value = sifted.q;
+    else sifted.q = search.value;
+    const only = page.querySelector("#setup-counts");
+    if (document.activeElement === only) sifted.counts = only.checked;
+    else only.checked = sifted.counts;
+    const words = sifted.q.trim().toLowerCase().split(/ +/u).filter(Boolean);
+    const has = (...parts) => {
+      const text = parts.map((part) => part?.textContent ?? "").join(" ").toLowerCase();
+      return words.every((word) => text.includes(word));
+    };
+    const counts = (part) => !sifted.counts || Boolean(part.matches(".important") || part.querySelector(".important"));
+    for (const tile of page.querySelectorAll(".tile")) {
+      let rows = 0;
+      let shown = 0;
+      for (const row of tile.querySelectorAll("tbody > tr")) {
+        rows++;
+        row.hidden = !(has(row) && counts(row));
+        if (!row.hidden) shown++;
+      }
+      for (const term of tile.querySelectorAll(":scope > dl.facts > dt")) {
+        rows++;
+        const about = term.nextElementSibling;
+        term.hidden = about.hidden = !(has(term, about) && counts(term));
+        if (!term.hidden) shown++;
+      }
+      tile.hidden = Boolean(words.length || sifted.counts) && (rows ? !shown : !has(tile) || sifted.counts);
+    }
+  }
+  $("#setup").addEventListener("input", (event) => {
+    if (event.target.id === "setup-search") sift();
   });
   for (const id of ["start", "setup"]) {
     $(`#${id}`).addEventListener("click", (event) => {
@@ -395,6 +551,7 @@
     $("#project-name").textContent = atlas.title;
     document.title = `${atlas.title} · BC Atlas`;
     if (state.area === "map" && scene) mapBar();
+    comparePill();
     const counts = { error: 0, warning: 0, info: 0 };
     for (const finding of atlas.findings) counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
     const total = counts.error + counts.warning || counts.info;
@@ -403,12 +560,12 @@
     badge.textContent = fmt(total);
     badge.className = `count ${counts.error ? "error" : counts.warning ? "warning" : ""}`;
     const check = $("#check-button");
-    check.setAttribute("aria-pressed", String(S.checks(state)));
-    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Show them on the map (C)`;
+    check.setAttribute("aria-pressed", String(state.area === "map" && S.checks(state)));
+    check.title = `${plural(counts.error, "error")}, ${plural(counts.warning, "warning")}, ${counts.info} info. Open them as a list (C)`;
     $("#story-button").setAttribute("aria-pressed", String(Boolean(state.story)));
     const sync = $("#sync-button");
     sync.className = `tool status menu ${LIVE ? "live" : ""}`;
-    $("#sync-text").textContent = LIVE ? "Live" : new Date(SNAPSHOT.generatedAt).toLocaleDateString();
+    $("#sync-text").textContent = LIVE ? "Live" : [new Date(SNAPSHOT.generatedAt).toLocaleDateString(), SNAPSHOT.commit && `${SNAPSHOT.commit.short}${SNAPSHOT.commit.changed ? "+" : ""}`].filter(Boolean).join(" · ");
   }
   /** The corners of the map: where it looks, and how it is drawn. */
   function mapBar() {
@@ -459,8 +616,13 @@
       const side = { in: "what leads to ", out: "what follows from " }[state.direction] ?? "near ";
       parts.push({ key: "focus", label: state.path && nodeLabel(state.path) ? `Path: ${nodeLabel(state.focus)} to ${nodeLabel(state.path)}` : `${side[0].toUpperCase()}${side.slice(1)}${nodeLabel(state.focus)}${Number(state.depth) > 1 ? `, ${state.depth} steps` : ""}` });
     }
-    for (const item of list(state.hide)) parts.push({ key: `hide:${item}`, label: `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
+    for (const item of list(state.hide)) {
+      // Of a comparison, what is as it was: said as what stays.
+      const changed = item === "same" && state.status === "changes";
+      parts.push({ key: `hide:${item}`, label: changed ? "Only what changed" : `No ${scene?.classes.find(({ key }) => String(key) === item)?.label ?? item}` });
+    }
     for (const item of list(state.off)) parts.push({ key: `off:${item}`, label: `No ${item}` });
+    if (S.effective(atlas, found, state).cross && !state.filter) parts.push({ key: "cross", label: "Only between modules", title: "Only the relations that cross a namespace or an app. Click to remove it" });
     if (state.dim && parts.length) parts.push({ key: "dim", label: "Dimmed", title: "What the filter leaves out steps back. Click to hide it instead" });
     return parts;
   }
@@ -471,8 +633,51 @@
     button.classList.toggle("set", parts.length > 0);
     button.innerHTML = `<b>Filter</b>${parts.length ? `<span class="count">${parts.length}</span>` : ""}`;
   }
+  // ------------------------------------------------- empty and broken states
+  // What the person said to hide: for this project, until the page of it is closed for good.
+  const hiddenKey = () => `bca.hidden.${atlas?.title ?? ""}`;
+  let hiddenSet;
+  const hiddenStates = () => (hiddenSet ??= new Set((() => { try { return JSON.parse(localStorage.getItem(hiddenKey())) ?? []; } catch { return []; } })()));
+  /** The states of an area that still show (scene.js `states`). */
+  function statesOf(area) {
+    return S.states(atlas, { area, scene: area === "map" ? scene : undefined, state, filters: area === "map" ? activeFilters() : [], live: LIVE }).filter(({ id, center }) => center || !hiddenStates().has(id));
+  }
+  /** On the map: what leaves nothing stands in the middle, the rest as notes at the edge. */
+  function notes() {
+    const all = statesOf("map");
+    $("#message").innerHTML = P.cards(all.filter(({ center }) => center));
+    $("#notes").innerHTML = P.cards(all.filter(({ center }) => !center));
+  }
+  function stateAct(event) {
+    const button = event.target.closest("[data-state-act]");
+    if (!button) return undefined;
+    const { stateAct: act, key = "", file, line, rule } = button.dataset;
+    const id = button.closest("[data-state]").dataset.state;
+    if (act === "dismiss") {
+      hiddenStates().add(id);
+      try { localStorage.setItem(hiddenKey(), JSON.stringify([...hiddenStates()])); } catch { /* optional */ }
+      return render();
+    }
+    if (act === "setup") return set({ area: "setup" });
+    if (act === "open") return source({ file, line: line ? Number(line) : undefined });
+    if (act === "finding") return set({ area: "map", check: "list", rule, sev: "", where: "", fresh: "", story: "" });
+    if (act === "scope") return chooseScope();
+    if (act === "all") return set({ all: "1" });
+    if (act === "limit") return set({ all: "" });
+    if (act === "layered") return set({ viewpoint: "layered" });
+    if (act === "reset") return set(NO_FILTER);
+    if (act === "unfilter") {
+      const [name, ...rest] = key.split(":");
+      const item = rest.join(":");
+      if (name === "focus") return set(NO_FOCUS);
+      return set({ [name]: item ? toggled(state[name], item) : "" });
+    }
+    return undefined;
+  }
+  for (const id of ["message", "notes", "start"]) $(`#${id}`).addEventListener("click", stateAct);
+
   const NO_FOCUS = { focus: "", path: "", direction: "", depth: "1" };
-  const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", hide: "", off: "", ...NO_FOCUS };
+  const NO_FILTER = { filter: "", in: "", only: "", state: "", dim: "", cross: "", hide: "", off: "", ...NO_FOCUS };
   $("#chips").addEventListener("click", (event) => {
     const key = event.target.closest("[data-chip]")?.dataset.chip;
     if (!key) return undefined;
@@ -487,9 +692,9 @@
     if (!name) return toast("Give the filter a name first.");
     const filter = S.savedFilter(atlas, found, state);
     if (!Object.keys(filter).length) return toast("Nothing is filtered yet: choose a scope, a focus, elements, relationships, or a state.");
-    if (!LIVE) {
+    if (!EDIT) {
       const text = `"filters": { ${JSON.stringify(name)}: ${JSON.stringify(filter)} }`;
-      const done = () => toast("Copied. Put it into .bca.json: an exported file does not write.");
+      const done = () => toast(`Copied. Put it into .bca.json: ${MCP ? "the view in a chat" : "an exported file"} does not write.`);
       if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(done, () => toast(text));
       return toast(text);
     }
@@ -523,7 +728,7 @@
       if (node.kind !== "object" || node.external) return;
       const app = apps.get(node.app ?? "") ?? apps.set(node.app ?? "", new Map()).get(node.app ?? "");
       const module = app.get(node.namespace ?? "") ?? app.set(node.namespace ?? "", []).get(node.namespace ?? "");
-      module.push({ label: node.label, type: node.type, selector: S.selectorOf(node), checked: !mask || Boolean(mask.nodes[at]) });
+      module.push({ id: node.id, label: node.label, type: node.type, selector: S.selectorOf(node), checked: !mask || Boolean(mask.nodes[at]) });
     });
     const tree = [...apps].sort(([a], [b]) => a.localeCompare(b)).map(([app, modules]) => ({
       app: app || "No app",
@@ -533,6 +738,7 @@
     }));
     const dialog = $("#scope");
     dialog.innerHTML = P.scope(tree, atlas.title);
+    dialog.classList.remove("procedures");
     // A box of an app or a namespace says what is below it: all, none, or some.
     const settle = () => {
       for (const details of $$("details", dialog).reverse()) {
@@ -542,30 +748,72 @@
         own.checked = leaves.length > 0 && leaves.every((box) => box.checked);
         own.indeterminate = !own.checked && leaves.some((box) => box.checked) && below.length > 0;
       }
+      // How much is chosen, in words.
+      const modules = $$('details[data-tier="module"]', dialog);
+      const leaves = $$(".leaves input", dialog);
+      $("[data-scope-count]", dialog).textContent = P.scopeCount({ modules: modules.length, chosenModules: modules.filter((module) => $$(".leaves input", module).some((box) => box.checked)).length, objects: leaves.length, chosenObjects: leaves.filter((box) => box.checked).length });
+    };
+    // The search and "only what is chosen" leave out rows; a namespace or an app without a row goes with them.
+    const sift = () => {
+      const query = $("[data-scope-find]", dialog).value.trim().toLowerCase();
+      const chosen = $('[data-scope-opt="chosen"]', dialog).checked;
+      for (const leaf of $$(".leaf", dialog)) leaf.hidden = (Boolean(query) && !leaf.dataset.name.includes(query)) || (chosen && !$("input", leaf).checked);
+      for (const details of $$("details[data-tier]", dialog).reverse()) {
+        if (details.dataset.tier === "root") continue;
+        details.hidden = !$$(".leaf", details).some((leaf) => !leaf.hidden);
+        if (query && !details.hidden) details.open = true;
+      }
     };
     settle();
     dialog.onchange = (event) => {
+      if (event.target.dataset.scopeOpt === "procedures") dialog.classList.toggle("procedures", event.target.checked);
       const details = event.target.closest("summary")?.parentElement;
-      if (details) for (const box of $$("input", details)) box.checked = event.target.checked;
+      if (details) for (const box of $$("input[data-scope]", details)) box.checked = event.target.checked;
       settle();
+      sift();
     };
-    dialog.onclick = (event) => {
-      if (!event.target.closest("[data-scope-act]")) return;
-      for (const box of $$("input", dialog)) box.checked = true;
+    dialog.oninput = (event) => { if (event.target.matches("[data-scope-find]")) sift(); };
+    dialog.onclick = async (event) => {
+      const act = event.target.closest("[data-scope-act]")?.dataset.scopeAct;
+      if (act === "all") for (const box of $$("input[data-scope]", dialog)) box.checked = true;
+      if (act === "expand" || act === "collapse") for (const details of $$("details[data-tier]", dialog)) details.open = act === "expand" || details.dataset.tier === "root";
+      if (act) {
+        settle();
+        return sift();
+      }
+      // The procedures of an object are read when they are asked for.
+      const procs = event.target.closest("[data-scope-procs]");
+      if (procs) {
+        const leaf = procs.closest(".leaf");
+        const open = procs.getAttribute("aria-expanded") !== "true";
+        procs.setAttribute("aria-expanded", String(open));
+        procs.textContent = open ? "▾" : "▸";
+        $(".members", leaf)?.remove();
+        if (!open) return undefined;
+        const within = await inside(procs.dataset.scopeProcs).catch(() => undefined);
+        if (procs.getAttribute("aria-expanded") === "true") leaf.insertAdjacentHTML("beforeend", P.scopeProcedures(procs.dataset.scopeProcs, (within?.nodes ?? []).filter(({ kind }) => kind === "member")));
+        return undefined;
+      }
+      const go = event.target.closest("[data-scope-go]");
+      if (go) {
+        dialog.close("cancel");
+        return set({ level: "objects", inside: go.dataset.scopeGo, focus: "", story: "", sel: go.dataset.member });
+      }
+      return undefined;
     };
     dialog.onclose = () => {
       if (dialog.returnValue === "cancel" || !dialog.returnValue) return;
       // The shortest way to say it: an app, a namespace, or single objects.
       const chosen = [];
       let all = true;
-      for (const app of $$(".tree > details", dialog)) {
+      for (const app of $$('.tree details[data-tier="app"]', dialog)) {
         const own = $("summary input", app);
         if (own.checked) {
           chosen.push(own.dataset.scope);
           continue;
         }
         all = false;
-        for (const module of $$("details", app)) {
+        for (const module of $$('details[data-tier="module"]', app)) {
           const box = $("summary input", module);
           if (box.checked) chosen.push(box.dataset.scope);
           else chosen.push(...$$(".leaves input", module).filter((leaf) => leaf.checked).map((leaf) => leaf.dataset.scope));
@@ -577,27 +825,14 @@
     dialog.showModal();
   }
 
-  let folded;
-  function legend() {
-    const element = $("#legend");
+  /** Next to the filter: how many nodes and relations show. What they are is the key in the filter menu. */
+  function shows() {
+    const element = $("#shows");
     element.hidden = !scene.entries.length;
-    // The overview explains itself by its columns: its legend starts folded.
-    // The list needs the room, too.
-    const fold = folded ?? (innerWidth < 720 || Boolean(scene.flow) || S.formOf(atlas, state) === "list");
-    element.innerHTML = P.legend(scene, { hidden: list(state.hide), off: list(state.off), fold });
-    element.dataset.folded = String(fold);
+    // With a filter: how many of the nodes there are without it.
+    element.textContent = P.shows(scene, scene.most || scene.within ? undefined : S.totalOf(atlas, found, state));
+    element.title = `${scene.title}: ${scene.summary}`;
   }
-  $("#legend").addEventListener("click", (event) => {
-    if (event.target.closest("[data-fold]")) {
-      folded = $("#legend").dataset.folded !== "true";
-      return legend();
-    }
-    const chip = event.target.closest(".chip");
-    if (!chip) return undefined;
-    if (chip.dataset.class !== undefined) set({ hide: toggled(state.hide, chip.dataset.class) });
-    else set({ off: toggled(state.off, chip.dataset.kind) });
-    return undefined;
-  });
 
   // ------------------------------------------------------------- inspector
   function inspector() {
@@ -619,7 +854,7 @@
       sides: at >= 0 ? S.viewpointsOf(atlas, found, node.id).filter(({ id }) => id !== state.viewpoint || state.level !== "objects" || state.inside || state.focus) : [],
       focus: state.focus,
       live: LIVE,
-      numbers: S.numbersOf(found, node, at)
+      numbers: S.numbersOf(found, node, at, atlas)
     });
   }
   $("#inspector").addEventListener("click", (event) => {
@@ -640,12 +875,27 @@
       });
       return undefined;
     }
+    const spot = event.target.closest("[data-place]");
+    if (spot) return source({ file: spot.dataset.place, line: spot.dataset.line ? Number(spot.dataset.line) : undefined });
     const act = event.target.closest("[data-act]")?.dataset.act;
+    // Its guides: the viewpoint of the pages and the guides, with this object and what is next to it.
+    if (act === "guides") return set({ level: "objects", viewpoint: "usage", inside: "", focus: entry.node.id, depth: "1", direction: "", path: "", story: "", sel: entry.node.id });
     if (act === "inside") return open(entry);
     if (act === "focus") return set({ focus: state.focus === entry.node.id ? "" : entry.node.id, story: "" });
     if (act === "source") return source(entry.node);
     if (act === "link") return copyLink();
     return undefined;
+  });
+
+  /** A node as the focus of the map; the same node again shows all. */
+  function focusOn(id) {
+    return set(state.focus === id ? { focus: "", path: "" } : { focus: id, path: "", story: "", sel: id });
+  }
+  $("#list").addEventListener("contextmenu", (event) => {
+    const row = event.target.closest("tr[data-row]");
+    if (!row || !scene?.entries[Number(row.dataset.row)]) return;
+    event.preventDefault();
+    focusOn(scene.entries[Number(row.dataset.row)].node.id);
   });
 
   function copyLink() {
@@ -737,7 +987,7 @@
   function menuHtml(button) {
     const now = S.effective(atlas, found, state);
     const names = { focus: nodeLabel(now.focus), path: nodeLabel(now.path), selected: state.sel && state.sel !== now.focus ? nodeLabel(state.sel) : "" };
-    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, snapshot: SNAPSHOT, exports: EXPORTS });
+    return P.menus[button.dataset.menu]({ atlas, scene, state, now, names, live: LIVE, edit: EDIT, snapshot: SNAPSHOT, exports: EXPORTS, hide: list(state.hide), off: list(state.off), compared: S.comparison(atlas, found), states });
   }
   /** A menu that stays open while its switches change shows what they are now. */
   function refreshMenu() {
@@ -752,8 +1002,10 @@
   function showMenu(button) {
     if (openMenu === button) return closeMenu();
     closeMenu();
-    if (!atlas || !scene) return undefined;
+    // The comparison is told on Start too, where no map is drawn yet.
+    if (!atlas || (!scene && button.dataset.menu !== "compare")) return undefined;
     const popover = $("#popover");
+    popover.dataset.menu = button.dataset.menu;
     popover.innerHTML = menuHtml(button);
     popover.hidden = false;
     const box = button.getBoundingClientRect();
@@ -768,13 +1020,66 @@
     return undefined;
   }
   for (const button of $$("[data-menu]")) button.addEventListener("click", () => showMenu(button));
+  // Start is written anew with every atlas: its menus are found when they are asked for.
+  $("#start").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-menu]");
+    if (button) showMenu(button);
+  });
+
+  // ---------------------------------------------------------------- compare
+  /** The switch of the comparison: the state it compares with, and how much changed. */
+  function comparePill() {
+    const on = atlas.changes;
+    const reason = !LIVE && !on ? "This file was exported without a comparison. bca export --against main writes one."
+      : LIVE && states && !states.repository ? states.reason : "";
+    const total = on ? on.counts.new + on.counts.changed + on.counts.removed : 0;
+    const pill = $("#compare-button");
+    pill.classList.toggle("set", Boolean(on));
+    pill.innerHTML = `<span>Compare</span><b id="compare-name">${esc(on?.against ?? "Off")}</b>${total ? `<span class="count" title="${plural(total, "object")} new, changed, or removed">${fmt(total)}</span>` : ""}`;
+    for (const button of $$('[data-menu="compare"]')) {
+      button.setAttribute("aria-disabled", String(Boolean(reason)));
+      button.title = reason || (on ? `The working copy against ${on.against} (${on.commit})` : "Compare the working copy with another state of Git");
+    }
+  }
+  /** Compares with another state of Git, or with none (""): the status shows the changes, and gives way to the one of before. */
+  async function compareWith(ref) {
+    closeMenu();
+    try {
+      await call("compare", { against: ref });
+    } catch (error) {
+      return toast(error.message);
+    }
+    if (ref && state.status !== "changes") statusBefore = state.status;
+    await reload(ref ? `Comparing with ${ref}` : "Reading");
+    if (ref) return atlas.changes ? set({ status: "changes", hide: "" }) : undefined;
+    return state.status === "changes" || !atlas.statuses.some(({ id }) => id === state.status) ? set({ status: statusBefore ?? "", hide: "" }) : render();
+  }
+  $("#popover").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.id === "compare-ref" && event.target.value.trim()) compareWith(event.target.value.trim());
+  });
   addEventListener("pointerdown", (event) => {
     if (openMenu && !event.target.closest("#popover, [data-menu]")) closeMenu();
   });
   $("#popover").addEventListener("click", async (event) => {
     const item = event.target.closest("button");
     if (!item) return;
-    if (item.dataset.setViewpoint) {
+    if (item.dataset.compare !== undefined) compareWith(item.dataset.compare);
+    else if (item.dataset.compareGo) {
+      // An object of the comparison: on the map, selected, in the colors of the changes.
+      closeMenu();
+      set({ area: "map", level: "objects", viewpoint: "layered", status: "changes", inside: "", focus: "", story: "", q: "", sel: item.dataset.compareGo });
+    } else if (item.dataset.compareAct === "ref") {
+      const ref = $("#compare-ref").value.trim();
+      if (ref) compareWith(ref);
+      else toast("Name a branch, a tag, or a commit first.");
+    } else if (item.dataset.compareAct === "map") {
+      closeMenu();
+      set({ area: "map", status: "changes", story: "" });
+    } else if (item.dataset.compareAct === "only") {
+      // Only what changed: what is as it was steps out, and comes back the same way.
+      const only = state.status === "changes" && list(state.hide).has("same");
+      set({ area: "map", status: "changes", story: "", hide: only ? toggled(state.hide, "same") : [...list(state.status === "changes" ? state.hide : ""), "same"].join("|") }).then(refreshMenu);
+    } else if (item.dataset.setViewpoint) {
       closeMenu();
       set({ viewpoint: item.dataset.setViewpoint, story: "", hide: "", off: "" });
     } else if (item.dataset.setStatus !== undefined) {
@@ -783,10 +1088,12 @@
     } else if (item.dataset.setStory) {
       closeMenu();
       stop();
-      set({ story: item.dataset.setStory, step: "0", q: "" });
+      set({ area: "map", story: item.dataset.setStory, step: "0", q: "" });
     } else if (item.dataset.export) {
       closeMenu();
       try {
+        // What is exported is the map: from Start it shows first. The documentation and the link are of where you are.
+        if (state.area !== "map" && !["docs", "link"].includes(item.dataset.export)) await set({ area: "map" });
         await EXPORTS.find(([id]) => id === item.dataset.export)[3]();
       } catch (error) {
         toast(error.message);
@@ -797,7 +1104,21 @@
     } else if (item.dataset.filterDrop) dropFilter(item.dataset.filterDrop).then(refreshMenu);
     else if (item.dataset.filterOnly) {
       const now = S.effective(atlas, found, state);
-      set({ only: toggled(now.only, `!${item.dataset.filterOnly}`) }).then(refreshMenu);
+      const name = item.dataset.filterOnly;
+      // What a link or `bca view` hid by name comes back the same way.
+      if (list(state.hide).has(name)) set({ hide: toggled(state.hide, name) }).then(refreshMenu);
+      else if (list(state.off).has(name)) set({ off: toggled(state.off, name) }).then(refreshMenu);
+      else set({ only: toggled(now.only, `!${name}`) }).then(refreshMenu);
+    } else if (item.dataset.filterClass !== undefined) {
+      // A class of the status, or the other apps: by its key, or by its name when a link said it so.
+      const entry = scene.classes.find(({ key }) => String(key) === item.dataset.filterClass);
+      const named = entry && list(state.hide).has(String(entry.label)) ? String(entry.label) : item.dataset.filterClass;
+      set({ hide: toggled(state.hide, named) }).then(refreshMenu);
+    } else if (item.dataset.filterCross !== undefined) {
+      set({ cross: S.effective(atlas, found, state).cross ? "" : "1" }).then(refreshMenu);
+    } else if (item.dataset.filterState && !S.SEVERITIES.includes(item.dataset.filterState)) {
+      // Without a guide, changed: one that is asked for on top of the findings.
+      set({ state: toggled(S.effective(atlas, found, state).state, item.dataset.filterState) }).then(refreshMenu);
     } else if (item.dataset.filterState) {
       const now = S.effective(atlas, found, state);
       // The chips are the four severities; a rule or a reach that is asked for stays as it is.
@@ -824,7 +1145,7 @@
     } else if (item.dataset.viewAct === "arrange") graph.relayout();
     else if (item.dataset.viewAct === "reset") {
       closeMenu();
-      set({ size: "", group: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
+      set({ size: "", group: DEFAULTS.group, tint: "", ring: "", line: "", cols: "", rows: "", sort: "", hide: "", off: "", focus: "", depth: "1", q: "" }).then(() => graph.fit());
     } else if (item.dataset.sync === "refresh") {
       closeMenu();
       reload("Reading the source again");
@@ -833,6 +1154,14 @@
   $("#popover").addEventListener("change", (event) => {
     const field = event.target.dataset.view;
     if (field) set({ [field]: event.target.value }).then(refreshMenu);
+    const column = event.target.dataset.col;
+    if (column) {
+      // A column of a named filter stays when another is added to it.
+      const columns = new Set(list(S.effective(atlas, found, state).cols));
+      if (event.target.checked) columns.add(column);
+      else columns.delete(column);
+      set({ cols: S.COLUMNS.map(({ key }) => key).filter((key) => columns.has(key)).join("|") }).then(refreshMenu);
+    }
   });
 
   // --------------------------------------------------------------- toolbar
@@ -842,15 +1171,19 @@
   });
   $("#forms").addEventListener("click", (event) => {
     const form = event.target.closest("button")?.dataset.form;
-    if (form) set({ form });
+    if (form) set({ form }).then(refreshMenu);
   });
   /** Check: the findings on the nodes, on and off; the status Health shows them too. */
-  const check = () => set(S.checks(state) ? { check: "", status: state.status === "health" ? "" : state.status } : { check: "1" });
+  const check = () => {
+    stop();
+    return set(state.area === "map" && state.check === "list" ? { check: "" } : { area: "map", check: "list", story: "" });
+  };
   $("#check-button").addEventListener("click", check);
   let cursor = -1;
   $("#search").addEventListener("input", (event) => {
     cursor = -1;
-    set({ q: event.target.value, story: "" });
+    // From Start a search goes to the map, to the objects: there is what a name finds.
+    set({ q: event.target.value, story: "", ...(state.area === "map" ? {} : { area: "map", level: "objects", check: "" }) });
   });
   $("#search").addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -869,6 +1202,7 @@
     if (action === "in") graph?.zoom(1.3);
     else if (action === "out") graph?.zoom(1 / 1.3);
     else if (action === "fit") graph?.fit();
+    else if (action === "reset") graph?.zoom(100 / (parseInt($("#zoom-level").textContent, 10) || 100));
   });
 
   addEventListener("keydown", (event) => {
@@ -883,14 +1217,16 @@
       else if (atlas) up();
       return;
     }
-    if (typing || !atlas || state.area !== "map") return;
+    if (typing || !atlas || state.area === "setup") return;
+    if (event.key === "/") {
+      event.preventDefault();
+      return $("#search").focus();
+    }
+    if (state.area !== "map") return;
     if (event.key === "Backspace") {
       if (up()) event.preventDefault();
     } else if (event.key === "[" || event.key === "]") turn(event.key === "[" ? -1 : 1);
-    else if (event.key === "/") {
-      event.preventDefault();
-      $("#search").focus();
-    } else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
+    else if (["1", "2", "3", "4"].includes(event.key)) set({ form: S.FORMS[Number(event.key) - 1] });
     else if (event.key === "c" || event.key === "C") check();
     else if (event.key === "f" || event.key === "F") {
       event.preventDefault();
@@ -911,6 +1247,7 @@
     try {
       if (text !== "Reading" && LIVE) await call("refresh").catch(() => undefined);
       await load();
+      if (LIVE) states = await call("compareStates").catch((error) => ({ repository: false, reason: error.message }));
       tiles = undefined;
       applied = { ...applied, key: undefined };
       await render();

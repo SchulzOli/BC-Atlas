@@ -7,9 +7,9 @@ import path from "node:path";
 import { runHealthCheck } from "../commands/check.js";
 import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { CONFIG_FILE, feeds, parseConfig } from "../config.js";
-import { changedLines, setSetting } from "../config-edit.js";
-import { changeCounts } from "../git.js";
-import { earlier } from "../against.js";
+import { changedLines, setSetting, unsetSetting } from "../config-edit.js";
+import { changeCounts, gitRefs, verifyRef } from "../git.js";
+import { earlier, findingKey } from "../against.js";
 import { openParseCache } from "../parse-cache.js";
 import { commonSources, createAtlas, createInside, sourceUrl } from "./atlas.js";
 
@@ -33,8 +33,10 @@ export class Workspace {
    * @param values the shared CLI options: projectRoot, config, filters, paths
    * @param live whether the files on disk can be opened and changed
    */
-  constructor(input, values = {}, { live = true } = {}) {
+  /** @param task what the project is read for (view, check, docs, export): `use` of a source in .bca.json names the tasks it feeds */
+  constructor(input, values = {}, { live = true, task = "view" } = {}) {
     this.input = path.resolve(input);
+    this.task = task;
     this.values = pick(values, SHARED);
     this.live = live;
     this.generation = 0;
@@ -72,7 +74,7 @@ export class Workspace {
   health() {
     return this.remember("health", async () => {
       const parseCache = await this.parseCache();
-      const result = await runHealthCheck(this.input, this.values, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
+      const result = await runHealthCheck(this.input, { ...this.values, task: this.task }, { all: true, parseCache, guideCorpus: (options) => this.guideCorpus(options) });
       this.scheduleSave(parseCache);
       return result;
     });
@@ -169,7 +171,8 @@ export class Workspace {
   }
 
   /**
-   * Changes one setting of .bca.json and leaves the rest of the file as it is. Without `write`
+   * Changes one setting of .bca.json and leaves the rest of the file as it is; without a value (null)
+   * the setting leaves the file, and has its default again. Without `write`
    * nothing is written: the lines that would change come back, to show them first.
    * @param setting the keys from the root, such as ["check", "severities", "high-fan-in"]
    * @returns { file, lines: [{ line, before?, after? }], written }
@@ -185,7 +188,8 @@ export class Workspace {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-    const after = setSetting(before, setting, value);
+    // No value: the setting has its default again and leaves the file.
+    const after = value === undefined || value === null ? unsetSetting(before, setting) : setSetting(before, setting, value);
     // What would be written is read like the file itself: a value the schema does not allow is not kept.
     parseConfig(after, file);
     const lines = changedLines(before, after);
@@ -200,7 +204,8 @@ export class Workspace {
    * What changed against another Git state: the files, and the project as it was there. The state is
    * `--against`, else `sources.git.against` of .bca.json; without one there is nothing to compare.
    * The earlier state is read into a temporary folder, analyzed, and the folder removed: nothing is kept.
-   * @returns { against, commit, files, counts, base: { nodes: Map(id => node), users: Map(id => [id]), findings: Set(key) } } or undefined
+   * @returns { against, commit, files, counts, base: { nodes: Map(id => node), users: Map(id => [id]), links: Map("source\ntarget" => Set(kind)),
+   *   findings: Map(key => { severity, rule, message }), numbers: { objects, relations, cycles, guides } } } or undefined
    */
   changes() {
     return this.remember("changes", async () => {
@@ -217,19 +222,51 @@ export class Workspace {
         const was = new Workspace(input, { ...values, ...(projectRoot ? { projectRoot: root } : {}), ...(config ? { config } : {}), against: "" }, { live: false });
         // A file that did not change is parsed once for both states.
         was.parsing = this.parseCache();
-        const [levels, guides] = await Promise.all([was.levels(), was.guides().catch(() => undefined)]);
+        const [levels, guides, { report }] = await Promise.all([was.levels(), was.guides().catch(() => undefined), was.health()]);
         const apps = new Map(levels.app.nodes.map(({ id, label }) => [id, label]));
-        const base = { nodes: new Map(), users: new Map() };
+        const base = { nodes: new Map(), users: new Map(), links: new Map(), findings: new Map() };
         for (const node of levels.object.nodes) {
           if (node.origin !== "workspace") continue;
           base.nodes.set(node.id, { id: node.id, kind: "object", label: node.label, type: node.type, objectId: node.objectId, namespace: node.namespace, app: apps.get(node.app), file: node.file, line: node.line });
         }
         for (const guide of guides?.guides ?? []) base.nodes.set(`guide::${guide.id}`, { kind: "guide" });
-        for (const edge of levels.object.edges) (base.users.get(edge.target) ?? base.users.set(edge.target, []).get(edge.target)).push(edge.source);
+        for (const edge of levels.object.edges) {
+          (base.users.get(edge.target) ?? base.users.set(edge.target, []).get(edge.target)).push(edge.source);
+          base.links.set(`${edge.source}\n${edge.target}`, new Set(Object.keys(edge.kinds ?? {})));
+        }
+        // The findings and the numbers of then, to say what is new and what is fixed.
+        for (const finding of report.findings) base.findings.set(findingKey(finding), { severity: finding.severity, rule: finding.rule, message: finding.message });
+        base.numbers = { objects: report.summary.objects, relations: report.summary.relationships, cycles: report.summary.cycles, guides: guides?.guides?.length ?? 0 };
         return base;
       });
-      return { ...state, base: state.base ?? { nodes: new Map(), users: new Map() }, counts: await changeCounts(options.projectRoot) };
+      return { ...state, base: state.base ?? { nodes: new Map(), users: new Map(), links: new Map(), findings: new Map() }, counts: await changeCounts(options.projectRoot) };
     });
+  }
+
+  /**
+   * The states of Git the map can be compared with, and the one it is compared with now.
+   * @returns { repository, reason?, current, refs: [{ name, kind }], against, configured }
+   */
+  async compareStates() {
+    const { options } = await this.model();
+    const source = options.sources?.git;
+    const configured = feeds(source, "view") ? source?.against ?? "" : "";
+    return { ...(await gitRefs(options.projectRoot)), against: this.values.against ?? configured, configured };
+  }
+
+  /**
+   * Compares with another state of Git from now on, or with none (""): for this session only, nothing is
+   * written. Without `against` the state of .bca.json counts again.
+   */
+  async compare(against) {
+    if (against === undefined || against === null) delete this.values.against;
+    else {
+      const ref = String(against).trim();
+      if (ref) await verifyRef((await this.model()).options.projectRoot, ref);
+      this.values.against = ref;
+    }
+    this.reset();
+    return { against: this.values.against ?? null };
   }
 
   async healthReport() {

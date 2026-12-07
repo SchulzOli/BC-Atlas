@@ -20,7 +20,7 @@ The interface Handles Warehouse Activity of the app BC Atlas Warehouse Example h
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

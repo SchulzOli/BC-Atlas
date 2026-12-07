@@ -14,7 +14,23 @@ const slug = (value) => String(value).toLowerCase().normalize("NFKD").replace(/[
  * and a `triggers` relation from a guide to the one that follows it ([NEXT], or the other end of [REQUIRES]).
  */
 export function addGuides(graph, linked) {
+  // A UI test without documentation is a process nobody wrote down yet: a node of its own, drawn dashed.
+  for (const test of linked?.undocumented ?? []) {
+    graph.node({
+      id: `test::${test.file}#${test.procedure}`,
+      kind: "guide",
+      type: "guide",
+      label: String(test.procedure).replaceAll("_", " ").replace(/([a-z])([A-Z])/gu, "$1 $2"),
+      color: GUIDE_COLOR,
+      draft: true,
+      about: "An AL UI test without documentation: it drives pages, but no user guide is written from it. `bca docs tag` drafts its tags.",
+      file: test.file,
+      line: test.line
+    });
+  }
   if (!linked?.guides.length) return;
+  // The permission sets of the project by name: a guide names the one a person needs.
+  const sets = new Map(graph.nodes.filter((node) => node.kind === "object" && node.type === "permissionset").map((node) => [String(node.label).toLowerCase(), node.id]));
   const follows = new Set();
   for (const guide of linked.guides) {
     for (const next of guide.next ?? []) follows.add(`${guide.id}\n${next}`);
@@ -35,11 +51,18 @@ export function addGuides(graph, linked) {
       permissions: guide.permissions.join(", ") || undefined,
       actions: [...new Set(guide.pages.flatMap(({ actions }) => actions))].join(", ") || undefined,
       document: guide.id,
+      // The guide itself, so it reads where there is no `bca docs`: in an exported file and in a chat.
+      text: guide.text && (guide.text.before.length || guide.text.sections.length || guide.text.result.length) ? guide.text : undefined,
       file: guide.file,
       line: guide.line
     }).filter(([, value]) => value !== undefined)));
+    // The permission set a guide names is the business role that performs it.
+    for (const name of guide.permissions) {
+      const set = sets.get(String(name).toLowerCase());
+      if (set) graph.edge(set, id, "performs");
+    }
     for (const page of guide.pages) {
-      if (!graph.has(page.key)) continue;
+      if (!graph.has(page.key) || !graph.has(id)) continue;
       graph.edge(id, page.key, "documents", page.steps);
       const node = graph.nodes[graph.at(page.key)];
       node.guides = (node.guides ?? 0) + 1;

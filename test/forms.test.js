@@ -36,7 +36,7 @@ test("the user guides are business processes that trigger each other, served by 
   const labels = scene.entries.map(({ node }) => node.label);
   for (const guide of GUIDES) assert.ok(labels.includes(guide), `${guide} shows`);
   for (const { node } of scene.entries.filter(({ node: entry }) => entry.kind === "guide")) assert.equal(node.element, "BusinessProcess");
-  assert.deepEqual(scene.kinds.map(({ kind }) => kind).sort(), ["documents", "triggers"]);
+  assert.deepEqual(scene.kinds.map(({ kind }) => kind).sort(), ["documents", "performs", "triggers"]);
   // [NEXT] and [REQUIRES] name the same order from both ends: each pair is one relation.
   const order = scene.edges.filter(([, , kind]) => scene.kinds[kind].kind === "triggers").map(([from, to]) => `${scene.entries[from].node.label} > ${scene.entries[to].node.label}`).sort();
   assert.deepEqual(order, [
@@ -52,7 +52,7 @@ test("the user guides are business processes that trigger each other, served by 
 test("the guides of the purchasing example read as a list, a graph, and a diagram", async () => {
   const list = await renderView(purchasing, { ...PROCESS, form: "list", format: "md" });
   assert.match(list.content, /# BC Atlas Purchasing Example: Business Process Cooperation/u);
-  assert.match(list.content, /## User guides\n\n\| Name \| Kind \| Element \| In \| Out \| Findings \|/u);
+  assert.match(list.content, /## Business Processes\n\n\| Name \| Kind \| Element \| In \| Out \| Findings \|/u);
   for (const guide of GUIDES) assert.ok(list.content.includes(`| ${guide} | guide | Business Process |`), `${guide} is a row`);
   assert.match(list.content, /\| Purchase Requests \| page \| Application Interface \| 4 \| 0 \| 0 \|/u);
 
@@ -69,7 +69,7 @@ test("the guides of the purchasing example read as a list, a graph, and a diagra
   assert.equal(S.formOf(atlas, best.state), "diagram");
   assert.equal(S.formOf(atlas, { ...best.state, form: "list" }), "list");
 
-  await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", format: "svg" }), /a list is text: write it with --format md, csv, json, or text/u);
+  await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", format: "svg" }), /a list is text: write it with --format md, csv, or text/u);
   await assert.rejects(renderView(purchasing, { ...PROCESS, sort: "in" }), /--sort sorts the list: add --form list/u);
   await assert.rejects(renderView(purchasing, { ...PROCESS, form: "list", sort: "size" }), /--sort must be one of: name, kind, element, status, in, out, findings/u);
 });
@@ -126,16 +126,17 @@ test("in the page the list is a real table, and the selection survives a change 
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`file://${file}#level=objects&viewpoint=process`);
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.equal(await page.getAttribute('#forms [data-form="diagram"]', "aria-checked"), "true", "the processes open as a diagram");
 
     await page.click('#forms [data-form="list"]');
     await page.waitForSelector("#list table");
-    assert.deepEqual(await page.$$eval("#list thead th", (cells) => cells.map((cell) => cell.textContent.trim())), ["Name", "Kind", "Element", "In", "Out", "Findings"]);
-    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.firstChild.textContent.trim())), ["BCA.Example.Purchasing", "User guides"]);
+    assert.deepEqual(await page.$$eval("#list thead th", (cells) => cells.map((cell) => cell.textContent.trim())), ["Name", "Kind", "Element", "In", "Out", "Findings", "Business role", "Application interface", "Requires", "Next", "Reach", "Test"], "with user guides in the list, their columns too");
+    assert.deepEqual(await page.$$eval("#list tr.group th", (cells) => cells.map((cell) => cell.firstChild.textContent.trim())), ["Business Roles", "Business Processes", "Application Interfaces"], "grouped like the three columns of the diagram");
     const rows = await page.$$eval("#list tbody tr[data-row] th", (cells) => cells.map((cell) => cell.textContent.trim()));
     for (const guide of GUIDES) assert.ok(rows.includes(guide), `${guide} is a row`);
-    assert.ok(await page.isHidden("#zoom"), "a list has no zoom");
+    for (const zoom of ["in", "out", "reset", "fit"]) assert.ok(await page.isHidden(`#zoom [data-zoom="${zoom}"]`), `a list has no zoom: ${zoom}`);
+    assert.ok(await page.isVisible('#zoom [data-menu="view"]'), "the display of the list stays");
 
     // A click on a row selects the node: the card shows it, and the address keeps it.
     await page.click(`#list tbody tr:has-text("${GUIDES[2]}")`);

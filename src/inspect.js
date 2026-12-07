@@ -7,7 +7,6 @@ import { guidesByPage } from "./guides.js";
 import { normalizeIdentifier } from "./resolver.js";
 import { compileSelector } from "./selectors.js";
 
-const INSPECT_SCHEMA = "bc-atlas.inspect/1";
 export const INSPECT_LIMIT = 50;
 
 /**
@@ -19,7 +18,7 @@ export const INSPECT_LIMIT = 50;
  *   relations counted by kind; "full" gives every member, and every relation
  *   with its evidence. guides are the user guides joined with the model
  *   (linkGuides of src/guides.js): a page lists the guides that show it.
- * @returns { schema, project, summary, selected, offset, limit, next?, objects, edges, diagnostics }
+ * @returns { project, summary, selected, offset, limit, next?, objects, edges, diagnostics }
  */
 export function inspectModel(model, { select = [], offset = 0, limit = INSPECT_LIMIT, detail = "summary", guides } = {}) {
   if (!["summary", "full"].includes(detail)) throw new Error("detail must be summary or full");
@@ -60,7 +59,6 @@ export function inspectModel(model, { select = [], offset = 0, limit = INSPECT_L
     }) };
   };
   return {
-    schema: INSPECT_SCHEMA,
     project: model.projectRoot,
     summary: {
       files: model.files,

@@ -218,6 +218,15 @@
                 "off"
               ]
             },
+            "table-without-permission": {
+              "enum": [
+                "error",
+                "warning",
+                "info",
+                "off"
+              ],
+              "default": "off"
+            },
             "orphan-objects": {
               "enum": [
                 "error",
@@ -389,13 +398,18 @@
           ]
         },
         "groupBy": {
+          "description": "What holds the nodes together, as the view names it (--group); module is namespace.",
           "enum": [
             "none",
             "app",
             "module",
+            "namespace",
+            "kind",
+            "element",
             "layer",
             "aspect",
-            "element"
+            "cycle",
+            "community"
           ]
         },
         "maxNodes": {
@@ -510,9 +524,18 @@
                 "description": "The node: type:name, such as codeunit:Sales-Post, or its name."
               },
               "depth": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "How many steps away (default 1)."
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "enum": [
+                      "all"
+                    ]
+                  }
+                ],
+                "description": "How many steps away (default 1), or all: everything that can be reached."
               },
               "direction": {
                 "enum": [
@@ -535,6 +558,36 @@
               "dim"
             ],
             "description": "What the filter leaves out goes away (default), or steps back."
+          },
+          "crossing": {
+            "type": "boolean",
+            "description": "Only the relations between objects of two namespaces or apps: what crosses a module."
+          },
+          "list": {
+            "description": "How the list shows with this filter: its groups, its sorting, its columns, and its rows.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "groupBy": {
+                "enum": ["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"],
+                "description": "What holds the rows together: where they are, what they are, what their relations say, or for user guides the feature, the journey, the business role, the page, or the test file."
+              },
+              "sort": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The column the list is sorted by, such as reach or findings; - in front turns the order round."
+              },
+              "columns": {
+                "description": "Columns on top of what the list has anyway.",
+                "type": "array",
+                "items": { "enum": ["visibility", "guides", "file", "id", "instability", "changed"] },
+                "uniqueItems": true
+              },
+              "rows": {
+                "enum": ["nodes", "relations", "matrix"],
+                "description": "One row per node (default), one per relation (from, relationship, to), or the matrix of the ArchiMate aspects: who uses whom."
+              }
+            }
           }
         }
       }
@@ -556,6 +609,7 @@
               "guides",
               "map",
               "permissions",
+              "hotspots",
               "changes",
               "sources",
               "metrics"
@@ -750,7 +804,7 @@
               "items": {
                 "enum": [
                   "Start here",
-                  "Layers",
+                  "Levels",
                   "Apps",
                   "Namespaces",
                   "Views",
@@ -1071,7 +1125,7 @@
                     "items": {
                       "enum": [
                         "Start here",
-                        "Layers",
+                        "Levels",
                         "Apps",
                         "Namespaces",
                         "Views",
@@ -1488,6 +1542,7 @@
               "unresolved",
               "documents",
               "triggers",
+              "performs",
               "implements",
               "extends",
               "contains",
@@ -1496,6 +1551,11 @@
               "relates",
               "selects",
               "permits",
+              "defines",
+              "finds",
+              "about",
+              "between",
+              "changes",
               "error",
               "warning",
               "info"

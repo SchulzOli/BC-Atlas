@@ -197,6 +197,78 @@ message.
   filters, a field a table extension adds. Run it again after an update of
   the grammar.
 
+## Then: what the design concept still asks for
+
+The thirteen steps shipped with 0.30. A comparison of the boards in
+[`design/`](design/README.md) with the code (December 2026) found what the
+concept shows and the product does not do yet. The steps are ordered by what
+a user misses most; each ships on its own.
+
+Done since: 14, comparing with Git in the page (the **Compare** switch);
+15, every setting of the schema does something (`elements`, `relationships`,
+`map`, `important`, `export.formats`, `use` of a source), every node has a
+symbol next to its color, and Setup edits it all (`test/settings.test.js`
+fails for a key the schema accepts and no code reads); 16, a group is an
+outlined area with its name and numbers in 2D and 3D, and tint, size, ring,
+and line each take a metric (the display panel, also in the list); 17, the
+list has chosen columns, groups that fold and order themselves by the sort
+column, the relationships as rows, and for user guides their own columns and
+groups, and a saved filter keeps all of it (`test/list.test.js` sorts the
+guides of the purchasing example by reach and groups them by journey); 18,
+**Check** opens the findings as a table with tabs, a filter by rule and
+scope, and only what is new, `bca check` names its sources and the rule of
+every line, Start tells the state by stability, security, and quality, the
+single findings, the UI tests and pages, and the hotspots, and **Customize**
+writes `dashboard` (`test/findings.test.js`); 19, the permission set a guide
+names performs it (an Assignment), Business Process Cooperation stands in
+three columns (role, process, application interface), a UI test without
+documentation is a dashed node, the guide itself reads in the inspector of
+every surface, and the viewpoint Motivation shows the rules and what they
+find (`test/roles.test.js` reads the guide and who performs it from the
+exported file of the purchasing example); 20, every empty or broken state is
+a card with its next step as a button (no `.bca.json`, too many nodes, a
+filter without hits, an unreadable file, targets outside without symbols),
+and `bca` exits with 2 where it finds no AL (`test/states.test.js` names the
+message and the actions of each); 21, the scope window has the project as
+its root, a search, expand and collapse, only what is chosen, the
+procedures, and how much is chosen; the filter has **only between modules**
+(`crossing`), **without a guide** and **changed**, the depth **all**, the
+ArchiMate name next to the AL name, and "10 of 16 nodes"; a right click
+makes a node the focus; the inspector tells what an object implements, who
+permits it, its guides and events, and for an app its abstractness and
+guide reach; and the inside of an object stands in three columns
+(`test/details.test.js`); 22, a public procedure and a method of an
+interface are an Application Service, the files of the source are Artifacts
+(the viewpoint Implementation and Deployment), a finding is an Assessment
+between its rule and its object, and with a comparison the two states of Git
+are Plateaus with the Gap between them (the viewpoint Migration); the
+exchange file carries the files, procedures, and events, with what AL says
+as `al.*` properties; the diagram draws every relationship as ArchiMate
+does; and the list has the matrix of the aspects, who uses whom
+(`test/archimate-further.test.js`); 23, the MCP app is read only (a
+filter is copied, not saved), an exported file names its commit, VS Code
+exports the ArchiMate file, the data of a view has no schema of our own and
+the pages of `bca docs` name the levels of the map in place of "Layer 0 to
+4", Find, Check, Story, and Export are on Start as on the map, a relation
+in 2D is a bow, and the zoom stands in percent (`test/surfaces.test.js`).
+
+With that the steps of this section are done; what is left is to decide.
+
+### To decide
+
+Where the boards and the product disagree and neither is clearly right:
+
+- The boards label the controls in German; the product is English.
+- The boards say BC Atlas follows the theme of its host and has no setting;
+  the page has a light and dark switch.
+- The boards draw the filter as a panel that stays open; it is a menu.
+- Two boards disagree on `contains` (Assignment or Composition) and on where
+  tag validation lives (`check` or `docs --check`); the code follows one.
+- The landscape: all application components of the repository (board), or
+  the flow from interfaces to data (today).
+- The MCP tools of the inventory (`bc_atlas_docs_edit`,
+  `bc_atlas_capabilities`) against those named like the commands (today).
+
 ## Not planned
 
 Removed on purpose, and not coming back without a new reason:

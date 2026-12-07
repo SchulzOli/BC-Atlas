@@ -39,10 +39,10 @@ test("without a switch the view says what there is to see", async () => {
   const { content, format } = await renderView(multi);
   assert.equal(format, "text");
   assert.match(content, /^multi-app: 12 objects in 3 apps, 26 relations\.\nHealth passed: 0 errors, 1 warning, 7 info\.\n/u);
-  assert.match(content, /Levels \(bca view --level <id>\): how close\n {2}landscape {5}12 nodes, 10 relations {8}How it works, from left to right: .+\n {2}apps {10}4 nodes, 4 relations/u);
-  assert.match(content, /\n {2}procedures {4}with --inside <object> {8}The procedures, triggers, and events of one object/u);
-  assert.match(content, /Viewpoints \(bca view --viewpoint <id>\): which elements and relationships, here on the level of the objects\n {2}layered {7}13 nodes, 30 relations {8}Every element and every relationship\.\n {2}information {3}8 nodes, 9 relations/u);
-  assert.match(content, /Statuses \(bca view --status <id>\): what the colors say\n {2}health {8}Each node in the color of its worst finding\.\n {2}permissions /u);
+  assert.match(content, /Levels \(bca view --level <id>\): how close\n {2}landscape {7}12 nodes, 10 relations {8}How it works, from left to right: .+\n {2}apps {12}4 nodes, 4 relations/u);
+  assert.match(content, /\n {2}procedures {6}with --inside <object> {8}The procedures, triggers, and events of one object/u);
+  assert.match(content, /Viewpoints \(bca view --viewpoint <id>\): which elements and relationships, here on the level of the objects\n {2}layered {9}13 nodes, 30 relations {8}Every element and every relationship\.\n {2}information {5}8 nodes, 9 relations/u);
+  assert.match(content, /Statuses \(bca view --status <id>\): what the colors say\n {2}health {10}Each node in the color of its worst finding\.\n {2}permissions /u);
   assert.match(content, /Stories \(bca view --story <id>\)\n {2}system {2}10 steps/u);
   assert.match(content, /Read from\n {2}AL source: 5 files with 12 objects/u);
 
@@ -55,7 +55,7 @@ test("without a switch the view says what there is to see", async () => {
     nodes: 4,
     relations: 5
   });
-  assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["organization", 4, 3]]);
+  assert.deepEqual(overview.viewpoints.map(({ id, nodes, relations }) => [id, nodes, relations]), [["layered", 13, 30], ["information", 8, 9], ["cooperation", 5, 5], ["structure", 2, 1], ["usage", 5, 4], ["motivation", 17, 15], ["implementation", 17, 12], ["organization", 4, 3]]);
   assert.deepEqual(overview.statuses.map(({ id }) => id), ["health", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
   assert.deepEqual(overview.stories.map(({ id, steps }) => [id, steps]), [["system", 10], ["fix", 1]]);
 
@@ -298,7 +298,7 @@ test("every node leads on, and the way back is a trail", async () => {
   assert.deepEqual(S.trail(atlas, found, state).map(({ label }) => label), ["Modules"], "a level alone has no way back");
 
   // The same node from another side: the viewpoints it is in.
-  assert.deepEqual(S.viewpointsOf(atlas, found, item.id).map(({ id }) => id), ["layered", "information", "usage"]);
+  assert.deepEqual(S.viewpointsOf(atlas, found, item.id).map(({ id }) => id), ["layered", "information", "usage", "implementation"]);
   assert.deepEqual(S.viewpointsOf(atlas, found, core.id).map(({ id }) => id), []);
 
 });
@@ -321,9 +321,9 @@ test("a story reads as text and as a document, and each step is a view", async (
   assert.match(documentation, /^# multi-app\n/u);
   for (const title of ["What multi-app is", "What to fix"]) assert.ok(documentation.includes(`\n## ${title}\n`), title);
 
-  await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system$/u);
+  await assert.rejects(renderView(purchasing, { story: "nope" }), /unknown story "nope"; this project has: system, journey-purchase-request-to-order$/u);
   await assert.rejects(renderView(multi, { story: "fix", step: 9 }), /--step must be a number from 1 to 1/u);
-  await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization$/u, "a viewpoint with nothing in it does not exist for a project");
+  await assert.rejects(renderView(purchasing, { viewpoint: "structure" }), /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, implementation, organization$/u, "a viewpoint with nothing in it does not exist for a project");
   await assert.rejects(renderView(multi, { status: "guides" }), /unknown status "guides"; this project has: health, permissions, coupling, cohesion, propagation, visibility$/u, "nor does a status with nothing to say");
   await assert.rejects(renderView(multi, { level: "procedures" }), /--level procedures needs --inside, the object to look into/u);
 });
@@ -339,7 +339,10 @@ test("a picture is drawn without a browser, in every form, the same every time",
   assert.equal(diagram, await picture({ level: "objects", viewpoint: "information", form: "diagram" }), "the same options give the same picture");
 
   const flat = await picture({ level: "objects", viewpoint: "information" });
-  assert.equal([...flat.matchAll(/<circle /gu)].length, 7, "one dot per node");
+  // Every node in the symbol of what it is: a cylinder for a table, a hexagon for a codeunit, a circle for the rest.
+  const symbols = [...flat.matchAll(/<path d="[^"]+" fill="#[0-9A-Fa-f]{6}" fill-opacity="[\d.]+" stroke="[^"]+" stroke-width="[\d.]+" stroke-linejoin="round"\/>/gu)].length;
+  assert.equal([...flat.matchAll(/<circle /gu)].length + symbols, 7, "one symbol per node");
+  assert.ok(symbols >= 2, "tables and codeunits have a symbol of their own");
   assert.notEqual(flat, await picture({ level: "objects", viewpoint: "information", form: "3d" }), "3D is another picture of the same nodes");
   // Dark, another size, a selection, and what a search finds standing out.
   const dark = await picture({ level: "objects", viewpoint: "organization", form: "diagram", theme: "dark", width: 800, height: 600, select: "codeunit:50220" });
@@ -354,7 +357,7 @@ test("a picture is drawn without a browser, in every form, the same every time",
   const png = (await renderView(purchasing, { level: "apps", form: "diagram", format: "png" })).content;
   assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "a PNG");
   await assert.rejects(renderView(purchasing, { format: "svg", width: 50 }), /--width must be a number of pixels from 200 to 8000/u);
-  await assert.rejects(renderView(purchasing, { story: "system", format: "csv" }), /a story writes text, md, or json; add --step/u);
+  await assert.rejects(renderView(purchasing, { story: "system", format: "csv" }), /a story writes text or md; add --step/u);
 });
 
 test("a link opens the same view in the app", async () => {
@@ -373,7 +376,7 @@ test("bca view prints to the terminal and writes files by their extension", () =
     const overview = run();
     assert.equal(overview.status, 0, overview.stderr);
     assert.match(overview.stdout, /^BC Atlas Purchasing Example: 16 objects in 1 app/u);
-    assert.match(overview.stdout, /\n {2}information {3}7 nodes, 11 relations/u);
+    assert.match(overview.stdout, /\n {2}information {5}7 nodes, 11 relations/u);
 
     const svg = path.join(directory, "out", "data.svg");
     const written = run("--level", "objects", "--viewpoint", "information", "--form", "diagram", "-o", svg);
@@ -401,7 +404,7 @@ test("bca view prints to the terminal and writes files by their extension", () =
     assert.match(wrong.stderr, /--level must be one of: landscape, apps, modules, objects, procedures \(received "nope"\)/u);
     const none = run("--viewpoint", "structure");
     assert.equal(none.status, 2);
-    assert.match(none.stderr, /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, organization\n/u);
+    assert.match(none.stderr, /unknown viewpoint "structure"; this project has: layered, information, cooperation, usage, process, implementation, organization\n/u);
     for (const removed of ["--lens", "--color"]) assert.equal(run(removed, "x").status, 2, `${removed} is no option anymore`);
     const noFile = run("--format", "png");
     assert.equal(noFile.status, 2);

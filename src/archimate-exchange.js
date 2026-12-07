@@ -1,7 +1,9 @@
 // The model as an ArchiMate Model Exchange File: the format of the Open Group
 // that ArchiMate tools read (https://www.opengroup.org/xsd/archimate/). Every
 // node of the atlas is an element, every relation a relationship, and the apps
-// and namespaces are the folders of the model (`organizations`).
+// and namespaces are the folders of the model (`organizations`). What AL knows
+// more than ArchiMate (the type, the ID, the file and line, the visibility) is
+// a property of the element, named `al.*`.
 
 import { createHash } from "node:crypto";
 import { ELEMENTS, RELATION_RELATIONSHIPS, elementTitle } from "./archimate.js";
@@ -80,18 +82,26 @@ const esc = (value) => String(value).replace(/[&<>"]/gu, (char) => ({ "&": "&amp
 // An identifier is an xs:ID: it starts with a letter and is the same for the same node every time.
 const idOf = (prefix, text) => `${prefix}-${createHash("sha1").update(text).digest("hex").slice(0, 16)}`;
 
-const PROPERTIES = [
-  ["alType", "AL type"], ["objectId", "Object ID"], ["namespace", "Namespace"], ["app", "App"], ["file", "File"],
-  ["origin", "Origin"], ["publisher", "Publisher"], ["version", "Version"], ["relation", "BC Atlas relation"], ["weight", "Weight"], ["mapped", "Mapped from"]
-];
+// The properties of the file: the key of each in the identifiers, and its name. What AL says is `al.*`.
+export const PROPERTIES = Object.freeze([
+  ["kind", "al.kind"], ["type", "al.type"], ["id", "al.id"], ["namespace", "al.namespace"], ["app", "al.app"], ["file", "al.file"], ["line", "al.line"],
+  ["access", "al.access"], ["lines", "al.lines"], ["complexity", "al.complexity"], ["obsolete", "al.obsolete"], ["declaration", "al.declaration"], ["docId", "al.docId"],
+  ["external", "al.external"], ["publisher", "al.publisher"], ["version", "al.version"], ["relation", "al.relation"], ["weight", "al.weight"], ["mappedFrom", "al.mappedFrom"]
+]);
+// What a node that is no AL object is, as `al.kind` says it.
+const AL_KINDS = { app: "app", module: "namespace", guide: "guide", file: "file", area: "group" };
+// The model is the system. What the check says about it and what Git says changed are not part of it.
+const NOT_WRITTEN = new Set(["rule", "finding", "plateau", "gap"]);
 
 /**
  * @param atlas what createAtlas() returns
+ * @param inside what is inside the objects, by the ID of each (workspace.inside): its procedures, triggers, and events
+ *   are elements too, assigned to their object, with what each calls, reads, writes, and raises
  * @returns { xml, elements, relationships, associations: how many relations became an Association because ArchiMate has no other between the two elements }
  */
-export function renderExchange(atlas, { title = atlas.title, version } = {}) {
-  // The model is the system: the rules of the check and what Git says is gone are not part of it.
-  const kept = atlas.nodes.map((node) => node.kind !== "rule" && !node.removed);
+export function renderExchange(atlas, { title = atlas.title, version, inside = {} } = {}) {
+  // The model is the system: the rules of the check, their findings, and what Git says is gone are not part of it.
+  const kept = atlas.nodes.map((node) => !NOT_WRITTEN.has(node.kind) && !node.removed);
   const ids = atlas.nodes.map((node) => idOf("id", node.id));
   const property = (key, value) => (value === undefined || value === "" ? "" : `<property propertyDefinitionRef="prop-${key}"><value xml:lang="en">${esc(value)}</value></property>`);
   const block = (properties) => (properties ? `<properties>${properties}</properties>` : "");
@@ -102,12 +112,31 @@ export function renderExchange(atlas, { title = atlas.title, version } = {}) {
   atlas.nodes.forEach((node, at) => {
     if (!kept[at]) return;
     const properties = [
-      property("alType", node.kind === "object" ? node.type : undefined), property("objectId", node.objectId),
+      property("kind", AL_KINDS[node.kind]), property("type", node.kind === "object" ? node.type : undefined), property("id", node.objectId),
       property("namespace", node.kind === "object" ? node.namespace : undefined), property("app", node.kind === "app" ? undefined : node.app),
-      property("file", node.file), property("origin", node.external ? "another app" : undefined), property("publisher", node.publisher), property("version", node.version)
+      property("file", node.file), property("line", node.line), property("access", node.level ?? node.access), property("lines", node.lines), property("complexity", node.complexity),
+      property("obsolete", node.obsolete), property("docId", node.document),
+      property("external", node.external ? "true" : undefined), property("publisher", node.publisher), property("version", node.version)
     ].join("");
     elements.push(`<element identifier="${ids[at]}" xsi:type="${node.element}">${name(node.label)}${documentation(node.about ?? node.caption)}${block(properties)}</element>`);
   });
+  // What is inside the objects: every procedure, trigger, and event is an element of its own.
+  const position = new Map(atlas.nodes.map((node, at) => [node.id, at]));
+  const members = new Map();
+  for (const [object, within] of Object.entries(inside)) {
+    const parent = position.get(object);
+    if (parent === undefined || !kept[parent]) continue;
+    for (const node of within.nodes ?? []) {
+      if (node.kind !== "member" || members.has(node.id)) continue;
+      const id = idOf("id", node.id);
+      members.set(node.id, { id, node, parent });
+      const properties = [
+        property("kind", node.type), property("file", node.file), property("line", node.line), property("access", node.level),
+        property("lines", node.lines), property("complexity", node.complexity), property("declaration", node.header)
+      ].join("");
+      elements.push(`<element identifier="${id}" xsi:type="${node.element}">${name(node.label)}${documentation(node.about)}${block(properties)}</element>`);
+    }
+  }
 
   const relationships = [];
   const seen = new Set();
@@ -117,7 +146,7 @@ export function renderExchange(atlas, { title = atlas.title, version } = {}) {
     if (seen.has(id)) return;
     seen.add(id);
     if (as) associations++;
-    const properties = [property("relation", kind), property("weight", weight > 1 ? weight : undefined), property("mapped", as)].join("");
+    const properties = [property("relation", kind), property("weight", weight > 1 ? weight : undefined), property("mappedFrom", as)].join("");
     relationships.push(`<relationship identifier="${id}" source="${source}" target="${target}" xsi:type="${relationship}"${access ? ` accessType="${access}"` : ""}>${name(kind)}${block(properties)}</relationship>`);
   };
   for (const [from, to, relation, weight] of atlas.edges) {
@@ -125,6 +154,24 @@ export function renderExchange(atlas, { title = atlas.title, version } = {}) {
     const { kind } = atlas.relations[relation];
     const made = exchangeRelationship(kind, atlas.nodes[from], atlas.nodes[to]);
     relate({ ...made, source: ids[made.reversed ? to : from], target: ids[made.reversed ? from : to] }, kind, weight);
+  }
+  // A procedure belongs to its object: the object is assigned to the behavior it performs. And what a
+  // procedure does with other procedures and other objects is a relationship of its own.
+  const end = (id) => (members.has(id) ? members.get(id) : position.has(id) && kept[position.get(id)] ? { id: ids[position.get(id)], node: atlas.nodes[position.get(id)] } : undefined);
+  for (const { id, node, parent } of members.values()) {
+    const holds = permitted("Assignment", atlas.nodes[parent].element, node.element);
+    relate({ relationship: holds ? "Assignment" : "Association", ...(holds ? {} : { as: "Assignment" }), source: ids[parent], target: id }, "contains", 1);
+  }
+  for (const within of Object.values(inside)) {
+    for (const [from, to, relation, weight] of within.edges ?? []) {
+      const { kind } = within.relations[relation];
+      // Between two objects the relation is already there; what holds a member is said above.
+      if (kind === "contains" || (!members.has(from) && !members.has(to))) continue;
+      const [a, b] = [end(from), end(to)];
+      if (!a || !b) continue;
+      const made = exchangeRelationship(kind, a.node, b.node);
+      relate({ ...made, source: made.reversed ? b.id : a.id, target: made.reversed ? a.id : b.id }, kind, weight);
+    }
   }
   // An app is composed of its namespaces.
   const apps = new Map();
@@ -143,6 +190,7 @@ export function renderExchange(atlas, { title = atlas.title, version } = {}) {
   atlas.nodes.forEach((node, at) => {
     if (!kept[at]) return;
     const where = node.kind === "guide" ? ["User guides"]
+      : node.kind === "file" ? ["Files"]
       : node.external ? ["Other apps", ...(node.kind === "object" && node.app ? [node.app] : [])]
         : node.kind === "app" ? ["Apps", node.label]
           : node.kind === "module" ? ["Apps", node.app ?? "(no app)", node.label]
@@ -150,6 +198,7 @@ export function renderExchange(atlas, { title = atlas.title, version } = {}) {
               : ["Other"];
     const items = folder(...where);
     items.set(`\0${ids[at]}`, ids[at]);
+    for (const member of members.values()) if (member.parent === at) items.set(`\0${member.id}`, member.id);
   });
   const item = (entries) => [...entries].sort(([a], [b]) => a.localeCompare(b)).map(([label, value]) => (typeof value === "string"
     ? `<item identifierRef="${value}"/>`

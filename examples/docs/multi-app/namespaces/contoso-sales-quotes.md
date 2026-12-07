@@ -1,6 +1,6 @@
 # Namespace Contoso.Sales.Quotes
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace Contoso.Sales.Quotes holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 table). It depends on 2 other namespaces, and 1 other namespace depends on it.
 
