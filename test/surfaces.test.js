@@ -91,8 +91,9 @@ test("the data of a view has no schema of our own, and the pages name the levels
 
 test("in the plane a relation is a bow, in space a straight line; the page says the zoom in percent", async () => {
   const workspace = example("multi-app");
-  const flat = (await renderView(workspace, { level: "objects", form: "2d", format: "svg" })).content;
-  const space = (await renderView(workspace, { level: "objects", form: "3d", format: "svg" })).content;
+  // Without groups: what one group uses of another is a bow in space too.
+  const flat = (await renderView(workspace, { level: "objects", form: "2d", group: "none", format: "svg" })).content;
+  const space = (await renderView(workspace, { level: "objects", form: "3d", group: "none", format: "svg" })).content;
   const strokes = (svg) => [...svg.matchAll(/<path d="(M[^"]*)" fill="none" stroke=/gu)].map((match) => match[1]);
   assert.ok(strokes(flat).length > 0 && strokes(flat).every((d) => d.includes("C")), "every relation of the 2D picture is a curve");
   assert.ok(strokes(space).length > 0 && strokes(space).every((d) => !d.includes("C")), "3D keeps straight lines");

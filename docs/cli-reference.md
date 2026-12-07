@@ -141,7 +141,7 @@ bca view ./app --level objects --rows relations -o relations.csv
 | `--columns` | columns | Columns a list has on top of its own, comma-separated: `visibility`, `guides` (what a guide reaches), `file`, `id` (the object ID), `instability`, `changed` (against `--against`). |
 | `--size` | metric | Size the nodes by a metric of the glossary: `relations`, `usedBy`, `uses`, `instability`, `cohesion`, `propagation`, `lines`, `complexity`, `commits`, `objects`, or `findings`. |
 | `--group` | by | Hold the nodes together by where they are (`namespace`, `app`), what they are (`kind`, `element`, `layer`, `aspect`), what their relations say (`cycle`: nodes that reach each other; `community`: computed from the relations), for user guides what they are about (`feature`, `journey`, `role`, `page`, `file`: the test file), or `none`. In a plane and in space a group is an outlined area with its name and its numbers: how many nodes, and for an app or a namespace its instability and cohesion. |
-| `--tint` | metric | Tint the area of each group by a metric and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. |
+| `--tint` | metric | Tint the area of each group by a metric, in place of its cohesion, and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. |
 | `--ring` | metric | A ring around each node, as wide as a metric says. `--check` draws its own ring where a node has a finding. |
 | `--line` | by | Draw each relation as thick as `sites` says: the places in the code it has. |
 | `--select` | node | The selected node of a picture: it and its relations stand out. |

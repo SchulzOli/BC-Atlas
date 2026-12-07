@@ -6,6 +6,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **A group shows its cohesion and its coupling.** Until now the area of a
+  group only had the two numbers written on it, and only an app and a
+  namespace had them. Now the picture says it, whatever the map is grouped
+  by: the area is filled as strong as the group holds together (the share of
+  its relations that stay inside), its outline is as thick as it hangs on
+  the others, and what one group uses of another is one line from area to
+  area, as thick as the relations it stands for, with their number. A
+  relation inside a group stays quiet. Under its name a group says
+  `6 inside · 4 across`, counted over the relations that show. **Tint**
+  still colors the area by a metric instead.
 - **A dependency cycle reads.** A knot of many objects was one line with
   every name in it, joined by arrows as if it were one path. Now it says how
   many objects it holds, counted by what they are, and names its shortest

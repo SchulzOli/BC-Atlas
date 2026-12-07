@@ -1527,15 +1527,40 @@
 
   /**
    * The groups of a scene as the map draws them: an outlined, named area each, with its numbers on it.
-   * A metric (`tint` of the state) tints the area and leaves every node its color: an app and a
+   * Whatever the nodes are grouped by, a group says how it holds together and how it hangs on the others,
+   * counted over the relations that show (two nodes with several relations count once per direction):
+   *   inside  relations between two nodes of the group
+   *   across  relations that leave the group or come into it
+   *   inner   the share of its relations that stay inside, from 0 to 1: the area is filled as strong (cohesion)
+   *   outer   its relations across against the most of any group, from 0 to 1: the outline is as thick (coupling)
+   *   to      what it uses of each other group: [[group, relations]], a line as thick between the two areas
+   * A group that is no app and no namespace has its instability and its cohesion from the same count.
+   * A metric (`tint` of the state) tints the area instead and leaves every node its color: an app and a
    * namespace by their own number, any other group by the mean of its nodes (a count by the sum).
-   * @returns [{ label, count, text, tint? }] by the index of the group; tint from 0 to 1
+   * @returns [{ label, count, text, inside, across, inner?, outer, to, tint? }] by the index of the group
    */
   function groupFacts(view, found, state, flags) {
     const by = SIZES.includes(state.tint) ? state.tint : "";
     const values = by ? metricValues(view, found, by, flags.degree) : undefined;
     const summed = by === "objects" || by === "findings" || by === "lines" || by === "commits";
-    const groups = view.groups.map((label) => ({ label, count: 0, sum: 0, with: 0 }));
+    const groups = view.groups.map((label) => ({ label, count: 0, sum: 0, with: 0, inside: 0, across: 0, from: new Set(), uses: new Set(), to: new Map() }));
+    const total = view.nodes.length;
+    const pairs = new Set();
+    for (const [from, to, kind] of view.edges) {
+      if (from === to || !flags.nodes[from] || !flags.nodes[to] || (flags.kinds.length && !flags.kinds[kind]) || pairs.has(from * total + to)) continue;
+      pairs.add(from * total + to);
+      const [a, b] = [view.nodes[from].group ?? 0, view.nodes[to].group ?? 0];
+      if (!groups[a] || !groups[b]) continue;
+      if (a === b) groups[a].inside++;
+      else {
+        groups[a].across++;
+        groups[b].across++;
+        groups[a].uses.add(to);
+        groups[b].from.add(from);
+        groups[a].to.set(b, (groups[a].to.get(b) ?? 0) + 1);
+      }
+    }
+    const widest = Math.max(0, ...groups.map(({ across }) => across));
     view.nodes.forEach((node, index) => {
       const group = groups[node.group ?? 0];
       if (!group || !flags.nodes[index]) return;
@@ -1553,11 +1578,21 @@
     });
     const most = Math.max(0, ...tints.filter((value) => value !== undefined));
     return groups.map((group, at) => {
-      const metrics = view.groupMetrics?.[at];
+      // An app and a namespace have their own numbers, of the whole source; any other group the ones of what shows.
+      const metrics = view.groupMetrics ? view.groupMetrics[at] : view.groups.length > 1 ? {
+        instability: group.from.size + group.uses.size ? group.uses.size / (group.from.size + group.uses.size) : -1,
+        cohesion: group.count > 1 ? (group.inside + 1) / group.count : -1
+      } : undefined;
       const parts = [`${fmtCount(group.count)} ${group.count === 1 ? "node" : "nodes"}`];
+      if (view.groups.length > 1 && group.inside + group.across) parts.push(`${fmtCount(group.inside)} inside`, `${fmtCount(group.across)} across`);
       for (const key of ["instability", "cohesion"]) if (metrics && metrics[key] >= 0 && key !== by) parts.push(`${key} ${metrics[key].toFixed(2)}`);
       if (tints[at] !== undefined) parts.push(`${METRIC_WORDS[by]} ${metricText(by, tints[at])}`);
-      return { label: group.label, count: group.count, text: parts.join(" · "), ...(tints[at] !== undefined ? { tint: most > 0 ? tints[at] / most : 0, value: tints[at] } : {}) };
+      const related = group.inside + group.across;
+      return {
+        label: group.label, count: group.count, text: parts.join(" · "), inside: group.inside, across: group.across,
+        ...(related ? { inner: group.inside / related } : {}), outer: widest ? group.across / widest : 0, to: [...group.to].sort((a, b) => a[0] - b[0]),
+        ...(tints[at] !== undefined ? { tint: most > 0 ? tints[at] / most : 0, value: tints[at] } : {})
+      };
     });
   }
 

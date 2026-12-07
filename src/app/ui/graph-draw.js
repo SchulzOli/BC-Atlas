@@ -277,6 +277,28 @@
     return [...half(sorted), ...half(sorted.reverse())];
   }
   const AROUND = Array.from({ length: 12 }, (_, at) => [Math.cos((at / 12) * TAU), Math.sin((at / 12) * TAU)]);
+  /** Whether a point is in an outline that hull() made. */
+  const within = (outline, x, y) => {
+    let sign = 0;
+    for (let at = 0; at < outline.length; at++) {
+      const [ax, ay] = outline[at];
+      const [bx, by] = outline[(at + 1) % outline.length];
+      const side = Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+      if (side && sign && side !== sign) return false;
+      sign ||= side;
+    }
+    return true;
+  };
+  /** Where the way from a point inside an outline to a point outside leaves it. */
+  const edgeOf = (outline, inX, inY, outX, outY) => {
+    let [low, high] = [0, 1];
+    for (let step = 0; step < 14; step++) {
+      const middle = (low + high) / 2;
+      if (within(outline, inX + (outX - inX) * middle, inY + (outY - inY) * middle)) low = middle;
+      else high = middle;
+    }
+    return [inX + (outX - inX) * low, inY + (outY - inY) * low];
+  };
   /** The color a metric tints a group with: one hue, stronger the higher the number. */
   const TINT = "#D55E00";
 
@@ -411,12 +433,16 @@
       pen.lines(ground, look.muted ?? "#64748B", 0.26, 1);
     }
 
-    // The groups: an outlined, named area around the nodes of each, with its numbers on it. A metric
-    // tints the area and leaves every node its color.
-    if (!boxed && v.groups?.some((group) => group?.label)) {
+    // The groups: an outlined, named area around the nodes of each, with its numbers on it. The area is
+    // filled as strong as the group holds together (the share of its relations that stay inside), and
+    // outlined as thick as it hangs on the others. What one group uses of another is one line between
+    // the two areas, as thick as the relations it stands for. A metric tints the area instead.
+    const areas = !boxed && Boolean(v.groups?.some((group) => group?.label));
+    if (areas) {
       const members = v.groups.map(() => []);
       for (let index = 0; index < v.nodes.length; index++) if (placed[index]) members[v.nodes[index].group ?? 0]?.push(index);
       const titles = [];
+      const shapes = [];
       members.forEach((list, at) => {
         const group = v.groups[at];
         if (!group?.label || !list.length) return;
@@ -428,17 +454,52 @@
         }
         const outline = hull(around);
         const tinted = group.tint !== undefined;
-        pen.area(outline, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.05 + 0.3 * group.tint : 0.045, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.55 : 0.38, 1);
+        const [inner, outer] = [group.inner ?? 0, group.outer ?? 0];
+        pen.area(outline, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.05 + 0.3 * group.tint : 0.03 + 0.21 * inner, tinted ? TINT : look.muted ?? "#64748B", tinted ? 0.55 : 0.34 + 0.4 * outer, Math.round((1 + 2 * outer) * 10) / 10);
         let left = Infinity;
         let right = -Infinity;
         let top = Infinity;
+        let [sumX, sumY] = [0, 0];
         for (const [x, y] of outline) {
           left = Math.min(left, x);
           right = Math.max(right, x);
           top = Math.min(top, y);
+          sumX += x;
+          sumY += y;
         }
+        shapes[at] = { outline, x: sumX / outline.length, y: sumY / outline.length };
         titles.push({ group, x: (left + right) / 2, y: top, width: right - left });
       });
+      // What one group uses of another: one line from area to area, with its arrow and, where few, its number.
+      const bundles = [];
+      v.groups.forEach((group, at) => {
+        for (const [other, count] of group?.to ?? []) if (shapes[at] && shapes[other] && count > 0) bundles.push([at, other, count]);
+      });
+      const most = Math.max(1, ...bundles.map(([, , count]) => count));
+      // A few relations are a thin line also where no pair of groups has more.
+      const widest = Math.min(8, 1.4 + 1.5 * Math.log2(most + 1));
+      const emphasis = emphasisOf(v) ? 0.45 : 1;
+      for (const [at, other, count] of bundles) {
+        const [a, b] = [shapes[at], shapes[other]];
+        // Two areas that lie on each other have no line between them.
+        if (within(a.outline, b.x, b.y) || within(b.outline, a.x, a.y)) continue;
+        const [fromX, fromY] = edgeOf(a.outline, a.x, a.y, b.x, b.y);
+        const [toX, toY] = edgeOf(b.outline, b.x, b.y, a.x, a.y);
+        const length = Math.hypot(toX - fromX, toY - fromY);
+        if (length < 14) continue;
+        const share = Math.sqrt(count / most);
+        const weight = Math.round((1.2 + (widest - 1.2) * share) * 10) / 10;
+        const opacity = (0.3 + 0.3 * share) * emphasis;
+        const color = look.muted ?? "#64748B";
+        const head = Math.min(length / 2, 5 + weight * 1.4);
+        const bow = bend(fromX, fromY, toX, toY, 0.12);
+        const reach = Math.hypot(toX - bow[4], toY - bow[5]) || 1;
+        const [ux, uy] = [(toX - bow[4]) / reach, (toY - bow[5]) / reach];
+        const [neckX, neckY] = [toX - ux * head, toY - uy * head];
+        pen.curves([bow[0], bow[1], bow[2], bow[3], bow[4], bow[5], neckX, neckY], color, opacity, weight);
+        pen.triangle(toX, toY, neckX - uy * head * 0.62, neckY + ux * head * 0.62, neckX + uy * head * 0.62, neckY - ux * head * 0.62, color, Math.min(1, opacity * 1.5));
+        if (bundles.length <= 40 && length > 60) pen.text(String(count), (bow[2] + bow[4]) / 2, (bow[3] + bow[5]) / 2 + 3.5, 10, look.text, 0.85 * emphasis, look.background, look.font, "middle");
+      }
       // The names on top of every area, where the area has room for one.
       for (const { group, x, y, width } of titles) {
         const name = shorten(group.label);
@@ -499,6 +560,8 @@
       const front = [];
       // As thick as the places in the code a relation has, where the map is asked to say so.
       const thick = v.widths ? [[], []] : undefined;
+      // Between several groups a relation inside one stays quiet: what crosses a border is what stands out.
+      const inner = areas && v.groups.length > 1 ? [] : undefined;
       for (let at = 0; at < v.edges.length; at++) {
         const edge = v.edges[at];
         if (edge[2] !== kind || !placed[edge[0]] || !placed[edge[1]]) continue;
@@ -508,7 +571,7 @@
         }
         // A very large graph keeps one stroke per kind.
         const depth = flat || many ? 1 : (near(placed[edge[0]]) + near(placed[edge[1]])) / 2;
-        const into = thick && v.widths[at] ? thick[v.widths[at] - 1] : depth < 0.88 ? behind : depth > 1.2 ? front : path;
+        const into = thick && v.widths[at] ? thick[v.widths[at] - 1] : inner && (v.nodes[edge[0]].group ?? 0) === (v.nodes[edge[1]].group ?? 0) ? inner : depth < 0.88 ? behind : depth > 1.2 ? front : path;
         const line = anchors(edge);
         for (const value of curved ? bend(...line) : line) into.push(value);
       }
@@ -521,6 +584,7 @@
         pen.lines(path, color, opacity, 1, v.kinds[kind].dash);
         if (front.length) pen.lines(front, color, Math.min(1, opacity * 1.5), 1.6, v.kinds[kind].dash);
       }
+      if (inner?.length) pen[boxed || curved ? "curves" : "lines"](inner, color, opacity * 0.5, 0.8, dashOf(kind));
       thick?.forEach((lines, step) => {
         if (lines.length) pen[boxed || curved ? "curves" : "lines"](lines, color, Math.min(1, opacity * (1.25 + step * 0.25)), step ? 4.2 : 2.3, dashOf(kind));
       });

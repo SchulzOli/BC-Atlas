@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A group shows its cohesion and its coupling**: the fill of its area is
+  the share of its relations that stay inside, its outline how much it
+  hangs on other groups, and one line from area to area is what one group
+  uses of the other. For every grouping, not only apps and namespaces.
 - **A dependency cycle reads**: a large cycle is counted and named by its
   shortest circle in place of one line with every object; the story shows
   the fix on a line of its own.

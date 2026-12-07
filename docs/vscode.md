@@ -392,11 +392,26 @@ numbers on it: how many nodes, and for an app or a namespace its instability
 and its cohesion. What belongs to other apps is the group **Other apps**. Two
 namespaces compare on the graph that way, not only in the list.
 
+A group shows its cohesion and its coupling without a metric being chosen,
+whatever the map is grouped by:
+
+| On the map | Says |
+| --- | --- |
+| How strong the area is filled | Cohesion: the share of the relations of the group that stay inside it. |
+| How thick its outline is | Coupling: its relations across the border, against the group that has the most. |
+| A line from area to area, with a number | What one group uses of the other, as thick as the relations it stands for. The arrow points at what is used. |
+| A relation inside a group | Stays quiet; a relation that crosses a border stands out. |
+
+Under its name a group says the same in numbers: `6 inside · 4 across`.
+They count the relations that show: switch a relation off in the legend and
+the groups follow. Two nodes with several relations count once per
+direction. Two areas that lie on each other have no line between them.
+
 Four channels take a metric of the glossary:
 
 | Channel | Shows the metric as |
 | --- | --- |
-| **Tint** | The color of the area of each group; every node keeps its own color. An app and a namespace are tinted by their own number, any other group by the mean of its nodes. |
+| **Tint** | The color of the area of each group, in place of how it holds together; every node keeps its own color. An app and a namespace are tinted by their own number, any other group by the mean of its nodes. |
 | **Size** | The size of each node. |
 | **Ring** | A ring around each node, wider the higher the number. With **Check** on, a node with a finding has the ring of the finding. |
 | **Line** | The thickness of each relation: the places in the code it has. |
