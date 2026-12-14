@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.31.0 - 2026-12-14
+
 - **A group shows its cohesion and its coupling.** Until now the area of a
   group only had the two numbers written on it, and only an app and a
   namespace had them. Now the picture says it, whatever the map is grouped

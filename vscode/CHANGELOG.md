@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.31.0 - 2026-12-14
+
 - **A group shows its cohesion and its coupling**: the fill of its area is
   the share of its relations that stay inside, its outline how much it
   hangs on other groups, and one line from area to area is what one group
