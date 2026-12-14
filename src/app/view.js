@@ -264,6 +264,10 @@ function storyText(atlas, story) {
   ].join("\n");
 }
 
+// What is looked up in an atlas is made once per atlas: the documentation asks for a view of every object.
+const indexes = new WeakMap();
+const indexOf = (atlas) => indexes.get(atlas) ?? indexes.set(atlas, S.index(atlas)).get(atlas);
+
 /**
  * What the view shows for a set of options, in a format.
  * @param workspace the analyzed project (workspace.js)
@@ -275,7 +279,7 @@ export async function renderView(workspace, options = {}) {
   const format = options.format ?? "text";
   if (!VIEW_FORMATS.includes(format)) throw new UsageError(`--format must be one of: ${VIEW_FORMATS.join(", ")}`);
   const atlas = await workspace.atlas();
-  const found = S.index(atlas);
+  const found = indexOf(atlas);
   const state = viewState(atlas, options);
   const asked = ["level", "viewpoint", "status", "inside", "focus", "story", "find", "select", "hide", "off", "filter", "in", "only", "state"].some((name) => options[name] !== undefined && options[name] !== "" && options[name] !== false);
 
