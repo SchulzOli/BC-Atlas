@@ -1,6 +1,6 @@
 # App BC Atlas Warehouse Example
 
-[System](../README.md) › Layer 1: apps
+[System](../README.md) › Apps
 
 The app BC Atlas Warehouse Example holds 9 objects (3 codeunits, 1 enum, 1 interface, 1 page, 1 pageextension, 1 permissionset, 1 table). It depends on no other app, and none depends on it.
 

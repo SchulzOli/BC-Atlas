@@ -12,6 +12,8 @@ import { createService } from "../src/app/service.js";
 import { renderAppHtml } from "../src/app/page.js";
 import { renderSnapshotHtml } from "../src/app/snapshot.js";
 import { Workspace } from "../src/app/workspace.js";
+import "../src/app/ui/graph-layout.js";
+import "../src/app/ui/graph-draw.js";
 import "../src/app/ui/scene.js";
 import "../src/app/ui/panels.js";
 
@@ -147,7 +149,7 @@ test("Setup shows every rule, threshold, metric, element and relationship with a
   for (const type of new Set(atlas.nodes.map((node) => (node.kind === "object" ? node.type : node.kind)))) assert.ok(atlas.glossary.types[type], `${type} is defined`);
 
   // Read only: no control. In VS Code the same page has one per setting.
-  assert.doesNotMatch(read, /<select|<input/u);
+  assert.doesNotMatch(read.slice(read.indexOf('<div class="tiles">')), /<select|<input/u);
   const edit = P.setup({ atlas, live: true, edit: true }).replaceAll("&quot;", '"');
   assert.equal([...edit.matchAll(/<select data-setting='\["check","(?:severities|cycles|undeclaredDependencies)"/gu)].length, RULES.length);
   assert.equal([...edit.matchAll(/<input type="number"[^>]*data-setting='\["check","maxFan(?:In|Out)"\]'/gu)].length, 2);
@@ -181,10 +183,10 @@ test("the exported file shows Setup read only, and a count leads to the map", { 
     await page.goto(`file://${file}#area=setup`);
     await page.waitForSelector("#setup:not([hidden]) .tile");
     assert.deepEqual(await page.$$eval("#setup .tile", (tiles) => tiles.map((tile) => tile.dataset.tile)), ["sources", "check", "levels", "viewpoints", "statuses", "metrics", "elements", "relationships"]);
-    assert.equal(await page.$$eval("#setup select, #setup input", (controls) => controls.length), 0);
+    assert.equal(await page.$$eval("#setup .tile select, #setup .tile input", (controls) => controls.length), 0);
     assert.equal(await page.$$eval("#setup tr[data-rule]", (rows) => rows.length), RULES.length);
     await page.click('#setup tr[data-rule="undocumented-public-api"] button.link');
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.match(page.url(), /state=undocumented-public-api/u);
     assert.deepEqual(errors, []);
   } finally {

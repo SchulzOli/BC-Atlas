@@ -64,7 +64,8 @@ test("builds view addresses and export arguments", () => {
   assert.equal(logic.viewHash({ sel: "app::Contoso.Core::table::50000", form: undefined }), "#sel=app%3A%3AContoso.Core%3A%3Atable%3A%3A50000");
   assert.equal(logic.viewHash(), "#");
   assert.deepEqual(logic.exportArgs("/p", "/p/atlas.html"), ["export", "/p", "-o", "/p/atlas.html"]);
-  assert.equal(logic.EXPORT.file, "bc-atlas.html");
+  assert.deepEqual(logic.exportArgs("/p", "/p/model.xml", "archimate"), ["export", "/p", "--format", "archimate", "-o", "/p/model.xml"]);
+  assert.deepEqual(logic.EXPORTS.map(({ format, file }) => [format, file]), [["html", "bc-atlas.html"], ["archimate", "bc-atlas.archimate.xml"]]);
 });
 
 test("resolves ${workspaceFolder} in al.* settings to the VS Code workspace folder", () => {

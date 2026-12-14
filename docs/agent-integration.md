@@ -127,9 +127,11 @@ extension shows: Start, the map on every level and in every viewpoint, the findi
 - The page asks the MCP server for everything else through
   `bc_atlas_view_call`, a tool only the page can call. It answers with the
   service the VS Code extension uses, on one analysis per project.
-- Two things differ from the editor: what the view exports is saved to
-  `.bca/exports/` in the project, because a chat client has no save dialog;
-  and **Source** shows the file and line instead of opening it.
+- Three things differ from the editor. The view is read only: Setup shows
+  the settings without changing them, and a filter is copied as text for
+  `.bca.json` and not saved, as in an exported file. What the view exports
+  is saved to `.bca/exports/` in the project, because a chat client has no
+  save dialog. And **Source** shows the file and line instead of opening it.
 - The page is one HTML resource, `ui://bc-atlas/view.html`, about 830 kB,
   with everything inside: it loads nothing from the internet and needs no
   extra allowance from the client.

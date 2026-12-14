@@ -22,7 +22,7 @@ The codeunit Warehouse Processor of the app BC Atlas Warehouse Example has 4 mem
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

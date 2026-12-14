@@ -48,7 +48,8 @@ test("the model of the multi-app example is an ArchiMate exchange file", async (
 
   // Every node of the map is an element of a type the format has; the rules of the check are not part of the model.
   const elements = [...xml.matchAll(/<element [^>]*>/gu)].map(([tag]) => ({ id: attribute(tag, "identifier"), type: attribute(tag, "xsi:type") }));
-  const nodes = atlas.nodes.filter((node) => node.kind !== "rule");
+  const nodes = atlas.nodes.filter((node) => !["rule", "finding", "plateau", "gap"].includes(node.kind));
+  assert.ok(nodes.some(({ element }) => element === "Artifact"), "the files of the source are part of the model");
   assert.equal(elements.length, nodes.length);
   assert.equal(model.elements, nodes.length);
   assert.deepEqual(elements.map(({ type }) => type), nodes.map(({ element }) => element));
@@ -108,9 +109,13 @@ test("a relation ArchiMate does not have between two elements is an Association 
 });
 
 test("which relationship is between which elements is what Appendix B of the specification says", () => {
-  // Every element BC Atlas writes has a row and a column; the rules of the check are not written.
-  const written = [...new Set([...Object.values(AL_TYPE_ELEMENTS), ...Object.values(KIND_ELEMENTS)].map(([element]) => element))].filter((element) => element !== "Constraint").sort();
+  // Every element BC Atlas writes has a row and a column. The rules of the check, their findings, and what Git
+  // says are not written; an Artifact is, but its row was not read from the specification: it has an Association only.
+  const outside = ["Constraint", "Assessment", "Plateau", "Gap", "Artifact"];
+  const written = [...new Set([...Object.values(AL_TYPE_ELEMENTS), ...Object.values(KIND_ELEMENTS)].map(([element]) => element))].filter((element) => !outside.includes(element)).sort();
   assert.deepEqual(Object.keys(PERMITTED).sort(), written);
+  assert.equal(permitted("Realization", "Artifact", "ApplicationComponent"), false);
+  assert.equal(permitted("Association", "Artifact", "ApplicationComponent"), true);
   const letters = Object.values(RELATIONSHIP_LETTERS);
   assert.deepEqual(Object.keys(RELATIONSHIP_LETTERS).sort(), [...RELATIONSHIPS].sort());
   for (const [source, targets] of Object.entries(PERMITTED)) {

@@ -113,7 +113,7 @@ export async function syncDocs(input, values = {}) {
     const said = (name) => (name ? `the profile ${name}` : "the settings without a profile");
     throw new UsageError(`${displayPath(output)} holds the pages of ${said(previous.profile)}; a run with ${said(profile.name)} would replace them. Give each profile a folder of its own (outputDir), or delete ${displayPath(path.join(output, "layers.json"))} to give this folder to ${said(profile.name)}`);
   }
-  const workspace = new Workspace(root, analysis, { live: false });
+  const workspace = new Workspace(root, analysis, { live: false, task: "docs" });
   // The user guides: from the documented UI tests, when that source feeds the documentation.
   const { options } = await workspace.model();
   const found = feeds(options.sources?.uiTests, "docs") ? await workspace.guideCorpus(options) : undefined;
@@ -149,7 +149,7 @@ export const noUiTests = (root) => `No AL UI tests in ${root}: a user guide is w
 async function listScenarios(input, values) {
   const root = path.resolve(values.projectRoot ?? input ?? ".");
   const { list: _list, output: _output, check: _check, ...analysis } = values;
-  const workspace = new Workspace(root, analysis, { live: false });
+  const workspace = new Workspace(root, analysis, { live: false, task: "docs" });
   const { options } = await workspace.model();
   const found = await workspace.guideCorpus(options);
   if (!found) return void console.log(noUiTests(root));

@@ -58,7 +58,7 @@ the graph. Three switches above the map decide what you see of it:
 
 A diagram puts the same nodes in layers, in the direction of their
 relations: who uses whom reads from left to right. In 3D, drag to turn the
-graph. The selection, the search, and what you hid in the legend stay when
+graph. The selection, the search, and what the filter leaves out stay when
 you switch.
 
 ![The objects in 3D with the findings as rings](marketing/screenshots/space.png)
@@ -128,7 +128,7 @@ All commands are in the Command Palette under `BC Atlas: ...`.
 | Run Check | Analyzes again and fills the Problems panel; the same rules as `bca check` in CI. |
 | Write Documentation | Writes the pages of the system and the user guides from the AL UI tests (`bca docs`). |
 | Suggest Tags for UI Tests | Drafts the documentation tags of UI tests that have none (`bca docs tag`). |
-| Export… | Writes the view as one offline HTML file to share. |
+| Export… | Writes the view as one offline HTML file to share, or the model as an ArchiMate exchange file. |
 | Set Up… | Chooses the app, or a folder above several apps, and opens `.bca.json`, the one file with every setting. |
 
 ## Settings

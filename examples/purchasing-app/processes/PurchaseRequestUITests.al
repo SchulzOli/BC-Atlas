@@ -18,6 +18,8 @@ codeunit 50240 "Purchase Request UI Tests"
     begin
         // [DOC-ID] purchase-request-create
         // [FEATURE] purchase-requests
+        // [JOURNEY] Purchase request to order
+        // [ROLE] Employee
         // [SCENARIO] Create a purchase request for something you need.
         // [PERMISSIONS] PR - REQUEST
 
@@ -46,6 +48,8 @@ codeunit 50240 "Purchase Request UI Tests"
     begin
         // [DOC-ID] purchase-request-release
         // [FEATURE] purchase-requests
+        // [JOURNEY] Purchase request to order
+        // [ROLE] Employee
         // [SCENARIO] Release a purchase request so that it can be approved.
         // [PERMISSIONS] PR - REQUEST
 
@@ -75,6 +79,8 @@ codeunit 50240 "Purchase Request UI Tests"
     begin
         // [DOC-ID] purchase-request-approve
         // [FEATURE] purchase-requests
+        // [JOURNEY] Purchase request to order
+        // [ROLE] Approver
         // [SCENARIO] Approve a released purchase request.
         // [PERMISSIONS] PR - APPROVE
 
@@ -105,6 +111,8 @@ codeunit 50240 "Purchase Request UI Tests"
     begin
         // [DOC-ID] purchase-request-order
         // [FEATURE] purchase-requests
+        // [JOURNEY] Purchase request to order
+        // [ROLE] Purchaser
         // [SCENARIO] Order what an approved purchase request asks for.
         // [PERMISSIONS] PR - ORDER
 
@@ -132,6 +140,7 @@ codeunit 50240 "Purchase Request UI Tests"
     begin
         // [DOC-ID] purchase-request-setup
         // [FEATURE] purchase-setup
+        // [ROLE] Administrator
         // [SCENARIO] Set the highest amount that can be approved.
         // [PERMISSIONS] PR - SETUP
 

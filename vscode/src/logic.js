@@ -85,11 +85,14 @@ function statusFor(overview) {
 }
 
 // What `bca export` writes, for the Export command.
-const EXPORT = { label: "BC Atlas (one offline HTML file)", file: "bc-atlas.html", filters: { HTML: ["html"] } };
+const EXPORTS = [
+  { format: "html", label: "BC Atlas (one offline HTML file)", detail: "The view of the project: Start, the map, and Setup, as it is now", file: "bc-atlas.html", filters: { HTML: ["html"] } },
+  { format: "archimate", label: "ArchiMate model (Open Exchange File)", detail: "Every element and relationship, for Archi and other ArchiMate tools", file: "bc-atlas.archimate.xml", filters: { "ArchiMate Model Exchange File": ["xml"] } }
+];
 
-/** `bca export` arguments: the view of the project as one HTML file. */
-function exportArgs(project, output) {
-  return ["export", project, "-o", output];
+/** `bca export` arguments: the view of the project as one HTML file, or its model as an ArchiMate file. */
+function exportArgs(project, output, format = "html") {
+  return ["export", project, ...(format === "html" ? [] : ["--format", format]), "-o", output];
 }
 
 /**
@@ -142,7 +145,7 @@ function editorAlSettings(inspect, { workspaceFolder, multiRoot = false } = {}) 
 module.exports = {
   AL_SETTINGS,
   editorAlSettings,
-  EXPORT,
+  EXPORTS,
   expandWorkspaceFolder,
   exportArgs,
   findingsToProblems,

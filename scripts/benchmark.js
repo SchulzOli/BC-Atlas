@@ -20,7 +20,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const { values, positionals } = parseArgs({
@@ -50,7 +50,8 @@ const commands = values.command ?? ["check", "docs", "export", "save"];
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tree = path.resolve(values.tree ?? path.join(here, ".."));
 const cli = path.join(tree, "src", "cli.js");
-const rssPreload = path.join(here, "benchmark-rss.mjs");
+// As a URL: on Windows --import does not take a path with a drive letter.
+const rssPreload = pathToFileURL(path.join(here, "benchmark-rss.mjs")).href;
 
 /** One file per object, as AL projects usually are; IDs from 50000. */
 function generate(root) {

@@ -10,6 +10,7 @@ import { linkGuides, loadGuideCorpus } from "../guides.js";
 import { feeds } from "../config.js";
 import { earlier, findingKey } from "../against.js";
 import { rulesOf, severityOf } from "../rules.js";
+import { commonSources } from "../app/atlas.js";
 
 /**
  * Reads a project and assesses its health.
@@ -17,7 +18,7 @@ import { rulesOf, severityOf } from "../rules.js";
  */
 export async function runHealthCheck(input, values = {}, context = {}) {
   // Strict mode becomes a fail threshold so the report is still produced.
-  const loaded = await loadProject(input, { ...values, strict: false }, context);
+  const loaded = await loadProject(input, { ...values, task: values.task ?? "check", strict: false }, context);
   const settings = { ...(loaded.options.check ?? {}) };
   if (values.strict) settings.failOn = "warning";
   for (const name of ["failOn", "maxFanIn", "maxFanOut"]) {
@@ -32,6 +33,11 @@ export async function runHealthCheck(input, values = {}, context = {}) {
     guides = linkGuides(loaded.model, found, loaded.options);
   }
   const report = assessHealth(loaded.model, settings, { levels, guides });
+  // What the check read, for the head of the report.
+  report.sources = [
+    ...commonSources({ model: loaded.model, context: loaded.context ?? { projectRoot: loaded.options.projectRoot } }),
+    ...(guides ? [["AL UI tests", "read for the rules about the user guides"]] : [])
+  ];
   // Against another Git state, only what is new counts: a finding that was there before is left out.
   const source = loaded.options.sources?.git;
   const against = context.all ? undefined : values.against ?? (feeds(source, "check") ? source?.against : undefined);
@@ -55,6 +61,7 @@ export async function runHealthCheck(input, values = {}, context = {}) {
       counts,
       findings,
       rules: rulesOf(settings, findings),
+      sources: [...report.sources, ["Git", `only what is new against ${against} (${state.commit.slice(0, 8)})`]],
       against: { ref: against, commit: state.commit.slice(0, 8), known: report.findings.length - findings.length }
     }
   };
@@ -65,7 +72,7 @@ const VERSION = JSON.parse(readFileSync(new URL("../../package.json", import.met
 function renderHealth(report, format, { root, fallbackFile } = {}) {
   if (format === "sarif") return renderSarif(report, { root, fallbackFile, version: VERSION });
   if (format === "markdown") return formatHealthMarkdown(report, { heading: "# Architecture health" });
-  return formatHealthText(report);
+  return formatHealthText(report, { sources: report.sources });
 }
 
 export async function checkCommand(input, values) {

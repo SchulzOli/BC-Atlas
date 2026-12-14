@@ -7,8 +7,15 @@ export const SEVERITIES = Object.freeze(["error", "warning", "info"]);
 export const FAIL_LEVELS = Object.freeze(["error", "warning", "info", "never"]);
 // What the map shows (the three switches of src/app/atlas.js), its forms, and what `bca view` writes.
 export const VIEW_LEVELS = Object.freeze(["landscape", "apps", "modules", "objects", "procedures"]);
-export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "organization"]);
-export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "aspect", "cycle", "community", "none"]);
+export const VIEW_VIEWPOINTS = Object.freeze(["layered", "information", "cooperation", "structure", "usage", "process", "motivation", "implementation", "migration", "organization"]);
+/** The metrics of the glossary a channel of the map can show: the size of a node, the tint of a group, a ring. */
+export const VIEW_METRICS = Object.freeze(["relations", "usedBy", "uses", "instability", "cohesion", "propagation", "lines", "complexity", "commits", "objects", "findings"]);
+export const VIEW_GROUPS = Object.freeze(["namespace", "app", "kind", "element", "layer", "aspect", "cycle", "community", "feature", "journey", "role", "page", "file", "none"]);
+/** The columns a list is sorted by: its own, the chosen ones, those of user guides, and those of the list of relations. */
+export const VIEW_SORTS = Object.freeze(["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation", "reads", "writes", "calls", "raises",
+  "visibility", "guides", "file", "id", "changed", "role", "pages", "requires", "next", "reach", "test", "from", "relation", "relationship", "to", "sites"]);
+/** The columns a list takes on top of its own. */
+export const VIEW_COLUMNS = Object.freeze(["visibility", "guides", "file", "id", "instability", "changed"]);
 export const VIEW_STATUSES = Object.freeze(["health", "changes", "guides", "permissions", "coupling", "cohesion", "propagation", "visibility"]);
 export const VIEW_FORMS = Object.freeze(["2d", "diagram", "3d", "list"]);
 export const VIEW_FORMATS = Object.freeze(["text", "md", "csv", "svg", "png", "link"]);
@@ -154,11 +161,11 @@ export function createCapabilities(version) {
         purpose: "The map without a window: any part of the one graph, a story, or an object as text, CSV, Markdown, SVG, or PNG. What the switches of the app do, from the terminal.",
         options: {
           level: string("How close: the landscape (how it works, in columns from the application interfaces to the data objects), the apps, the modules (namespaces), the objects, or the procedures of one object (with --inside). Without a level, a viewpoint, a status, or a story, the command lists what the project has.", { group: SELECTION, enum: VIEW_LEVELS, default: "landscape" }),
-          viewpoint: string("Which elements and relationships, by the name of the ArchiMate viewpoint: layered (all of them), information (Information Structure: data objects and what uses them), cooperation (Application Cooperation: calls and events), structure (Application Structure: interfaces and what implements them), usage (Application Usage: pages, reports, and the user guides), process (Business Process Cooperation: the user guides, the order they follow, and the pages that serve them), organization (permission sets as business roles). It applies on every level.", { group: SELECTION, enum: VIEW_VIEWPOINTS, default: "layered" }),
+          viewpoint: string("Which elements and relationships, by the name of the ArchiMate viewpoint: layered (all of them), information (Information Structure: data objects and what uses them), cooperation (Application Cooperation: calls and events), structure (Application Structure: interfaces and what implements them), usage (Application Usage: pages, reports, and the user guides), process (Business Process Cooperation: the business roles, the user guides they perform in their order, and the pages that serve them), motivation (the rules of the check and the objects each has a finding on), organization (permission sets as business roles). It applies on every level.", { group: SELECTION, enum: VIEW_VIEWPOINTS, default: "layered" }),
           status: string("What the colors say, on every level and in every viewpoint: health (the worst finding of a node, with a ring), changes (what is new, changed, removed, and affected against --against), guides (what a user guide documents and reaches), permissions (what a permission set permits), coupling (stable or unstable, sized by relations), cohesion (how much the objects of a namespace or app have to do with each other), propagation (how far a change reaches), visibility (public, internal, local). Without it, what each node is.", { group: SELECTION, enum: VIEW_STATUSES }),
           inside: string("Go into a node: an object opens to its procedures, triggers, and events and what each does with other objects; an app or a namespace to its objects. A name, an ID, or a selector such as codeunit:50100.", { group: SELECTION, value: "node" }),
           focus: string("Only this node and what is near it (see --depth). A name, an ID, or a selector such as table:Customer.", { group: SELECTION, value: "node" }),
-          depth: string("How many steps from the --focus node.", { group: SELECTION, value: "n", default: "1" }),
+          depth: string("How many steps from the --focus node, or all: everything that can be reached.", { group: SELECTION, value: "n", default: "1" }),
           in: string("The scope: only these apps, namespaces, and objects, comma-separated. app:Contoso Core, namespace:Contoso.Core (with what is below it), table:Customer, or a name with * for any text; ! in front leaves it out.", { group: FILTER, repeatable: true, value: "selectors" }),
           only: string("Only these elements and relationships, comma-separated, by their ArchiMate name (DataObject, Triggering) or what AL calls them (table, calls); ! in front leaves it out.", { group: FILTER, repeatable: true, value: "names" }),
           state: string("Only nodes in one of these states, comma-separated: the worst finding (error, warning, info, none), the reach of the user guides (documented, reached, unreached), the permission (permitted, unpermitted), or a rule of the check by its name.", { group: FILTER, repeatable: true, value: "states" }),
@@ -167,22 +174,26 @@ export function createCapabilities(version) {
           dim: flag("What the filter leaves out steps back in a picture instead of going away.", { group: FILTER }),
           filter: string("A filter of .bca.json (filters) by its name; the options above add to it or change it.", { group: FILTER, value: "name" }),
           find: string("What Find does: in a picture, the nodes whose name, type, namespace, or ID match stand out; a list holds only them.", { group: SELECTION, value: "text" }),
-          hide: string("Kinds of node to leave out, as the legend names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
+          hide: string("Kinds of node to leave out, as the filter names them (codeunit, table, other apps, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           off: string("Kinds of relation to leave out (uses, reads, permits, ...), comma-separated.", { group: SELECTION, repeatable: true, value: "kinds" }),
           check: flag("What Check does: a ring on every node with a finding in a picture; the findings with their fixes below each node in text.", { group: SELECTION }),
           story: string("A story instead of a part of the map: its steps with their texts. With --step, the nodes of that step, where the step shows them.", { group: "Stories", value: "id" }),
           step: string("One step of the --story, from 1: what stands out in it.", { group: "Stories", value: "n" }),
           stories: flag("Every story of the system as one document (text or md).", { group: "Stories" }),
           form: string("The form: a graph in a plane, boxes in layers in the direction of the relations, a graph in space, or a list (a table of the same nodes, grouped like the map; text formats only). Without it, the form the level reads best in: a diagram for the landscape and the apps, a plane for the rest.", { group: RENDERING, enum: VIEW_FORMS }),
-          sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest.", { group: RENDERING, enum: ["name", "kind", "element", "status", "in", "out", "findings", "usedBy", "uses", "instability", "cohesion", "propagation"], default: "name" }),
-          size: string("Size the nodes by this.", { group: RENDERING, enum: ["relations", "usedBy", "uses", "lines", "complexity", "commits", "objects", "findings"] }),
-          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, aspect), or what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest).", { group: RENDERING, enum: VIEW_GROUPS }),
+          sort: string("The column a list (--form list) is sorted by: text from A to Z, numbers from the largest. Sorted by a number, the groups order themselves by it too. User guides also have role, pages, requires, next, reach, and test; the list of relations (--rows relations) has from, relation, relationship, to, and sites.", { group: RENDERING, enum: VIEW_SORTS, default: "name" }),
+          columns: string("Columns a list (--form list) has on top of its own, comma-separated: visibility, guides, file, id, instability, changed.", { group: RENDERING, repeatable: true, value: "columns" }),
+          size: string("Size the nodes by this metric.", { group: RENDERING, enum: VIEW_METRICS }),
+          tint: string("Tint the area of each group by this metric and leave every node its color: an app and a namespace by their own number, any other group by the mean of its nodes. In a picture (svg, png).", { group: RENDERING, enum: VIEW_METRICS }),
+          ring: string("A ring around each node, as wide as this metric says. In a picture; --check draws its own ring where a node has a finding.", { group: RENDERING, enum: VIEW_METRICS }),
+          line: string("Draw each relation as thick as this says: sites, the places in the code it has. In a picture.", { group: RENDERING, enum: ["sites"] }),
+          group: string("Hold the nodes together by this instead of what the level does: where they are (namespace, app), what they are (kind, element, layer, aspect), what their relations say (cycle: nodes that reach each other; community: nodes with more relations to each other than to the rest), or for user guides what they are about (feature, journey, role, page, file: the test file).", { group: RENDERING, enum: VIEW_GROUPS }),
           select: string("The selected node of a picture: it and its relations stand out.", { group: RENDERING, value: "node" }),
           theme: string("Colors of a picture.", { group: RENDERING, enum: ["light", "dark"], default: "light" }),
           width: string("Width of a picture in pixels.", { group: RENDERING, value: "px", default: "1440" }),
           height: string("Height of a picture in pixels.", { group: RENDERING, value: "px", default: "900" }),
           format: string("text (default), md, csv, svg, png, or link (the address of this view in the app). Inferred from the extension of --output.", { group: OUTPUT, short: "f", enum: VIEW_FORMATS }),
-          rows: string("csv: one row per node or per relation.", { group: OUTPUT, enum: ["nodes", "relations"], default: "nodes" }),
+          rows: string("One row per node or per relation: for csv, and for a list in Markdown (--form list -f md), where relations lists from, relationship, and to. matrix (a list only) counts the relations aspect by aspect: who uses whom.", { group: OUTPUT, enum: ["nodes", "relations", "matrix"], default: "nodes" }),
           output: string("Write to this file instead of stdout (a PNG always needs it).", { group: OUTPUT, short: "o", value: "path" }),
           projectRoot: projectOptions.projectRoot,
           against: projectOptions.against,

@@ -42,19 +42,21 @@ the warehouse example, with its user guides, in
 
 ## The layers
 
-| Layer | Page | Holds |
+The pages follow the levels of the map, and name them as the map does:
+
+| Level | Page | Holds |
 | --- | --- | --- |
-| 0 System | `README.md` | What the system is in numbers, its picture, the way to every other layer, views, stories, findings, and what it was read from |
-| 1 Apps | `apps/<app>.md` | The objects of an app, the apps it depends on, and its namespaces |
-| 2 Namespaces | `namespaces/<name>.md` | The objects of a namespace and what it uses |
-| 3 Objects | `objects/<type>-<id>-<name>.md` | What an object is, its facts, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
-| 4 Procedures | inside the page of the object | Every procedure, trigger, and event with its signature, size, and what it reads, writes, and calls |
+| System | `README.md` | What the system is in numbers, its picture, the way to every other layer, views, stories, findings, and what it was read from |
+| Apps | `apps/<app>.md` | The objects of an app, the apps it depends on, and its namespaces |
+| Namespaces | `namespaces/<name>.md` | The objects of a namespace and what it uses |
+| Objects | `objects/<type>-<id>-<name>.md` | What an object is, its facts, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
+| Procedures | inside the page of the object | Every procedure, trigger, and event with its signature, size, and what it reads, writes, and calls |
 
 Across the layers:
 
 | Page | Holds |
 | --- | --- |
-| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, organization), and every status (health, guides, permissions, coupling, visibility) |
+| `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, motivation, implementation, organization), and every status (health, guides, permissions, coupling, visibility) |
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
 | `findings.md` | Everything the checks found, the most severe first, each linked to the objects it is about |
@@ -152,7 +154,7 @@ is an error that lists the ones it has:
 
 | Kind of page | Sections |
 | --- | --- |
-| `readme` | Start here, Layers, Apps, Namespaces, Views, Stories, Findings, Read from |
+| `readme` | Start here, Levels, Apps, Namespaces, Views, Stories, Findings, Read from |
 | `architecture` | Apps, Namespaces |
 | `findings` | Error, Warning, Info |
 | `app` | Namespaces, Depends on, Used by, Objects, Findings |
@@ -185,8 +187,8 @@ page in German. `titles` goes over it.
 | In German | Stays as it is |
 | --- | --- |
 | The titles of `architecture.md`, `findings.md`, and every section heading | The sentences made from the source: what a part is and holds, the numbers of the first page, the list under **Start here** |
-| Table headers, the names of the facts, the table of the layers | The message and fix of a finding |
-| The way up at the top of a page (`Ebene 2: Namespaces`) | The pages of views and stories, except their table headers and section headings |
+| Table headers, the names of the facts, the table of the levels | The message and fix of a finding |
+| The way up at the top of a page (`Apps`, `Namespaces`) | The pages of views and stories, except their table headers and section headings |
 | The fixed sentences that explain a section, and the footer | Names from the source and its words: object types, relation kinds (`reads`, `writes`), severities |
 | The labels `Fix`, `On`, `Source` | |
 

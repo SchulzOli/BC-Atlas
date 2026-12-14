@@ -22,7 +22,7 @@ The codeunit CON Quote Mgt. of the app Contoso Sales has 2 members in 16 lines. 
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

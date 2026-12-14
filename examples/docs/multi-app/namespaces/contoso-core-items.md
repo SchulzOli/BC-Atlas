@@ -1,6 +1,6 @@
 # Namespace Contoso.Core.Items
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace Contoso.Core.Items holds 3 objects (2 tables, 1 page). It depends on no other namespace, and 3 other namespaces depend on it.
 

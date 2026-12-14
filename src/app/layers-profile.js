@@ -31,7 +31,7 @@ const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architectu
  * so they have no fixed names.
  */
 export const LAYERS_SECTIONS = Object.freeze({
-  readme: Object.freeze(["Start here", "Layers", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
+  readme: Object.freeze(["Start here", "Levels", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
   architecture: Object.freeze(["Apps", "Namespaces"]),
   findings: Object.freeze(["Error", "Warning", "Info"]),
   app: Object.freeze(["Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
@@ -258,14 +258,14 @@ export function profileInScope(profile, node) {
 // source (the sentence about a part, the
 // message of a finding, the pages of the views and stories) stays as it is.
 const DE_HEADINGS = {
-  "Start here": "Einstieg", Layers: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
+  "Start here": "Einstieg", Levels: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
 };
 const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
-  Fact: "Merkmal", Value: "Wert", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Layer: "Ebene",
+  Fact: "Merkmal", Value: "Wert", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Level: "Ebene",
   Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
   View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
@@ -273,13 +273,13 @@ const DE_COLUMNS = {
 /** The cells below these columns that are words of BC Atlas, not of the source. */
 const DE_CELLS = {
   "Fact|Value": { Type: "Typ", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Objects: "Objekte" },
-  "Layer|What|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
-    "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of layers 1 and 2": "über die Seiten der Ebenen 1 und 2", "inside the page of each object": "auf der Seite jedes Objekts" }
+  "Level|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
+    "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of the apps and the namespaces": "über die Seiten der Apps und der Namespaces", "inside the page of each object": "auf der Seite jedes Objekts" }
 };
 const DE_CRUMBS = { Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
 const DE_LINES = {
-  "Layer 4: its procedures, triggers, and events, and what each of them does.": "Ebene 4: seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
-  "The system from the whole down to each procedure. Every page links one layer up and one layer down.": "Das System vom Ganzen bis zur einzelnen Prozedur. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
+  "Its procedures, triggers, and events, and what each of them does.": "Seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
+  "The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.": "Das System vom Ganzen bis zur einzelnen Prozedur, auf den Ebenen der Karte. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
   "The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.": "Dasselbe System auf jeder Ebene, in jedem Viewpoint und nach jedem Status: jede Sicht ist ein Teil des einen Graphen.",
   "Walks through the system, step by step.": "Rundgänge durch das System, Schritt für Schritt.",
   "The checks found nothing.": "Die Prüfungen haben nichts gefunden.",
@@ -294,7 +294,7 @@ const DE_PATTERNS = [
   [/^ {2}- On: /u, "  - Betrifft: "],
   [/^ {2}- Source: /u, "  - Quelle: "]
 ];
-const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS, layer: "Ebene", layers: { apps: "Apps", namespaces: "Namespaces" } } };
+const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS } };
 
 const cellsOf = (line) => line.replace(/^\|\s?/u, "").replace(/\s?\|$/u, "").split(" | ");
 const isRule = (line) => /^\|(?: -{3}:? \|)+$/u.test(line ?? "");
@@ -319,7 +319,7 @@ function translate(text, words) {
     columns = undefined;
     if (words.lines[line]) return words.lines[line];
     if (line.startsWith("[System](") && line.includes(" › ")) {
-      return line.split(" › ").map((part) => words.crumbs[part] ?? part.replace(/^Layer (\d): (apps|namespaces)$/u, (_, layer, kind) => `${words.layer} ${layer}: ${words.layers[kind]}`)).join(" › ");
+      return line.split(" › ").map((part) => words.crumbs[part] ?? part).join(" › ");
     }
     let said = line;
     for (const [pattern, to] of words.patterns) said = said.replace(pattern, to);

@@ -52,7 +52,7 @@ test("the inside of a codeunit of the warehouse example shows which procedure wr
 
   // The same as text.
   const text = await renderView(warehouse, { inside: "Warehouse Processor", form: "list", group: "none", format: "md" });
-  assert.ok(text.content.split("\n").some((line) => line.startsWith(`| ${PROCESS} | procedure | Application Function | `) && line.endsWith(`|  | Warehouse Request | ValidateRequest(Record "Warehouse Request") | OnRequestProcessed() |`)), text.content);
+  assert.ok(text.content.split("\n").some((line) => line.startsWith(`| ${PROCESS} | procedure | Application Service | `) && line.endsWith(`|  | Warehouse Request | ValidateRequest(Record "Warehouse Request") | OnRequestProcessed() |`)), text.content);
 });
 
 test("every filter still applies inside an object", async () => {
@@ -94,13 +94,13 @@ test("the same inspector opens for an app, a module, an object, a procedure, and
     module: card({ level: "modules" }, (node) => node.kind === "module"),
     object: card({ level: "objects" }, (node) => node.id === processor.id),
     procedure: card({ level: "objects", inside: processor.id }, (node) => node.label === PROCESS, within),
-    guide: card({ level: "objects", viewpoint: "process" }, (node) => node.kind === "guide")
+    guide: card({ level: "objects", viewpoint: "process" }, (node) => node.kind === "guide" && !node.draft)
   };
-  const elements = { app: "Application Component", module: "Application Component", object: "Application Component", procedure: "Application Function", guide: "Business Process" };
+  const elements = { app: "Application Component", module: "Application Component", object: "Application Component", procedure: "Application Service", guide: "Business Process" };
   for (const [kind, html] of Object.entries(cards)) {
     // The same parts in the same order: what it is, its facts, what to do with it, and its relations.
     const parts = [...html.matchAll(/data-part="(\w+)"/gu)].map(([, part]) => part);
-    assert.deepEqual([...new Set(parts)], ["kind", "facts", "actions", "relations"], kind);
+    assert.deepEqual([...new Set(parts)], kind === "guide" ? ["kind", "facts", "actions", "guide", "relations"] : ["kind", "facts", "actions", "relations"], kind);
     assert.ok(html.includes(`<span class="element" title="The ArchiMate element: `) && html.includes(`>${elements[kind]}</span>`), `${kind} says its element`);
     assert.match(html, /<h2>[^<]+<\/h2>/u);
     assert.match(html, /data-act="focus"[\s\S]*data-act="link"/u);
@@ -137,7 +137,7 @@ test("in the page an object opens, a procedure is selected, and a filter still a
     await page.locator("#list tbody tr").filter({ has: page.locator("th", { hasText: PROCESS }) }).click();
     await page.waitForSelector("#inspector:not([hidden])");
     const card = await page.innerText("#inspector");
-    assert.match(card, /procedure\s*Application Function/iu);
+    assert.match(card, /procedure\s*Application Service/iu);
     assert.match(card, /writes\s*Warehouse Request/u);
     assert.match(card, /publishes\s*OnRequestProcessed\(\)/u);
 

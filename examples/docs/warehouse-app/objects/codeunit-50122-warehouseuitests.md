@@ -24,7 +24,7 @@ The codeunit WarehouseUITests of the app BC Atlas Warehouse Example has 3 member
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

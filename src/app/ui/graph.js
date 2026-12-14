@@ -19,7 +19,7 @@
    * @param onInfo called with { hover, selected } (node indexes) when one changes
    * @param onOpen called with a node index on a double click
    */
-  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {} } = {}) {
+  function create(container, scene, { mode = "2d", from, room: taken, onInfo = () => {}, onOpen = () => {}, onFocus = () => {}, onZoom = () => {} } = {}) {
     const { nodes, edges, kinds } = scene;
     const canvas = document.createElement("canvas");
     canvas.className = "graph-canvas";
@@ -37,6 +37,8 @@
     let visible = new Uint8Array(nodes.length).fill(1);
     let shown = new Uint8Array(Math.max(kinds.length, 1)).fill(1);
     let sizes;
+    let groups;
+    let widths;
     let form = mode;
     let flat = form !== "3d";
     let alpha = 1;
@@ -59,6 +61,7 @@
     let selected = -1;
     let highlight;
     let rings;
+    let marks;
     let frame = 0;
     let destroyed = false;
     // Until someone moves or zooms the picture, it keeps everything in the window.
@@ -68,7 +71,7 @@
     const labels = nodes.map(({ label }) => shorten(label));
     const diagram = () => form === "diagram";
     /** The picture as it is now (see picture). */
-    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
+    const state = () => ({ nodes, edges, kinds, labels, visible, shown, form, points, boxes, routes: morph ? NO_ROUTES : routes, heads: morph || !diagram() ? undefined : heads, quiet: Boolean(scene.flow), camera, width, height, room, hover, selected, highlight, rings, marks, groups, widths, sizes, pinned, degree, neighbors, place: morph ? current : undefined });
 
     function connect() {
       for (const set of neighbors) set.clear();
@@ -160,6 +163,7 @@
     /** Draws the picture as it is now through a pen. */
     const paint = (pen) => picture(pen, { ...state(), look: theme(), measure });
 
+    let percent = 0;
     function draw(time) {
       frame = 0;
       if (destroyed) return;
@@ -173,6 +177,8 @@
         if (progress >= 1) glide = undefined;
         redraw();
       }
+      // The zoom in percent, said when it changes.
+      if (Math.round(camera.zoom * 100) !== percent) onZoom(percent = Math.round(camera.zoom * 100));
       if (turn) {
         const progress = still() ? 1 : Math.min(1, (time - turn.start) / turn.duration);
         const ease = 1 - (1 - progress) ** 3;
@@ -341,7 +347,12 @@
       const found = hit(x, y);
       if (found >= 0) onOpen(found);
     });
-    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    canvas.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      const { x, y } = local(event);
+      const found = hit(x, y);
+      if (found >= 0) onFocus(found);
+    });
     canvas.addEventListener("pointerleave", () => {
       over = false;
       redraw();
@@ -492,6 +503,16 @@
         if (diagram()) arrive(before.map((start, index) => (start && boxes[index] ? start : undefined)));
         else reheat(0.45);
       },
+      /** The groups as areas: [{ label, text, tint? }] by the index of the group, or nothing. */
+      groups(values) {
+        groups = values;
+        redraw();
+      },
+      /** How thick each relation is, by the index of the edge: 0, 1, or 2; or nothing. */
+      widths(values) {
+        widths = values;
+        redraw();
+      },
       /** Sizes the nodes by a number each, or all the same without. */
       size(values) {
         sizes = values ? { values, most: Math.max(...values, 0) } : undefined;
@@ -516,6 +537,11 @@
       /** A ring around nodes, by index: { color, width }, or nothing. */
       rings(values) {
         rings = values;
+        redraw();
+      },
+      /** Relations that stand out, by the index of the edge: Map(index => color), or nothing. */
+      marks(values) {
+        marks = values?.size ? values : undefined;
         redraw();
       },
       /** Starts the layout again and lets go of every node that was put somewhere. */

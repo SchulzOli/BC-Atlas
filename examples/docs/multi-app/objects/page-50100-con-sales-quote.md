@@ -21,7 +21,7 @@ The page CON Sales Quote of the app Contoso Sales has 1 member in 32 lines. It c
 
 ## Inside
 
-Layer 4: its procedures, triggers, and events, and what each of them does.
+Its procedures, triggers, and events, and what each of them does.
 
 | Member | Kind | Lines | Complexity | Does |
 | --- | --- | ---: | ---: | --- |

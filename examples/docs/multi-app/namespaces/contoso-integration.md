@@ -1,6 +1,6 @@
 # Namespace Contoso.Integration
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace Contoso.Integration holds 2 objects (2 codeunits). It depends on 2 other namespaces, and none depends on it.
 

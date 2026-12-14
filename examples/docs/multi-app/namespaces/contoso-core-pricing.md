@@ -1,6 +1,6 @@
 # Namespace Contoso.Core.Pricing
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace Contoso.Core.Pricing holds 3 objects (2 codeunits, 1 interface). It depends on 1 other namespace, and 1 other namespace depends on it.
 

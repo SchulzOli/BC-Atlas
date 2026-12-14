@@ -27,7 +27,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input type="search" id="search" placeholder="Find" aria-label="Find a node" autocomplete="off" spellcheck="false">
     </label>
-    <button class="tool" id="check-button" aria-pressed="false" title="Show the findings on the map (C)">Check<span class="count" id="check-count" hidden></span></button>
+    <button class="tool" id="check-button" aria-pressed="false" title="The findings of the check as a list (C)">Check<span class="count" id="check-count" hidden></span></button>
     <button class="tool menu" id="story-button" data-menu="story" aria-haspopup="true" aria-expanded="false" title="Walk through the map step by step">Story</button>
     <button class="tool menu" id="export-button" data-menu="export" aria-haspopup="true" aria-expanded="false" title="Save what you see">Export</button>
     <button class="tool status" id="sync-button" data-menu="sync" aria-haspopup="true" aria-expanded="false" title="What the map is read from"><i class="dot" aria-hidden="true"></i><span id="sync-text">Reading</span></button>
@@ -37,12 +37,15 @@
     <div id="graph"></div>
     <div id="list" role="region" aria-label="The map as a list" tabindex="-1" hidden></div>
     <div id="message" role="status"></div>
+    <div id="notes" aria-label="What is missing or left out"></div>
     <!-- Top left: where the map looks. -->
     <div id="where" class="corner">
       <div class="segments float" id="levels" role="radiogroup" aria-label="Level: how close"></div>
       <button class="pill float menu" id="viewpoint-button" data-menu="viewpoint" aria-haspopup="true" aria-expanded="false" title="Which elements and relationships show"><span>Viewpoint</span><b id="viewpoint-name">Layered</b></button>
       <button class="pill float menu" id="status-button" data-menu="status" aria-haspopup="true" aria-expanded="false" title="What the colors say"><span>Status</span><b id="status-name">None</b></button>
+      <button class="pill float menu" id="compare-button" data-menu="compare" aria-haspopup="true" aria-expanded="false" title="Compare the working copy with another state of Git"><span>Compare</span><b id="compare-name">Off</b></button>
       <button class="pill float menu" id="filter-button" data-menu="filter" aria-haspopup="true" aria-expanded="false" title="Scope, focus, elements, relationships, and state (F)"><b>Filter</b></button>
+      <span id="shows" class="pill float" aria-live="polite" hidden></span>
       <nav id="trail" class="pill float" aria-label="Where the map is" hidden></nav>
       <div id="chips" class="chips" aria-label="Active filters"></div>
     </div>
@@ -55,13 +58,13 @@
         <button role="radio" data-form="list" aria-checked="false" title="A table of the same nodes, grouped like the map (4)">List</button>
       </div>
     </div>
-    <aside id="legend" class="float" aria-label="Legend" hidden></aside>
     <aside id="inspector" class="float" aria-label="Selected node" aria-live="polite" hidden></aside>
     <div id="zoom" class="float" role="group" aria-label="Zoom">
       <button data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">+</button>
       <button data-zoom="out" title="Zoom out (-)" aria-label="Zoom out">−</button>
+      <button data-zoom="reset" id="zoom-level" title="The zoom: a click sets 100%" aria-label="Zoom, in percent">100%</button>
       <button data-zoom="fit" title="Show everything (0)" aria-label="Show everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button data-menu="view" aria-haspopup="true" aria-expanded="false" title="Group, size, arrange again" aria-label="Group, size, arrange again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      <button data-menu="view" aria-haspopup="true" aria-expanded="false" title="Display: group, tint, size, ring, line" aria-label="Display: group, tint, size, ring, line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </div>
     <section id="story" class="float" aria-label="Story" aria-live="polite" hidden></section>
   </main>

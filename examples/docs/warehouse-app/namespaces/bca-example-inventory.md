@@ -1,6 +1,6 @@
 # Namespace BCA.Example.Inventory
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace BCA.Example.Inventory holds 4 objects (1 codeunit, 1 enum, 1 interface, 1 table). It depends on no other namespace, and 2 other namespaces depend on it.
 

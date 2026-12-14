@@ -1,6 +1,6 @@
 # Namespace BCA.Example.UI
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace BCA.Example.UI holds 3 objects (1 codeunit, 1 page, 1 pageextension). It depends on 1 other namespace, and 1 other namespace depends on it.
 

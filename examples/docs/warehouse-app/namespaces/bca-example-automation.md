@@ -1,6 +1,6 @@
 # Namespace BCA.Example.Automation
 
-[System](../README.md) › Layer 2: namespaces
+[System](../README.md) › Namespaces
 
 The namespace BCA.Example.Automation holds 2 objects (1 codeunit, 1 permissionset). It depends on 2 other namespaces, and none depends on it.
 

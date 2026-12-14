@@ -28,7 +28,7 @@ test("the layers are pages from the system down to each procedure, and every lin
   assert.deepEqual(manifest.counts, { apps: 3, namespaces: 4, objects: 12, relations: 26, findings: { error: 0, warning: 1, info: 7 } });
   assert.deepEqual(manifest.files, [...files.keys()].sort(), "the manifest lists every file, itself included");
 
-  // Layer 0: the system, with its picture, and the way down to every layer.
+  // The system, with its picture, and the way down to every layer.
   const system = files.get("README.md");
   assert.match(system, /^# multi-app\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Landscape\]\(system\.svg\)/u);
   assert.match(files.get("system.svg"), /^<svg /u);
@@ -37,14 +37,14 @@ test("the layers are pages from the system down to each procedure, and every lin
   assert.match(system, /\| \[Information Structure\]\(views\/information\.md\) \| 8 \| 9 \| Data objects and the code that reads, writes, relates, and extends them\. \|/u);
   assert.match(system, /- \[What to fix\]\(stories\/fix\.md\)/u);
 
-  // Layers 1 and 2: an app and a namespace, each explained, drawn, and linked to its objects.
+  // An app and a namespace, each explained, drawn, and linked to its objects.
   const namespace = files.get("namespaces/contoso-core-items.md");
-  assert.ok(namespace.startsWith("# Namespace Contoso.Core.Items\n\n[System](../README.md) › Layer 2: namespaces\n\nThe namespace Contoso.Core.Items holds 3 objects (2 tables, 1 page). It depends on no other namespace, and 3 other namespaces depend on it.\n"));
+  assert.ok(namespace.startsWith("# Namespace Contoso.Core.Items\n\n[System](../README.md) › Namespaces\n\nThe namespace Contoso.Core.Items holds 3 objects (2 tables, 1 page). It depends on no other namespace, and 3 other namespaces depend on it.\n"));
   assert.ok(namespace.includes("![Contoso.Core.Items](contoso-core-items.svg)"));
   assert.ok(namespace.includes("| [CON Item](../objects/table-50000-con-item.md) | table | 50000 | 17 | 1 | 4 |  |"));
   assert.ok(files.get("apps/contoso-core.md").includes("## Namespaces\n\n[Contoso.Core.Items](../namespaces/contoso-core-items.md), [Contoso.Core.Pricing](../namespaces/contoso-core-pricing.md)\n"));
 
-  // Layers 3 and 4: an object, the way up, what it uses, and what each procedure does.
+  // An object, the way up, what it uses, and what each procedure does.
   const object = files.get("objects/codeunit-50201-con-item-sync.md");
   assert.ok(object.startsWith("# codeunit 50201 CON Item Sync\n\n[System](../README.md) › [Contoso Integration](../apps/contoso-integration.md) › [Contoso.Integration](../namespaces/contoso-integration.md)\n"));
   assert.match(object, /The codeunit CON Item Sync of the app Contoso Integration has 1 member in 10 lines\. It reads, uses, writes 1 other object, and nothing in this workspace uses it\./u);
@@ -76,8 +76,8 @@ test("the pages say how it is connected: the apps and the namespaces, and what d
   const { files } = await buildLayers(new Workspace(multi, {}, { live: false }));
   // The first page leads there: how it works, how it is connected, down the layers.
   const start = files.get("README.md");
-  assert.ok(start.includes("\n## Start here\n\n1. **How it works**: the picture above, and [what is in it](views/landscape.md).\n2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.\n3. **Down the layers**: from the apps to each procedure, below.\n"));
-  assert.ok(start.indexOf("## Start here") < start.indexOf("## Layers"));
+  assert.ok(start.includes("\n## Start here\n\n1. **How it works**: the picture above, and [what is in it](views/landscape.md).\n2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.\n3. **Down the levels**: from the apps to each procedure, below.\n"));
+  assert.ok(start.indexOf("## Start here") < start.indexOf("## Levels"));
 
   const connected = files.get("architecture.md");
   assert.ok(connected.startsWith("# How it is connected\n\n[System](README.md) › How it is connected\n\n3 apps, 4 namespaces.\n"));

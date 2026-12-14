@@ -1,6 +1,6 @@
 # App Contoso Integration
 
-[System](../README.md) › Layer 1: apps
+[System](../README.md) › Apps
 
 The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other apps, and none depends on it.
 

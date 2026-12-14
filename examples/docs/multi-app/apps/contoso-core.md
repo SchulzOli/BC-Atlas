@@ -1,6 +1,6 @@
 # App Contoso Core
 
-[System](../README.md) › Layer 1: apps
+[System](../README.md) › Apps
 
 The app Contoso Core holds 6 objects (2 codeunits, 2 tables, 1 interface, 1 page). It depends on no other app, and 2 other apps depend on it.
 

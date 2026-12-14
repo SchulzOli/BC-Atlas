@@ -35,6 +35,8 @@ export function numbers(tiles) {
 export function behind(atlas, found, go) {
   if (go.area === "setup") return atlas.sources.length;
   if (go.story) return atlas.stories.find(({ id }) => id === go.story)?.steps.length ?? 0;
+  // Check opens the findings as a table.
+  if (go.check === "list") return S.findingsTable(atlas, found, { ...S.DEFAULTS, ...go }).rows.length;
   return S.scene(atlas, found, { ...S.DEFAULTS, ...go }).entries.length;
 }
 
@@ -43,7 +45,7 @@ test("every number of Start leads to the nodes or the findings behind it", async
     const atlas = await example(name).atlas();
     const found = S.index(atlas);
     const tiles = S.dashboard(atlas, found);
-    assert.deepEqual(tiles.map(({ tile }) => tile), S.DASHBOARD.map(({ tile }) => tile), `${name}: the tiles of a project that names none`);
+    assert.deepEqual(tiles.map(({ tile }) => tile), S.DASHBOARD.map(({ tile }) => tile).filter((tile) => tile !== "hotspots"), `${name}: the tiles of a project that names none`);
     const all = numbers(tiles);
     assert.ok(all.length > 10, `${name}: Start has numbers`);
     for (const { tile, id, count, go } of all) {
@@ -66,17 +68,19 @@ test("a number counts what the map shows behind it", async () => {
   assert.equal(S.scene(atlas, found, { ...S.DEFAULTS, ...tiles.guides.guides.go }).entries.filter(({ node }) => node.kind === "guide").length, 5);
   for (const level of tiles.map.levels) assert.equal(behind(atlas, found, level.go), level.nodes);
 
-  // A rule of the check is a state of the filter: the nodes it has a finding on.
+  // A rule of the check leads to its findings in the table, and is a state of the filter: the nodes it has a finding on.
   const multi = await example("multi-app").atlas();
   const index = S.index(multi);
   const todo = S.dashboard(multi, index).find(({ tile }) => tile === "todo");
   assert.deepEqual(todo.rules.map(({ id, severity, count }) => [id, severity, count]), [["undeclared-app-dependency", "warning", 1], ["undocumented-public-api", "info", 6], ["unresolved-references", "info", 1]]);
   const api = todo.rules[1];
-  const shown = S.scene(multi, index, { ...S.DEFAULTS, ...api.go }).entries.filter(({ node }) => node.kind === "object");
+  assert.deepEqual(api.go, { area: "map", check: "list", rule: api.id });
+  assert.equal(behind(multi, index, api.go), api.count);
+  const shown = S.scene(multi, index, { ...S.DEFAULTS, level: "objects", status: "health", state: api.id }).entries.filter(({ node }) => node.kind === "object");
   assert.equal(shown.length, api.count);
   for (const { node } of shown) assert.ok(index.findingsOf.get(index.position.get(node.id)).some(({ rule }) => rule === api.id));
-  // A finding of the project, on no node, is told where the findings are told step by step.
-  assert.equal(todo.rules[2].go.story, "fix");
+  // A finding of the project, on no node, is a row of the table too.
+  assert.equal(behind(multi, index, todo.rules[2].go), 1);
   // The same nodes on the command line.
   const view = await renderView(example("multi-app"), { level: "objects", state: [api.id], form: "list", format: "json" });
   assert.equal(view.counts.nodes, api.count);
@@ -153,22 +157,21 @@ test("in the exported file a click on a number shows its nodes on the map", { sk
     await page.goto(`file://${file}`);
     await page.waitForSelector("#start:not([hidden]) .tile");
     assert.equal(await page.getAttribute('#areas [data-area="start"]', "aria-current"), "true", "the file opens on Start");
-    assert.deepEqual(await page.$$eval("#start .tile", (tiles) => tiles.map((tile) => tile.dataset.tile)), S.DASHBOARD.map(({ tile }) => tile));
+    assert.deepEqual(await page.$$eval("#start .tile", (tiles) => tiles.map((tile) => tile.dataset.tile).filter((tile) => tile !== "hotspots")), S.DASHBOARD.map(({ tile }) => tile).filter((tile) => tile !== "hotspots"), "the hotspots show where Git has a history");
 
+    // A rule with findings opens the findings of the check, filtered by it.
     const count = Number(await page.innerText('#start [data-number="undocumented-public-api"] b'));
     await page.click('#start [data-number="undocumented-public-api"]');
-    await page.waitForSelector("#legend:not([hidden])");
-    assert.match(page.url(), /state=undocumented-public-api/u);
-    assert.match(await page.innerText("#chips"), /State: undocumented-public-api/u);
-    await page.click('#forms [data-form="list"]');
-    await page.waitForSelector("#list tbody tr[data-row]");
-    assert.equal(await page.$$eval("#list tbody tr[data-row]", (rows) => rows.length), count);
+    await page.waitForSelector("#list tbody tr[data-finding]");
+    assert.match(page.url(), /check=list&rule=undocumented-public-api/u);
+    assert.equal(await page.$$eval("#list tbody tr[data-finding]", (rows) => rows.length), count);
 
-    // Back on Start, the warnings lead to the node that has one.
+    // Back on Start, the warnings lead to the one finding that is a warning.
     await page.click('#areas [data-area="start"]');
     await page.click('#start [data-number="warning"]');
-    await page.waitForSelector("#list tbody tr[data-row]");
-    assert.equal(await page.$$eval("#list tbody tr[data-row]", (rows) => rows.length), 1);
+    await page.waitForSelector("#list tbody tr[data-finding]");
+    assert.match(page.url(), /check=list&sev=warning/u);
+    assert.equal(await page.$$eval("#list tbody tr[data-finding]", (rows) => rows.length), 1);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

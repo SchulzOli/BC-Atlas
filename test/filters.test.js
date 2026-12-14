@@ -210,10 +210,10 @@ test("in the page one panel holds every filter, and the active ones are chips ab
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const nodes = () => page.$eval("#legend .where span", (element) => Number(element.textContent.match(/^([\d,]+) node/u)[1].replace(",", "")));
+    const nodes = () => page.$eval("#shows", (element) => Number(element.textContent.match(/^([\d,]+)(?: of [\d,]+)? node/u)[1].replace(",", "")));
     const chips = () => page.$$eval("#chips .chip", (items) => items.map((item) => item.textContent.replace("×", "").trim()));
     await page.goto(`file://${file}#level=objects`);
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.equal(await nodes(), 13);
     assert.deepEqual(await chips(), []);
 
@@ -242,7 +242,8 @@ test("in the page one panel holds every filter, and the active ones are chips ab
     await page.click("#filter-button");
     await page.click('[data-filter-act="scope"]');
     await page.waitForSelector("#scope[open]");
-    assert.deepEqual(await page.$$eval("#scope .tree > details > summary span", (items) => items.map((item) => item.textContent)), ["Contoso Core", "Contoso Integration", "Contoso Sales"]);
+    assert.deepEqual(await page.$$eval("#scope .tree > details > summary span", (items) => items.map((item) => item.textContent)), ["Project multi-app"], "the project is the root");
+    assert.deepEqual(await page.$$eval('#scope [data-tier="app"] > summary span', (items) => items.map((item) => item.textContent)), ["Contoso Core", "Contoso Integration", "Contoso Sales"]);
     await page.uncheck('#scope [data-scope="app:Contoso Sales"]');
     await page.uncheck('#scope [data-scope="module:Contoso.Core.Pricing"]');
     await page.click('#scope button[value="apply"]');
@@ -269,7 +270,7 @@ test("in the page one panel holds every filter, and the active ones are chips ab
     const { snapshot } = await renderSnapshotHtml(new Workspace(project, {}, { live: false }));
     const id = (label, type) => snapshot.atlas.nodes.find((node) => node.label === label && (!type || node.type === type)).id;
     await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", focus: id("CON Quote Export"), sel: id("CON Price Group") })}`);
-    await page.waitForSelector("#legend:not([hidden])");
+    await page.waitForSelector("#shows:not([hidden])");
     assert.deepEqual(await chips(), ["Near CON Quote Export"]);
     await page.goto(`file://${file}#${new URLSearchParams({ level: "objects", focus: id("CON Quote Export"), path: id("CON Price Group") })}`);
     await page.waitForFunction(() => document.querySelector("#chips .chip")?.textContent.startsWith("Path"));
