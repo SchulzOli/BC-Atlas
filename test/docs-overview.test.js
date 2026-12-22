@@ -10,6 +10,7 @@ import path from "node:path";
 import { buildLayers } from "../src/app/layers.js";
 import { layersProfile, parsePage } from "../src/app/layers-profile.js";
 import { firstSentence, table } from "../src/app/page-text.js";
+import { embedReadme, firstParagraph } from "../src/app/readme.js";
 import { isTestApp, shareText } from "../src/coverage.js";
 import { Workspace } from "../src/app/workspace.js";
 import { syncDocs } from "../src/commands/docs.js";
@@ -297,4 +298,10 @@ test("a share is never rounded up to all, and an app that has tests is not an ap
   assert.equal(isTestApp("Shop Test", [page, codeunit("Test")]), true, "with a page to test with");
   assert.equal(isTestApp("Shop Quality", [codeunit("Test"), codeunit()]), true);
   assert.equal(isTestApp("Test Management", [page, codeunit()]), false, "a name alone is not enough");
+});
+
+test("a README keeps no comment, also not one that is left when another is cut out", () => {
+  assert.equal(firstParagraph("One <!-- a --> two <!-- b --> three.\n"), "One two three.");
+  assert.equal(firstParagraph("One <!<!-- a -->-- b --> two <!-- c\nd --> three.\n"), "One two three.");
+  assert.doesNotMatch(embedReadme("Text <!<!-- a -->-- b\nhidden", { folder: "/p", page: "/p/x.md" }), /<!--|hidden/u);
 });

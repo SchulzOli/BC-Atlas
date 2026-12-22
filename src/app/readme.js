@@ -59,11 +59,11 @@ function linesOf(text) {
       comment = false;
       line = line.slice(end + 3);
     }
-    line = line.replace(/<!--.*?-->/gu, "");
-    const start = line.indexOf("<!--");
-    if (start >= 0) {
-      comment = true;
-      line = line.slice(0, start);
+    // One comment after the other: what is left when one is cut out can be the start of the next.
+    for (let start = line.indexOf("<!--"); start >= 0; start = line.indexOf("<!--")) {
+      const end = line.indexOf("-->", start + 4);
+      comment = end < 0;
+      line = line.slice(0, start) + (comment ? "" : line.slice(end + 3));
     }
     // A heading underlined with === or ---.
     const under = /^ {0,3}(=+|-{2,})\s*$/u.exec(line);
