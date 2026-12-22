@@ -133,7 +133,7 @@ export async function syncDocs(input, values = {}) {
     warnings.push(...guides.warnings);
     return [...guides.files].map(([name, content]) => [`${GUIDES_FOLDER}/${name}`, content]);
   };
-  const built = await buildLayers(workspace, { pictures, profile, guideLink, addFiles });
+  const built = await buildLayers(workspace, { pictures, profile, output, guideLink, addFiles });
   const current = { ...(await syncFolder(output, built.files, known ? previous.files : [], { check })), manifest: built.manifest, atlas: built.atlas, files: built.files.size, fixed: built.fixed };
   const changed = [...current.written, ...current.removed];
   return {

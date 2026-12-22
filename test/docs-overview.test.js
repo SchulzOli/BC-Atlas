@@ -8,9 +8,10 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildLayers } from "../src/app/layers.js";
-import { layersProfile } from "../src/app/layers-profile.js";
+import { layersProfile, parsePage } from "../src/app/layers-profile.js";
 import { firstSentence, table } from "../src/app/page-text.js";
 import { Workspace } from "../src/app/workspace.js";
+import { syncDocs } from "../src/commands/docs.js";
 
 /** Runs with a folder that holds these files; an app.json is given as an object. */
 async function withProject(files, run) {
@@ -116,3 +117,133 @@ test("a table leaves out a column that says nothing, and a sentence ends where i
   assert.equal(firstSentence(undefined), "");
   assert.equal(firstSentence(`${"word ".repeat(50)}end`).at(-1), "…");
 });
+
+/** Three apps: what others build on, what is built on it, and the tests of both in an app of their own. */
+const SHOP = {
+  "base/app.json": app(1, "Shop Base", { brief: "What a shop has." }),
+  "base/src/Base.al": `table 50100 "SHP Shop" { fields { field(1; Code; Code[10]) { } } keys { key(PK; Code) { } } }
+table 50101 "SHP Unused" { fields { field(1; Code; Code[10]) { } } }
+interface "SHP Shipping" { procedure Ship(); }
+enum 50100 "SHP Carrier" { Extensible = true; value(0; None) { } }
+enum 50101 "SHP Fixed" { Extensible = false; value(0; None) { } }
+codeunit 50100 "SHP Shop Mgt."
+{
+    procedure Open(var Shop: Record "SHP Shop") begin OnAfterOpen(); end;
+    internal procedure Hidden() begin end;
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterOpen() begin end;
+    [InternalEvent(false)]
+    local procedure OnInside() begin end;
+}
+codeunit 50101 "SHP Internal" { Access = Internal; procedure Secret() begin end; }
+page 50100 "SHP Shops" { PageType = List; SourceTable = "SHP Shop"; UsageCategory = Lists; Caption = 'Shops'; }
+page 50101 "SHP Shop API" { PageType = API; SourceTable = "SHP Shop"; APIPublisher = 'contoso'; APIGroup = 'shop'; APIVersion = 'v1.0', 'v2.0'; EntityName = 'shop'; EntitySetName = 'shops'; }
+page 50102 "SHP Shop Part" { PageType = ListPart; SourceTable = "SHP Shop"; }
+`,
+  "web/app.json": app(2, "Shop Web", { dependencies: [uses(1, "Shop Base")] }),
+  "web/src/Web.al": `tableextension 50200 "SHW Shop" extends "SHP Shop" { fields { field(50200; Url; Text[100]) { } } }
+tableextension 50201 "SHW Customer" extends Customer { fields { field(50200; Url; Text[100]) { } } }
+codeunit 50200 "SHW Web"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SHP Shop Mgt.", 'OnAfterOpen', '', false, false)]
+    local procedure AfterOpen() begin end;
+}
+`,
+  "test/app.json": app(3, "Shop Tests", { dependencies: [uses(1, "Shop Base"), uses(2, "Shop Web")] }),
+  "test/src/Tests.al": `codeunit 50300 "SHT Shop Tests"
+{
+    Subtype = Test;
+    [Test]
+    procedure Opens()
+    var Shop: Record "SHP Shop"; Mgt: Codeunit "SHP Shop Mgt.";
+    begin Mgt.Open(Shop); end;
+}
+`
+};
+
+test("the page of an app is its profile: where to start, its data, what it offers, and what it changes", () => withProject(SHOP, async (folder) => {
+  const { files } = await build(folder);
+  const base = files.get("apps/shop-base.md");
+  // Only what the search finds: not the part, not the API.
+  assert.equal(section(base, "Entry points").split("\n\n")[1], "| Object | Type | Caption | Category |\n| --- | --- | --- | --- |\n| [SHP Shops](../objects/page-50100-shp-shops.md) | page | Shops | Lists |");
+  // The most used first, with the apps that use it.
+  const data = section(base, "Data").split("\n");
+  assert.equal(data[4], "| [SHP Shop](../objects/table-50100-shp-shop.md) | 1 | 6 | [Shop Tests](shop-tests.md), [Shop Web](shop-web.md) |");
+  assert.match(data[5], /^\| \[SHP Unused\]/u);
+  const offers = section(base, "For other apps");
+  assert.match(offers, /### APIs\n\n\| Object \| Address \|\n.+\n\| \[SHP Shop API\]\(.+\) \| `\/api\/contoso\/shop\/v1\.0, v2\.0\/shops` \|/u);
+  assert.match(offers, /### Events\n\n.+\n.+\n\| \[SHP Shop Mgt\.\]\(.+?\) \| `OnAfterOpen` \| /u);
+  assert.match(offers, /\[SHP Carrier\]/u);
+  // What is internal is nothing another app can use.
+  assert.doesNotMatch(offers, /SHP Internal|SHP Fixed|Hidden|OnInside/u);
+  assert.equal(section(base, "Extends"), undefined);
+
+  const web = files.get("apps/shop-web.md");
+  assert.match(section(web, "Extends"), /\| \[?SHP Shop\]?.* \| table \| \[Shop Base\]\(shop-base\.md\) \| \[SHW Shop\]/u);
+  assert.match(section(web, "Extends"), /\| Customer \| table \| .+ \| \[SHW Customer\]/u);
+  assert.equal(section(web, "Data"), undefined, "a section with nothing to say is left out");
+  // An app of tests offers nothing.
+  assert.equal(section(files.get("apps/shop-tests.md"), "For other apps"), undefined);
+  assert.match(base, /\| Folder \| `base` \|/u);
+}));
+
+test("a long table of the profile names the first, and says how many more there are", () => withProject({
+  "app.json": app(1, "Many"),
+  "Many.al": Array.from({ length: 30 }, (_, at) => `table ${50100 + at} "Many ${at}" { fields { field(1; Code; Code[10]) { } } }`).join("\n")
+}, async (folder) => {
+  const many = (await build(folder)).files.get("apps/many.md");
+  assert.equal(section(many, "Data").match(/^\| \[/gmu).length, 25);
+  assert.match(many, /\n\nAnd 5 more, in \[Objects\]\(#objects\)\.\n/u);
+  const german = (await build(folder, { profile: layersProfile({ language: "de" }) })).files.get("apps/many.md");
+  assert.match(german, /\n\nUnd 5 weitere, unter \[Objekte\]\(#objekte\)\.\n/u);
+  assert.match(german, /\n## Daten\n\nDie Tabellen der App, die meistverwendeten zuerst\.\n/u);
+}));
+
+test("the README of an app is a part of its page, and its links lead to the same places", () => withProject({
+  ...SHOP,
+  "README.md": "[![build](https://example.com/b.svg)](https://example.com)\n\nThe *shop* of [Contoso](https://example.com), in three apps. More text.\n",
+  "base/app.json": app(1, "Shop Base"),
+  "base/README.md": [
+    "---", "layout: page", "---", "<!-- a note", "of the team -->", "Shop Base", "=========", "", "Opens shops. Closes none.", "",
+    "## Objects", "", "See [how](docs/how.md#why), ![a picture](img/a.png \"A\"), [the web](../web/README.md), [code](../web), [out](https://example.com/x.md), and `[no](link.md)`.", "",
+    "| Type | Value |", "| --- | --- |", "| a | b |", "", "~~~al", "## no heading", "[no](link.md)", "~~~", "", "#### Deep", "", "<img src=\"img/b.png\">", "", "[ref]: docs/ref.md", "", "```", "never closed"
+  ].join("\r\n"),
+  "web/README.md": "_Generated by BC Atlas from the AL source. Do not edit; run `bca docs` again._\n"
+}, async (folder) => {
+  const { files } = await build(folder);
+  const page = files.get("apps/shop-base.md");
+  assert.equal(parsePage(page, "app").sections.find(({ title }) => title === "About").body, [
+    "Opens shops. Closes none.", "", "### Objects", "",
+    "See [how](../../../base/docs/how.md#why), ![a picture](../../../base/img/a.png \"A\"), [the web](shop-web.md), [code](shop-web.md), [out](https://example.com/x.md), and `[no](link.md)`.", "",
+    "| Type | Value |", "| --- | --- |", "| a | b |", "", "~~~al", "## no heading", "[no](link.md)", "~~~", "", "##### Deep", "", "<img src=\"../../../base/img/b.png\">", "", "[ref]: ../../../base/docs/ref.md", "", "```", "never closed", "```"
+  ].join("\n"));
+  // What follows is there, also after a fence nobody closed.
+  assert.ok(section(page, "Entry points") && section(page, "Objects"));
+  // Without a brief, the list says how the README begins; the first page how the one of the repository does.
+  const start = files.get("README.md");
+  assert.match(start, /\| \[Shop Base\]\(apps\/shop-base\.md\) \| Opens shops\. \|/u);
+  assert.match(start, /\n\nThe shop of Contoso, in three apps\. More text\.\n\n/u);
+  assert.match(start, /\| README \| the repository, Shop Base \|/u, "a README bca docs wrote is none of the team");
+  assert.equal(section(files.get("apps/shop-web.md"), "About"), undefined);
+
+  // Somewhere else, under another name, in German: the links follow, and the words of the team stay.
+  const other = (await build(folder, { output: path.join(folder, "wiki"), profile: layersProfile({ language: "de", names: { apps: "a/b/{name}.md" } }) })).files.get("a/b/shop-base.md");
+  assert.match(other, /\n## Über die App\n\nOpens shops/u);
+  assert.match(other, /\[how\]\(\.\.\/\.\.\/\.\.\/base\/docs\/how\.md#why\).+\[the web\]\(shop-web\.md\)/u);
+  assert.match(other, /\n\| Type \| Value \|\n/u);
+  // And a profile leaves the section out.
+  assert.equal(section((await build(folder, { profile: layersProfile({ sections: { app: ["Objects"] } }) })).files.get("apps/shop-base.md"), "About"), undefined);
+}));
+
+test("bca docs into the folder of the app does not read back what it wrote", () => withProject({
+  "app.json": app(1, "Lending"), "src/Loans.al": LOANS
+}, async (folder) => {
+  assert.equal((await syncDocs(folder, { output: folder, pictures: "none" })).inSync, true);
+  assert.equal((await syncDocs(folder, { output: folder, pictures: "none", check: true })).inSync, true);
+  // A README of the team is a source: when it changes, the pages are behind.
+  const docs = path.join(folder, "docs", "atlas");
+  await syncDocs(folder, { output: docs, pictures: "none" });
+  writeFileSync(path.join(folder, "README.md"), "# Lending\n\nWho has what.\n");
+  const behind = await syncDocs(folder, { output: docs, pictures: "none", check: true });
+  assert.deepEqual([behind.inSync, behind.changed.sort()], [false, ["README.md", "apps/lending.md"]]);
+}));

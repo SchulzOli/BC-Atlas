@@ -12,9 +12,23 @@ The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other
 | --- | --- |
 | Publisher | BC Atlas contributors |
 | Version | 1.0.0.0 |
+| Folder | `integration` |
+| ID ranges | 50200–50299 |
+| Runtime | 13.0 |
 | Objects | 2 |
 
 ![Contoso Integration](contoso-integration.svg)
+
+## For other apps
+
+What is public: another app can call it, subscribe to it, or implement it.
+
+### Public procedures
+
+| Codeunit | Purpose | Procedures |
+| --- | --- | --- |
+| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) |  | `Sync` |
+| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | Hands a quote over to another system, with its amount up to date. | `Export` |
 
 ## Namespaces
 

@@ -174,7 +174,7 @@ test("titles and language: other headings, and the fixed headings and labels in 
 
   const { files } = await build({ language: "de", titles: { Findings: "Auffälligkeiten" } });
   const readme = files.get("README.md");
-  assert.match(readme, /^# multi-app\n\n12 objects in 3 apps/u);
+  assert.match(readme, /^# multi-app\n\nQuotes for customers, .+\n\n12 objects in 3 apps/u);
   assert.deepEqual(headings(readme), ["Einstieg", "Ebenen", "Apps", "Namespaces", "Sichten", "Rundgänge", "Auffälligkeiten", "Gelesen aus"]);
   assert.match(readme, /\| Ebene \| Anzahl \| Wo \|\n\| --- \| ---: \| --- \|\n\| System \| 1 \| diese Seite \|\n\| Apps \| 3 \| \[unten\]\(#apps\) \|\n\| Namespaces \| 4 \| \[unten\]\(#namespaces\) \|\n\| Objekte \| 12 \| über die Seiten der Apps und der Namespaces \|/u);
   assert.match(readme, /\n2\. \*\*\[Wie es zusammenhängt\]\(architecture\.md\)\*\*: /u);
@@ -261,7 +261,7 @@ test("templates: a page is laid out by the template of its kind, and a template 
     writeFileSync(path.join(folder, "docs", "templates", "app.md"), "# {{title}}\n\n{{owner}}\n");
     await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md holds the placeholder \{\{owner\}\}, which is not known\. A template has: \{\{title\}\}, \{\{summary\}\}, \{\{picture\}\}, \{\{sections\}\}, \{\{footer\}\}, \{\{section "<name>"\}\}, \{\{body "<name>"\}\}, \{\{name\}\}/u);
     writeFileSync(path.join(folder, "docs", "templates", "app.md"), "# {{title}}\n\n{{section \"Inside\"}}\n");
-    await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md asks for the section "Inside" \(\{\{section "Inside"\}\}\), which the page of an app does not have; it has: Namespaces, Depends on/u);
+    await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md asks for the section "Inside" \(\{\{section "Inside"\}\}\), which the page of an app does not have; it has: About, Entry points, User guides, Data, For other apps, Extends, Namespaces, Depends on/u);
     assert.match(readFileSync(path.join(folder, "pages", "apps", "contoso-core.md"), "utf8"), /^# App Contoso Core\n/u);
     writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ docs: { templates: "docs/none" } }));
     await assert.rejects(syncLayers(folder, {}), /docs\.templates in \.bca\.json: the folder docs\/none is not found in the project/u);

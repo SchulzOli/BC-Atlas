@@ -8,9 +8,55 @@ The app BC Atlas Warehouse Example holds 9 objects (3 codeunits, 1 enum, 1 inter
 | --- | --- |
 | Publisher | BC Atlas contributors |
 | Version | 1.0.0.0 |
+| Runtime | 13.0 |
 | Objects | 9 |
 
 ![BC Atlas Warehouse Example](bc-atlas-warehouse-example.svg)
+
+## Entry points
+
+What a user finds with the search of Business Central, and the role centers.
+
+| Object | Type | Category |
+| --- | --- | --- |
+| [Warehouse Requests](../objects/page-50110-warehouse-requests.md) | page | Lists |
+
+## User guides
+
+How it is used, from the AL UI tests.
+
+- [Create a new Warehouse Request](../guides/warehouse-request-create.md) (Purchasing Agent)
+- [Process an existing warehouse request from the request list](../guides/warehouse-request-process.md) (Warehouse Worker)
+
+## Data
+
+The tables of the app, the most used first.
+
+| Table | Fields | Used by |
+| --- | ---: | ---: |
+| [Warehouse Request](../objects/table-50100-warehouse-request.md) | 3 | 4 |
+
+## For other apps
+
+What is public: another app can call it, subscribe to it, or implement it.
+
+### Events
+
+| Object | Events |
+| --- | --- |
+| [Warehouse Processor](../objects/codeunit-50101-warehouse-processor.md) | `OnRequestProcessed` |
+
+### Interfaces and extensible enums
+
+| Object | Type |
+| --- | --- |
+| [Handles Warehouse Activity](../objects/interface-handles-warehouse-activity.md) | interface |
+
+### Public procedures
+
+| Codeunit | Procedures |
+| --- | --- |
+| [Warehouse Processor](../objects/codeunit-50101-warehouse-processor.md) | `Process` |
 
 ## Namespaces
 

@@ -19,6 +19,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { UsageError } from "../cli/errors.js";
 import { relative } from "./page-text.js";
+import { fences } from "./readme.js";
 
 /** The kinds of page `pages` and `names` speak of. */
 export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
@@ -35,7 +36,7 @@ export const LAYERS_SECTIONS = Object.freeze({
   readme: Object.freeze(["Start here", "Levels", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
   architecture: Object.freeze(["Apps", "Namespaces"]),
   findings: Object.freeze(["Error", "Warning", "Info"]),
-  app: Object.freeze(["Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
+  app: Object.freeze(["About", "Entry points", "User guides", "Data", "For other apps", "Extends", "Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
   object: Object.freeze(["Fields", "Values", "Inside", "Uses", "Used by", "User guides", "Findings"]),
   view: Object.freeze(["Findings"]),
@@ -261,7 +262,7 @@ export function profileInScope(profile, node) {
 const DE_HEADINGS = {
   "Start here": "Einstieg", Levels: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
-  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", Fields: "Felder", Values: "Werte", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
+  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", Fields: "Felder", About: "Über die App", "Entry points": "Einstiegspunkte", Data: "Daten", "For other apps": "Für andere Apps", Extends: "Erweitert", Values: "Werte", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
 };
 const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
@@ -269,12 +270,13 @@ const DE_COLUMNS = {
   Fact: "Merkmal", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Level: "Ebene",
   Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
   "No.": "Nr.", Field: "Feld", Value: "Wert", Caption: "Beschriftung", Purpose: "Zweck", Notes: "Bemerkung", Implementation: "Implementierung",
+  Category: "Kategorie", Table: "Tabelle", Fields: "Felder", Address: "Adresse", Events: "Ereignisse", Procedures: "Prozeduren", With: "Durch", "Other apps that use it": "Andere Apps, die es verwenden",
   View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
 };
 /** The cells below these columns that are words of BC Atlas, not of the source. */
 const DE_CELLS = {
-  "Fact|Value": { Type: "Typ", Caption: "Beschriftung", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Objects: "Objekte" },
+  "Fact|Value": { Type: "Typ", Caption: "Beschriftung", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Folder: "Ordner", "ID ranges": "ID-Bereiche", Objects: "Objekte" },
   "Level|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
     "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of the apps and the namespaces": "über die Seiten der Apps und der Namespaces", "inside the page of each object": "auf der Seite jedes Objekts" }
 };
@@ -283,6 +285,15 @@ const DE_LINES = {
   "Its procedures, triggers, and events, and what each of them does.": "Seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
   "The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.": "Das System vom Ganzen bis zur einzelnen Prozedur, auf den Ebenen der Karte. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
   "The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.": "Dasselbe System auf jeder Ebene, in jedem Viewpoint und nach jedem Status: jede Sicht ist ein Teil des einen Graphen.",
+  "What a user finds with the search of Business Central, and the role centers.": "Was ein Benutzer mit der Suche von Business Central findet, und die Rollencenter.",
+  "No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.": "Keine Seite und kein Bericht hat eine `UsageCategory`, die Suche von Business Central findet also nichts. Diese Seiten öffnet keine andere Seite.",
+  "How it is used, from the AL UI tests.": "Wie sie verwendet wird, aus den AL-UI-Tests.",
+  "The tables of the app, the most used first.": "Die Tabellen der App, die meistverwendeten zuerst.",
+  "What is public: another app can call it, subscribe to it, or implement it.": "Was öffentlich ist: eine andere App kann es aufrufen, abonnieren oder implementieren.",
+  "The objects of other apps this app changes.": "Die Objekte anderer Apps, die diese App ändert.",
+  "### Events": "### Ereignisse",
+  "### Interfaces and extensible enums": "### Interfaces und erweiterbare Enums",
+  "### Public procedures": "### Öffentliche Prozeduren",
   "Walks through the system, step by step.": "Rundgänge durch das System, Schritt für Schritt.",
   "The checks found nothing.": "Die Prüfungen haben nichts gefunden.",
   "An app is what is built and installed as one. A line is what one app uses of another: declared in app.json, undeclared (used, but not named there), or unresolved (not found anywhere).": "Eine App ist, was als Ganzes gebaut und installiert wird. Eine Linie ist, was eine App von einer anderen verwendet: deklariert in app.json, nicht deklariert (verwendet, aber dort nicht genannt) oder nicht aufgelöst (nirgends gefunden).",
@@ -292,6 +303,7 @@ const DE_LINES = {
 /** Lines of which a part comes from the source. */
 const DE_PATTERNS = [
   [/^(\[layers\.json\]\([^)]*\)) lists what this folder holds\.$/u, "$1 listet auf, was dieser Ordner enthält."],
+  [/^And ([\d,]+) more, in \[Objects\]\((.+)\)\.$/u, "Und $1 weitere, unter [Objekte]($2)."],
   [/^ {2}- Fix: /u, "  - Lösung: "],
   [/^ {2}- On: /u, "  - Betrifft: "],
   [/^ {2}- Source: /u, "  - Quelle: "]
@@ -356,11 +368,8 @@ export function parsePage(text, kind) {
     end = from;
   }
   const heads = [];
-  let fenced = false;
-  for (let at = 1; at < end; at++) {
-    if (lines[at].startsWith("```")) fenced = !fenced;
-    if (!fenced && lines[at].startsWith("## ")) heads.push(at);
-  }
+  const code = fences();
+  for (let at = 1; at < end; at++) if (!code(lines[at]) && lines[at].startsWith("## ")) heads.push(at);
   const lead = lines.slice(1, heads[0] ?? end);
   const pictures = lead.filter((line) => PICTURE.test(line));
   return {
@@ -455,12 +464,13 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
       const text = !image && called.get(source)?.[0] === label ? called.get(source)[1] : label;
       return `${image}[${text}](${relative(target, outside ? source : to.get(source))}${hash === undefined ? "" : `#${hash}`})`;
     });
-    const made = (block) => relink(words ? translate(block, words) : block).replace(/\n{3,}/gu, "\n\n").replace(/^\n+|\n+$/gu, "");
+    const made = (block, own = false) => relink(words && !own ? translate(block, words) : block).replace(/\n{3,}/gu, "\n\n").replace(/^\n+|\n+$/gu, "");
     const heading = page.kind === "readme" ? profile.titles.README ?? parsed.title
       : FIXED_TITLES[page.kind] ? title(kind, parsed.title)
         : words && ["app", "namespace"].includes(kind) ? parsed.title.replace(/^(App|Namespace) /u, (_, holder) => `${words.holders[holder]} `) : parsed.title;
     const parts = { title: heading, summary: made(parsed.summary), plain: made(parsed.plain), picture: made(parsed.picture), footer: made(parsed.footer) };
-    const bodies = new Map(sections.map((section) => [section.title, made(section.body)]));
+    // What a team wrote itself stays in its words.
+    const bodies = new Map(sections.map((section) => [section.title, made(section.body, kind === "app" && section.title === "About")]));
     const whole = (section) => `## ${section.heading}${bodies.get(section.title) ? `\n\n${bodies.get(section.title)}` : ""}`;
     const template = profile.templates[kind];
     if (!template) {

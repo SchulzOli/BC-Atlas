@@ -1,5 +1,7 @@
 # multi-app
 
+Quotes for customers, from the items of Contoso Core to the systems that take them over.
+
 12 objects in 3 apps, 26 relations. Health passed: 0 errors, 1 warning, 7 info.
 
 ![Landscape](system.svg)
@@ -82,6 +84,7 @@ Walks through the system, step by step.
 | app.json | Contoso Core 1.0.0.0, Contoso Integration 1.0.0.0, Contoso Sales 1.0.0.0 |
 | Symbol packages | none |
 | Settings | no .bca.json; defaults |
+| README | the repository, Contoso Core |
 
 [layers.json](layers.json) lists what this folder holds.
 

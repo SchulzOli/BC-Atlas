@@ -12,9 +12,65 @@ The app Contoso Core holds 6 objects (2 codeunits, 2 tables, 1 interface, 1 page
 | --- | --- |
 | Publisher | BC Atlas contributors |
 | Version | 1.0.0.0 |
+| Folder | `core` |
+| ID ranges | 50000–50099 |
+| Runtime | 13.0 |
 | Objects | 6 |
 
 ![Contoso Core](contoso-core.svg)
+
+## About
+
+Every other app of Contoso builds on this one, so a change here reaches all
+of them.
+
+### Why prices are calculated here
+
+A quote, an order, and an export must not calculate a price in three ways.
+**CON Pricing Mgt.** is the one place that does.
+
+- To **change** a price, subscribe to `OnAfterCalculate`.
+- To **replace** the calculation, implement `CON Price Calculation`.
+
+## Entry points
+
+No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.
+
+| Object | Type | Purpose |
+| --- | --- | --- |
+| [CON Item Card](../objects/page-50000-con-item-card.md) | page | Shows and edits one item. |
+
+## Data
+
+The tables of the app, the most used first.
+
+| Table | Purpose | Fields | Used by | Other apps that use it |
+| --- | --- | ---: | ---: | --- |
+| [CON Item](../objects/table-50000-con-item.md) | What Contoso sells, with its price and price group. | 4 | 4 | [Contoso Integration](contoso-integration.md), [Contoso Sales](contoso-sales.md) |
+| [CON Price Group](../objects/table-50001-con-price-group.md) | A discount that a group of items has in common. | 2 | 2 |  |
+
+## For other apps
+
+What is public: another app can call it, subscribe to it, or implement it.
+
+### Events
+
+| Object | Events | Other apps that use it |
+| --- | --- | --- |
+| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) | `OnAfterCalculate` | [Contoso Sales](contoso-sales.md) |
+
+### Interfaces and extensible enums
+
+| Object | Type | Purpose |
+| --- | --- | --- |
+| [CON Price Calculation](../objects/interface-con-price-calculation.md) | interface | How the price of an item is found. |
+
+### Public procedures
+
+| Codeunit | Purpose | Procedures | Other apps that use it |
+| --- | --- | --- | --- |
+| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) |  | `Calculate` | [Contoso Sales](contoso-sales.md) |
+| [CON Standard Pricing](../objects/codeunit-50010-con-standard-pricing.md) | The price of the item, less the discount of its price group. | `UnitPrice` |  |
 
 ## Namespaces
 

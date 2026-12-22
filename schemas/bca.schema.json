@@ -840,6 +840,12 @@
               "uniqueItems": true,
               "items": {
                 "enum": [
+                  "About",
+                  "Entry points",
+                  "User guides",
+                  "Data",
+                  "For other apps",
+                  "Extends",
                   "Namespaces",
                   "Depends on",
                   "Used by",
@@ -1163,6 +1169,12 @@
                     "uniqueItems": true,
                     "items": {
                       "enum": [
+                        "About",
+                        "Entry points",
+                        "User guides",
+                        "Data",
+                        "For other apps",
+                        "Extends",
                         "Namespaces",
                         "Depends on",
                         "Used by",
