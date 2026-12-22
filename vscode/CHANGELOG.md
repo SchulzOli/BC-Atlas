@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.32.0 - 2026-12-22
+
 - **The documentation gives an overview**: the first page leads with the
   apps, what each is for, and how much of it is documented; the page of an
   app holds its README, its entry points, its data, and what other apps can

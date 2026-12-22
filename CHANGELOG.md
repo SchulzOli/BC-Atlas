@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.32.0 - 2026-12-22
+
 - **The documentation says what things are for.** Every list has a
   **Purpose** column: the `/// <summary>` of an object, else its
   `AboutText`, `Description`, or caption; for an app the `brief` or
