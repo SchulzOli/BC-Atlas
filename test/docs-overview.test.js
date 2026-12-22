@@ -268,6 +268,11 @@ test("the first page leads with the apps, and says how much of each is documente
   assert.ok(index.indexOf("[SHP Carrier]") < index.indexOf("[SHW Customer]") && index.indexOf("[SHW Customer]") < index.indexOf("[SHP Fixed]"));
   assert.match(index, /\| \[SHW Web\]\(objects\/codeunit-50200-shw-web\.md\) \| codeunit \| 50200 \| \[Shop Web\]\(apps\/shop-web\.md\) \|/u);
 
+  // In German, and with a section renamed.
+  const german = (await build(folder, { profile: layersProfile({ language: "de", titles: { Documentation: "Doku" } }) })).files.get("README.md");
+  assert.match(german, /\[Doku\]\(#doku\) \|/u);
+  assert.match(german, /\| 0 von 10 \(0%\) \| 0 von 2 \(0%\) \|/u);
+
   // The lists can be left out: what named them is text.
   const bare = (await build(folder, { profile: layersProfile({ pages: { index: false, map: false } }) })).files;
   assert.ok(!bare.has("objects.md") && !bare.has("views.md"));

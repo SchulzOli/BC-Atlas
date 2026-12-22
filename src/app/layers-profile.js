@@ -316,12 +316,14 @@ const DE_PATTERNS = [
   [/^ {2}- On: /u, "  - Betrifft: "],
   [/^ {2}- Source: /u, "  - Quelle: "]
 ];
-const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS } };
+const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS, share: "$1 von $2 ($3)" } };
 
 const cellsOf = (line) => line.replace(/^\|\s?/u, "").replace(/\s?\|$/u, "").split(" | ");
 const isRule = (line) => /^\|(?: -{3}:? \|)+$/u.test(line ?? "");
 
 /** A block of a page with the fixed lines and labels in another language. */
+/** A cell that says how many of how many, as shareText() of src/coverage.js writes it. */
+const SHARE = /(?<=\| )([\d,]+) of ([\d,]+) \((\d+%)\)(?= \|)/u;
 function translate(text, words) {
   const lines = text.split("\n");
   let columns;
@@ -335,7 +337,10 @@ function translate(text, words) {
         columns = words.cells[head.join("|")];
         return `| ${head.map((name) => words.columns[name] ?? name).join(" | ")} |`;
       }
-      if (isRule(line) || !columns) return line;
+      if (isRule(line)) return line;
+      // How much is documented: "3 of 12 (25%)".
+      if (SHARE.test(line)) return line.replace(new RegExp(SHARE, "gu"), words.share);
+      if (!columns) return line;
       return `| ${cellsOf(line).map((value) => columns[value] ?? value).join(" | ")} |`;
     }
     columns = undefined;
@@ -463,7 +468,9 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
       const [where, hash] = href.split("#");
       if (!where) {
         if (!anchors.has(hash)) return whole;
-        return anchors.get(hash) ? `[${label}](#${anchor(anchors.get(hash).heading)})` : label;
+        const section = anchors.get(hash);
+        // A link that is the name of the section follows the section.
+        return section ? `[${label === section.title ? section.heading : label}](#${anchor(section.heading)})` : label;
       }
       const source = path.posix.normalize(path.posix.join(path.posix.dirname(file), where));
       // What is not a file of the layers stays where it is.

@@ -6,6 +6,29 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **The documentation says what things are for.** Every list has a
+  **Purpose** column: the `/// <summary>` of an object, else its
+  `AboutText`, `Description`, or caption; for an app the `brief` or
+  `description` of its `app.json`. The page of an object shows its fields or
+  values with captions and tooltips, and the summary of each procedure.
+- **The page of an app is its profile**: its entry points, user guides, and
+  data, what other apps can build on (APIs, events, interfaces, public
+  procedures) with the apps that do, and what it extends.
+- **The README next to an `app.json` is a part of the page of the app**, with
+  its links and pictures leading to the same files. The one of a repository
+  with many apps says on the first page what the system is. Both are part of
+  `bca docs --check`.
+- **The first page leads with the apps** and says where to start by what
+  someone wants. Every object by its name is on `objects.md`; every view and
+  story is on `views.md`.
+- **How much is documented, per app**: objects with a purpose, public
+  procedures with a summary, and pages with a user guide, on the first page
+  and in `bca check`. The page of an app says what to describe first.
+- **Changed in the profile (`docs` in `.bca.json`)**: the first page no
+  longer has the sections `Levels`, `Views`, and `Stories`: take them out of
+  `docs.sections.readme`. New kinds of pages are `index` (`objects.md`) and
+  `map` (`views.md`). The next `bca docs` writes most pages again.
+
 ## 0.31.0 - 2026-12-14
 
 - **A group shows its cohesion and its coupling.** Until now the area of a

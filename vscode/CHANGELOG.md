@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The documentation gives an overview**: the first page leads with the
+  apps, what each is for, and how much of it is documented; the page of an
+  app holds its README, its entry points, its data, and what other apps can
+  build on; and `objects.md` lists every object by its name.
+- **Changed in `.bca.json`**: `docs.sections.readme` no longer has `Levels`,
+  `Views`, and `Stories`; they are on `views.md`.
+
 ## 0.31.0 - 2026-12-14
 
 - **A group shows its cohesion and its coupling**: the fill of its area is
