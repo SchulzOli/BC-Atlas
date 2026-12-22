@@ -52,6 +52,12 @@ function declaredMemberLevel(declared) {
  *   app or object a point is in; uses connect objects or members.
  */
 export function analyzeVisibility(model) {
+  return analyzed.get(model) ?? analyzed.set(model, analyze(model)).get(model);
+}
+/** The map and the documentation of one model ask for the same answer. */
+const analyzed = new WeakMap();
+
+function analyze(model) {
   const objects = model.objects.filter((object) => !object.externalSymbol && !object.isBoundary && object.type !== "module" && Array.isArray(object.relations));
   const objectByKey = new Map(model.objects.map((object) => [object.key, object]));
   const inScope = new Set(objects.map(({ key }) => key));

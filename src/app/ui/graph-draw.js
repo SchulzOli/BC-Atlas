@@ -725,6 +725,23 @@
   const NO_ROUTES = new Map();
   const boxWidthOf = (textWidth) => Math.min(274, Math.max(64, textWidth + 44));
 
+  // The boxes of the last diagram. A status only colors the map, so the documentation draws the same graph once
+  // for each status; laying out hundreds of nodes again each time costs most of its time and memory.
+  let last;
+  const sameItems = (a, b, same) => a === b || (Boolean(a) && Boolean(b) && a.length === b.length && a.every((item, at) => same(item, b[at])));
+  const sameValue = (a, b) => a === b;
+  const sameNode = (a, b) => a.label === b.label && a.group === b.group && a.rank === b.rank && a.order === b.order;
+  const sameEdge = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  const sameHead = (a, b) => a.rank === b.rank && a.title === b.title;
+  function boxesOf(v, columns) {
+    const { nodes, edges, visible, shown, measure } = v;
+    if (!last || last.measure !== measure || !sameItems(last.nodes, nodes, sameNode) || !sameItems(last.edges, edges, sameEdge)
+      || !sameItems(last.visible, visible, sameValue) || !sameItems(last.shown, shown, sameValue) || !sameItems(last.columns, columns, sameHead)) {
+      last = { nodes, edges, visible, shown, measure, columns, laid: layered(nodes, edges, visible, shown, (index) => boxWidthOf(measure(v.labels[index])), columns) };
+    }
+    return last.laid;
+  }
+
   /**
    * A picture without a page: the scene laid out and drawn as SVG. The same
    * layouts and the same picture as on the canvas, settled before it is
@@ -772,7 +789,7 @@
       v.degree[to]++;
     }
     v.quiet = Boolean(scene.flow);
-    if (form === "diagram") Object.assign(v, layered(nodes, edges, v.visible, v.shown, (index) => boxWidthOf(v.measure(v.labels[index])), scene.columns));
+    if (form === "diagram") Object.assign(v, boxesOf(v, scene.columns));
     else {
       const next = random(nodes.length + edges.length * 7);
       const flat = form !== "3d";

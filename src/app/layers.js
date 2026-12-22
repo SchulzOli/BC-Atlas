@@ -25,6 +25,7 @@ import { appFacts, appProfile } from "./app-page.js";
 import { fieldTable, ownCaption, valueTable } from "./object-page.js";
 import { cell, commonAffix, firstSentence, plural, prose, relative, slug, table } from "./page-text.js";
 import { appTopics, TOPICS, topicReader, writtenBy } from "./topics.js";
+import { releaseElk } from "../diagram/index.js";
 import { createLooks } from "../looks.js";
 import { embedReadme, firstParagraph, readReadme } from "./readme.js";
 import { renderView } from "./view.js";
@@ -246,6 +247,8 @@ export async function buildLayers(workspace, { pictures = "auto", profile, outpu
     }
     if (written.length) topicsOf.set(node.id, written);
   }
+  // The pictures that ELK lays out are done; the largest maps are still to come.
+  releaseElk();
 
   for (const node of objects) {
     const file = pageOf.get(node.id);

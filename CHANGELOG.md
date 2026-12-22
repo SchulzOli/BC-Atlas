@@ -27,6 +27,9 @@ follows [Semantic Versioning](https://semver.org/).
   (`Customer."No."`) lost the dot, so it did not match the primary key. A call through `this` or
   `Rec` of a page, and a call that only the types of its arguments tell
   from an overload, now reach their procedure in the flows.
+- **Less memory and time for the pictures**: the same map in the color of
+  another status keeps its layout, and ELK, which lays out the data model and
+  the flows, runs in a process of its own that ends when they are drawn.
 - **The README next to an `app.json` is a part of the page of the app**, with
   its links and pictures leading to the same files. The one of a repository
   with many apps says on the first page what the system is. Both are part of

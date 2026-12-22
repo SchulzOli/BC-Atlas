@@ -3,6 +3,7 @@
 import { layoutScene } from "./layout.js";
 import { drawingToSvg } from "./svg.js";
 
+export { releaseElk } from "./elk.js";
 export { layoutScene, drawingToSvg };
 
 export async function sceneToSvg(scene) {

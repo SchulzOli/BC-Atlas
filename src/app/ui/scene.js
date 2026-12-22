@@ -1161,8 +1161,9 @@
         if (!weights.has(key)) flows.set(key, [a, b, kind]);
         weights.set(key, (weights.get(key) ?? 0) + (weight ?? 1));
       };
-      for (const [from, to, relation, weight] of atlas.edges) {
-        if (column[from] >= 0 && column[to] >= 0 && between.has(atlas.relations[relation].kind)) add(from, to, "uses", weight);
+      // By position, not taken apart: the documentation draws hundreds of pictures, and each goes over every edge.
+      for (const edge of atlas.edges) {
+        if (column[edge[0]] >= 0 && column[edge[1]] >= 0 && between.has(atlas.relations[edge[2]].kind)) add(edge[0], edge[1], "uses", edge[3]);
       }
       // What each object or area leads to, one column on.
       const after = new Map();
@@ -1255,8 +1256,13 @@
       const holderOf = found.holderOf[shows.holders];
       const relations = new Set(shows.relations);
       const sums = new Map();
-      for (const [from, to, relation, weight] of atlas.edges) {
-        const [a, b] = [holderOf[from], holderOf[to]];
+      for (const edge of atlas.edges) {
+        const from = edge[0];
+        const to = edge[1];
+        const relation = edge[2];
+        const weight = edge[3];
+        const a = holderOf[from];
+        const b = holderOf[to];
         if (a === undefined || b === undefined || a < 0 || b < 0 || a === b || !relations.has(atlas.relations[relation].kind) || !ok(from) || !ok(to)) continue;
         const key = `${a}\n${b}\n${relation}`;
         sums.set(key, (sums.get(key) ?? 0) + (weight ?? 1));
