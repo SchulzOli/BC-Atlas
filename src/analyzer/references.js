@@ -60,9 +60,8 @@ function tableRelationRelations(valueNode, source, add) {
     // The target is one qualified name: the table, with its field where one is named.
     const references = node.childForFieldName("target")?.namedChildren ?? [];
     const parts = references
-      .map((reference) => cleanName(
-        source.slice(reference.startIndex, reference.endIndex)
-      ).replace(/^\.+|\.+$/gu, ""))
+      // The dot between them is no part of a name, the one inside of quotes is: Customer."No."
+      .map((reference) => cleanName(source.slice(reference.startIndex, reference.endIndex).trim().replace(/^\.+|\.+$/gu, "")))
       .filter(Boolean);
     if (!parts.length) return;
     add(node, {

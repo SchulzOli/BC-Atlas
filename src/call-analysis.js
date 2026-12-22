@@ -35,9 +35,11 @@ export function createCallResolver(model, procedureRecords) {
     }
     return index.get(normalizeIdentifier(name)) ?? [];
   };
-  const variableFor = (owner, call, targetType) => variablesNamed(owner, call.receiver)
+  // this.Impl: the global of the object, never a local variable of that name.
+  const ofThis = (receiver) => /^this\.(?=.)/iu.test(receiver ?? "");
+  const variableFor = (owner, call, targetType) => variablesNamed(owner, ofThis(call.receiver) ? call.receiver.slice(5) : call.receiver)
     .filter(({ scope, targetType: type }) =>
-      (scope === undefined || scope === call.scope) && (!targetType || type === targetType)
+      (scope === undefined || (scope === call.scope && !ofThis(call.receiver))) && (!targetType || type === targetType)
     )
     .at(-1);
 
@@ -52,7 +54,7 @@ export function createCallResolver(model, procedureRecords) {
         ? object(returned.returnTargetType, returned.returnTarget)
         : undefined;
     }
-    if (/^(rec|xrec|currpage|report)$/iu.test(call.receiver)) return owner;
+    if (/^(rec|xrec|currpage|report|this)$/iu.test(call.receiver)) return owner;
     const variable = variableFor(owner, call);
     return variable?.target
       ? object(variable.targetType, variable.target)

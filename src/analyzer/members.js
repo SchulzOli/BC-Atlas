@@ -3,7 +3,8 @@
 // also through the helpers it calls.
 import { isCommitCall, operationKind } from "../operation-semantics.js";
 import { cyclomaticComplexity, documentationComment, fieldMetadata, procedureMetadata } from "../metadata.js";
-import { SPLIT_ROUTINE_BODY, attributesFor, cleanName, containerFor, declaredType, enclosingActionName, enclosingRoutine, fieldText, headerOf, locationFor, memberType, nodeText, objectNameField, procedureHeader, propertiesFor, routineBody, splitConditions, variableType, walk } from "./syntax.js";
+import { codeFacts } from "./code-facts.js";
+import { SPLIT_ROUTINE_BODY, attributesFor, cleanName, containerFor, declaredType, enclosingActionName, enclosingMember, enclosingRoutine, fieldText, headerOf, locationFor, memberType, nodeText, objectNameField, procedureHeader, propertiesFor, routineBody, splitConditions, variableType, walk } from "./syntax.js";
 
 function callsFor(node, source, file) {
   const calls = [];
@@ -220,6 +221,8 @@ function resolveFallbackCalls(statements, procedures) {
   }
 }
 
+const FIELD_NODES = ["field_declaration", "preproc_split_table_field", "page_field"];
+
 export function membersFor(objectNode, source, file) {
   const procedures = [];
   const fields = [];
@@ -229,6 +232,7 @@ export function membersFor(objectNode, source, file) {
   const elements = [];
   const variables = [];
   const keys = [];
+  const bodies = new Map();
   walk(objectNode, (node) => {
     const type = memberType(node);
     if (["procedure", "trigger_declaration", "event_declaration", "interface_procedure"].includes(type)) {
@@ -274,10 +278,13 @@ export function membersFor(objectNode, source, file) {
           action: node.type === "trigger_declaration"
             ? enclosingActionName(node, source)
             : undefined,
+          // The field an OnValidate or OnLookup belongs to.
+          ...(node.type === "trigger_declaration" ? { field: enclosingMember(node, source, FIELD_NODES) } : {}),
           properties: propertiesFor(node, source),
           ...splitConditions(declaration, source)
         });
         const procedure = procedures.at(-1);
+        if (hasBody) bodies.set(procedure, routineBody(node));
         procedure.metadata = procedureMetadata({
           ...procedure,
           documentation: documentationComment(source, declaration.start),
@@ -419,10 +426,13 @@ export function membersFor(objectNode, source, file) {
         : [node.childForFieldName("name")].filter(Boolean);
       const routine = enclosingRoutine(node);
       const type = variableType(node, source);
+      // A label that holds an address: 'https://api.example.com/v1', Locked = true.
+      const host = /\bLabel\s+'https?:\/\/(?:[^\s/@']*@)?([\w.-]+)/iu.exec(source.slice(node.startIndex, node.endIndex))?.[1]?.toLowerCase();
       for (const nameNode of names) {
         variables.push({
           name: cleanName(source.slice(nameNode.startIndex, nameNode.endIndex)),
           ...type,
+          ...(host ? { host } : {}),
           scope: routine ? routine.startPosition.row + 1 : undefined,
           location: locationFor(node, file)
         });
@@ -474,6 +484,13 @@ export function membersFor(objectNode, source, file) {
     }))
   );
   for (const variable of variables) variable.global = variable.scope === undefined;
+  const globals = new Set(variables.filter(({ global }) => global).map(({ name }) => name.toLowerCase()));
+  const locals = new Map();
+  for (const { name, type, scope } of variables) if (scope !== undefined) (locals.get(scope) ?? locals.set(scope, new Map()).get(scope)).set(name.toLowerCase(), String(type ?? "").toLowerCase().replace(/\s+/gu, " "));
+  for (const [procedure, body] of bodies) {
+    const facts = codeFacts(source.slice(body.startIndex, body.endIndex), body.startPosition.row + 1, { locals: locals.get(procedure.scope) ?? new Map(), globals });
+    if (Object.keys(facts).length) procedure.code = facts;
+  }
   return { procedures, fields, parts, actions, views, elements, variables, keys, transactionBoundaries };
 }
 
