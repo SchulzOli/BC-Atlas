@@ -10,6 +10,7 @@ import path from "node:path";
 import { buildLayers } from "../src/app/layers.js";
 import { layersProfile, parsePage } from "../src/app/layers-profile.js";
 import { firstSentence, table } from "../src/app/page-text.js";
+import { isTestApp, shareText } from "../src/coverage.js";
 import { Workspace } from "../src/app/workspace.js";
 import { syncDocs } from "../src/commands/docs.js";
 
@@ -247,3 +248,48 @@ test("bca docs into the folder of the app does not read back what it wrote", () 
   const behind = await syncDocs(folder, { output: docs, pictures: "none", check: true });
   assert.deepEqual([behind.inSync, behind.changed.sort()], [false, ["README.md", "apps/lending.md"]]);
 }));
+
+test("the first page leads with the apps, and says how much of each is documented", () => withProject(SHOP, async (folder) => {
+  const { files } = await build(folder);
+  const start = files.get("README.md");
+  // An app of tests comes last, says what it tests, and is no app to document.
+  assert.deepEqual([...section(start, "Apps").matchAll(/^\| \[([^\]]+)\]\([^)]+\) \| ([^|]*) \|/gmu)].map(([, name, purpose]) => [name, purpose]),
+    [["Shop Base", "What a shop has."], ["Shop Web", ""], ["Shop Tests", "Tests of Shop Base, Shop Web."]]);
+  const shares = section(start, "Documentation");
+  assert.match(shares, /\| \[Shop Base\]\(apps\/shop-base\.md\) \| 0 of 10 \(0%\) \| 0 of 2 \(0%\) \|/u);
+  assert.match(shares, /\| \*\*All\*\* \| 0 of 13 \(0%\) \|/u);
+  assert.doesNotMatch(shares, /Shop Tests/u);
+  assert.match(section(files.get("apps/shop-base.md"), "Documentation"), /Describe first, .+: \[table 50100 SHP Shop\]/u);
+  assert.equal(section(files.get("apps/shop-tests.md"), "Documentation"), undefined);
+
+  // Every object of every app on one page, by its name: the affix of an app does not sort.
+  const index = files.get("objects.md");
+  assert.match(index, /\n14 objects in 3 apps, by name without the affix \(SHP, SHW\)\.\n/u);
+  assert.ok(index.indexOf("[SHP Carrier]") < index.indexOf("[SHW Customer]") && index.indexOf("[SHW Customer]") < index.indexOf("[SHP Fixed]"));
+  assert.match(index, /\| \[SHW Web\]\(objects\/codeunit-50200-shw-web\.md\) \| codeunit \| 50200 \| \[Shop Web\]\(apps\/shop-web\.md\) \|/u);
+
+  // The lists can be left out: what named them is text.
+  const bare = (await build(folder, { profile: layersProfile({ pages: { index: false, map: false } }) })).files;
+  assert.ok(!bare.has("objects.md") && !bare.has("views.md"));
+  assert.match(bare.get("README.md"), /\| change it \| All objects, Views and stories \|/u);
+}));
+
+test("a long list of objects is cut by letter, and one app has its namespaces on the first page", () => withProject({
+  "app.json": app(1, "Many"),
+  "Many.al": `namespace Many.Things;\n${Array.from({ length: 60 }, (_, at) => `table ${50100 + at} "XYZ ${at % 2 ? "Äpfel" : "Birne"} ${at}" { fields { field(1; Code; Code[10]) { } } }`).join("\n")}`
+}, async (folder) => {
+  const { files } = await build(folder);
+  assert.match(files.get("objects.md"), /\n60 objects, by name without the affix \(XYZ\)\.\n\n## Objects\n\n\[A\]\(#a\) · \[B\]\(#b\)\n\n### A\n\n\| Object \| Type \| ID \| Namespace \|/u);
+  assert.match(files.get("README.md"), /\n## Namespaces\n\n\| Namespace \| App \|/u);
+}));
+
+test("a share is never rounded up to all, and an app that has tests is not an app of tests", () => {
+  assert.equal(shareText({ documented: 199, total: 200 }), "199 of 200 (99%)");
+  assert.equal(shareText({ documented: 0, total: 0 }), "");
+  const codeunit = (subtype) => ({ type: "codeunit", metadata: { subtype } });
+  const page = { type: "page", metadata: {} };
+  assert.equal(isTestApp("Shop", [page, codeunit("Test")]), false);
+  assert.equal(isTestApp("Shop Test", [page, codeunit("Test")]), true, "with a page to test with");
+  assert.equal(isTestApp("Shop Quality", [codeunit("Test"), codeunit()]), true);
+  assert.equal(isTestApp("Test Management", [page, codeunit()]), false, "a name alone is not enough");
+});

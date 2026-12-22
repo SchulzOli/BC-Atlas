@@ -126,6 +126,7 @@ export async function syncDocs(input, values = {}) {
   const writesGuides = corpus && !diagnostics.some(({ severity }) => severity === "error");
   const guideLink = (id, from) => (writesGuides && formats.includes("markdown") && corpus.byId.has(id)
     ? portable(path.relative(path.dirname(from), path.join(GUIDES_FOLDER, `${id}.md`))) : undefined);
+  const guidesIndex = writesGuides ? `${GUIDES_FOLDER}/index.${formats.includes("markdown") ? "md" : "html"}` : undefined;
   const warnings = [];
   const addFiles = async ({ objects }) => {
     if (!writesGuides) return [];
@@ -133,7 +134,7 @@ export async function syncDocs(input, values = {}) {
     warnings.push(...guides.warnings);
     return [...guides.files].map(([name, content]) => [`${GUIDES_FOLDER}/${name}`, content]);
   };
-  const built = await buildLayers(workspace, { pictures, profile, output, guideLink, addFiles });
+  const built = await buildLayers(workspace, { pictures, profile, output, guideLink, guidesIndex, addFiles });
   const current = { ...(await syncFolder(output, built.files, known ? previous.files : [], { check })), manifest: built.manifest, atlas: built.atlas, files: built.files.size, fixed: built.fixed };
   const changed = [...current.written, ...current.removed];
   return {

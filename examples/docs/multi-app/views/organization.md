@@ -1,6 +1,6 @@
 # multi-app: Organization
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Organization](organization.svg)
 

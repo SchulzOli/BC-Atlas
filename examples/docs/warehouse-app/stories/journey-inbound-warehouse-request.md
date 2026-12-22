@@ -1,6 +1,6 @@
 # Inbound warehouse request
 
-[System](../README.md) › Stories
+[System](../README.md) › [Views and stories](../views.md)
 
 The end-to-end journey "Inbound warehouse request": 2 stages, each a user guide and the pages it uses.
 

@@ -1,6 +1,6 @@
 # What to fix
 
-[System](../README.md) › Stories
+[System](../README.md) › [Views and stories](../views.md)
 
 2 findings, the most severe first, each on the nodes it is about.
 

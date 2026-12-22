@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Visibility, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Visibility](visibility.svg)
 

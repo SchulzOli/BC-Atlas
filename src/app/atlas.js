@@ -23,6 +23,7 @@ import { AL_TYPE_ELEMENTS, ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIO
 import { RELATION_STYLES, SYMBOLS } from "../styles.js";
 import { createLooks } from "../looks.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
+import { purposeOf } from "../coverage.js";
 import { appKey } from "../graph/lenses/dependency.js";
 
 const NEUTRAL = "#64748B";
@@ -263,7 +264,7 @@ async function structure(workspace, graph) {
       why: level?.why,
       caption: meta?.caption,
       // What it is for: its /// summary, else what its teaching tip or its description says.
-      about: meta?.documentation ?? meta?.aboutText ?? meta?.description,
+      about: purposeOf(object),
       access: meta?.access,
       obsolete: meta?.obsolete?.state,
       // A test codeunit tests the app; it is not part of how the app works.

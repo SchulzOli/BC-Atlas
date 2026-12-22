@@ -57,6 +57,14 @@ What is public: another app can call it, subscribe to it, or implement it.
 
 - declared [Contoso Integration](contoso-integration.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary |
+| --- | --- |
+| 3 of 4 (75%) | 0 of 1 (0%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [permissionset 50100 CON Sales](../objects/permissionset-50100-con-sales.md).
+
 ## Objects
 
 | Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |

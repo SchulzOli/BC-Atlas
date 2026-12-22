@@ -13,6 +13,7 @@
 // produce thousands of lines. check.severities sets each rule to error,
 // warning, info, or off.
 import { SEVERITIES } from "./capabilities.js";
+import { publicApi } from "./coverage.js";
 
 const QUALITY_RULES = Object.freeze({
   "undocumented-public-api": "info"
@@ -52,13 +53,9 @@ export function qualityFindings(objects, settings = {}) {
   };
 
   for (const object of objects) {
-    const meta = object.metadata ?? {};
-    // The public API of public codeunits and interfaces.
-    if (["codeunit", "interface"].includes(object.type) && (meta.access ?? "public") === "public" && !/^test/iu.test(meta.subtype ?? "")) {
-      const undocumented = (object.procedures ?? []).filter(({ kind, visibility, metadata }) => kind === "procedure" && (visibility ?? "public") === "public" && !metadata?.documentation);
-      if (undocumented.length) {
-        add("undocumented-public-api", `${label(object)}: ${undocumented.length} public procedure(s) without a /// summary: ${list(undocumented.map(({ name }) => name))}`, at(object, undocumented[0].location));
-      }
+    const undocumented = publicApi(object).filter(({ metadata }) => !metadata?.documentation);
+    if (undocumented.length) {
+      add("undocumented-public-api", `${label(object)}: ${undocumented.length} public procedure(s) without a /// summary: ${list(undocumented.map(({ name }) => name))}`, at(object, undocumented[0].location));
     }
   }
   return findings;

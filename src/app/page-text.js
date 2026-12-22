@@ -34,6 +34,20 @@ export function relative(from, to) {
   return [...new Array(here.length - shared).fill(".."), ...there.slice(shared)].join("/") || ".";
 }
 
+/**
+ * The affix the names of an app begin with ("CON" of "CON Item"): AL apps have one so that names do not
+ * collide, and a list by the alphabet has everything under one letter with it.
+ */
+export function commonAffix(names) {
+  const counts = new Map();
+  for (const name of names) {
+    const affix = /^([A-Z][A-Z0-9]{1,4})[ _-]/u.exec(name)?.[1];
+    if (affix) counts.set(affix, (counts.get(affix) ?? 0) + 1);
+  }
+  const [affix, count] = [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0] ?? [];
+  return count >= 3 && count * 2 > names.length ? affix : "";
+}
+
 // A full stop that ends no sentence.
 const ABBREVIATION = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|approx|incl|resp|no|nr|z\.\s?B|d\.\s?h|bzw|ggf|inkl|ca|usw|\p{L})\.$/iu;
 

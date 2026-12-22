@@ -1,6 +1,6 @@
 # multi-app: Motivation
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Motivation](motivation.svg)
 

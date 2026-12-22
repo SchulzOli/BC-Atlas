@@ -677,6 +677,14 @@
               "type": "boolean",
               "default": true
             },
+            "index": {
+              "type": "boolean",
+              "default": true
+            },
+            "map": {
+              "type": "boolean",
+              "default": true
+            },
             "apps": {
               "oneOf": [
                 {
@@ -803,12 +811,10 @@
               "uniqueItems": true,
               "items": {
                 "enum": [
-                  "Start here",
-                  "Levels",
                   "Apps",
                   "Namespaces",
-                  "Views",
-                  "Stories",
+                  "Start here",
+                  "Documentation",
                   "Findings",
                   "Read from"
                 ]
@@ -835,6 +841,27 @@
                 ]
               }
             },
+            "index": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "Objects"
+                ]
+              }
+            },
+            "map": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "Levels",
+                  "Viewpoints",
+                  "Statuses",
+                  "Stories"
+                ]
+              }
+            },
             "app": {
               "type": "array",
               "uniqueItems": true,
@@ -849,6 +876,7 @@
                   "Namespaces",
                   "Depends on",
                   "Used by",
+                  "Documentation",
                   "Objects",
                   "Findings"
                 ]
@@ -936,6 +964,16 @@
               "pattern": "\\.md$",
               "default": "findings.md"
             },
+            "index": {
+              "type": "string",
+              "pattern": "\\.md$",
+              "default": "objects.md"
+            },
+            "map": {
+              "type": "string",
+              "pattern": "\\.md$",
+              "default": "views.md"
+            },
             "apps": {
               "type": "string",
               "pattern": "\\.md$",
@@ -1003,6 +1041,14 @@
                     "default": true
                   },
                   "findings": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "index": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "map": {
                     "type": "boolean",
                     "default": true
                   },
@@ -1132,12 +1178,10 @@
                     "uniqueItems": true,
                     "items": {
                       "enum": [
-                        "Start here",
-                        "Levels",
                         "Apps",
                         "Namespaces",
-                        "Views",
-                        "Stories",
+                        "Start here",
+                        "Documentation",
                         "Findings",
                         "Read from"
                       ]
@@ -1164,6 +1208,27 @@
                       ]
                     }
                   },
+                  "index": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "Objects"
+                      ]
+                    }
+                  },
+                  "map": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "Levels",
+                        "Viewpoints",
+                        "Statuses",
+                        "Stories"
+                      ]
+                    }
+                  },
                   "app": {
                     "type": "array",
                     "uniqueItems": true,
@@ -1178,6 +1243,7 @@
                         "Namespaces",
                         "Depends on",
                         "Used by",
+                        "Documentation",
                         "Objects",
                         "Findings"
                       ]
@@ -1264,6 +1330,16 @@
                     "type": "string",
                     "pattern": "\\.md$",
                     "default": "findings.md"
+                  },
+                  "index": {
+                    "type": "string",
+                    "pattern": "\\.md$",
+                    "default": "objects.md"
+                  },
+                  "map": {
+                    "type": "string",
+                    "pattern": "\\.md$",
+                    "default": "views.md"
                   },
                   "apps": {
                     "type": "string",

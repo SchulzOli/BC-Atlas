@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Business Process Cooperation
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Business Process Cooperation](process.svg)
 

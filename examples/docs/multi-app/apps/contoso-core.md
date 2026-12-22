@@ -81,6 +81,14 @@ What is public: another app can call it, subscribe to it, or implement it.
 - declared [Contoso Sales](contoso-sales.md)
 - undeclared [Contoso Integration](contoso-integration.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary |
+| --- | --- |
+| 5 of 6 (83%) | 0 of 3 (0%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [codeunit 50011 CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md).
+
 ## Objects
 
 | Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |

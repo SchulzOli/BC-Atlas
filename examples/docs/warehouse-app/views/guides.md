@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Guide reach, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Guide reach](guides.svg)
 

@@ -22,21 +22,24 @@ import { relative } from "./page-text.js";
 import { fences } from "./readme.js";
 
 /** The kinds of page `pages` and `names` speak of. */
-export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
+export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "index", "map", "apps", "namespaces", "objects", "views", "stories"]);
 /** The kinds with one page: `pages` takes only true or false for them. */
-const SINGLE = new Set(["readme", "architecture", "findings"]);
+const SINGLE = new Set(["readme", "architecture", "findings", "index", "map"]);
 /** The kind of page `sections` and the templates speak of, by the kind of `pages`. */
-const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", apps: "app", namespaces: "namespace", objects: "object", views: "view", stories: "story" });
+const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", index: "index", map: "map", apps: "app", namespaces: "namespace", objects: "object", views: "view", stories: "story" });
 /**
  * The sections (H2) each kind of page can have, in the order they are written. A page has a
  * section only when there is something to say in it. The sections of a story are its steps,
  * so they have no fixed names.
  */
 export const LAYERS_SECTIONS = Object.freeze({
-  readme: Object.freeze(["Start here", "Levels", "Apps", "Namespaces", "Views", "Stories", "Findings", "Read from"]),
+  readme: Object.freeze(["Apps", "Namespaces", "Start here", "Documentation", "Findings", "Read from"]),
   architecture: Object.freeze(["Apps", "Namespaces"]),
   findings: Object.freeze(["Error", "Warning", "Info"]),
-  app: Object.freeze(["About", "Entry points", "User guides", "Data", "For other apps", "Extends", "Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
+  // The list of every object, and the one of every view and story.
+  index: Object.freeze(["Objects"]),
+  map: Object.freeze(["Levels", "Viewpoints", "Statuses", "Stories"]),
+  app: Object.freeze(["About", "Entry points", "User guides", "Data", "For other apps", "Extends", "Namespaces", "Depends on", "Used by", "Documentation", "Objects", "Findings"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
   object: Object.freeze(["Fields", "Values", "Inside", "Uses", "Used by", "User guides", "Findings"]),
   view: Object.freeze(["Findings"]),
@@ -58,7 +61,7 @@ const LAYERS_TEMPLATE_PLACEHOLDERS = Object.freeze(["title", "summary", "picture
 const TEMPLATE_PARTS = new Set(["title", "summary", "picture", "sections", "footer", "name", "type", "id", "app", "namespace", "system"]);
 const TEMPLATE_SECTION_PARTS = new Set(["section", "body"]);
 /** The titles of the pages there is one of, as `titles` names them. The first page has the name of the system. */
-const FIXED_TITLES = Object.freeze({ readme: "README", architecture: "How it is connected", findings: "Findings" });
+const FIXED_TITLES = Object.freeze({ readme: "README", architecture: "How it is connected", findings: "Findings", index: "All objects", map: "Views and stories" });
 const PROFILE_KEYS = ["outputDir", "pictures", "pages", "scope", "sections", "titles", "language", "names", "templates"];
 export const DEFAULT_OUTPUT = "docs/atlas";
 
@@ -260,15 +263,16 @@ export function profileInScope(profile, node) {
 // source (the sentence about a part, the
 // message of a finding, the pages of the views and stories) stays as it is.
 const DE_HEADINGS = {
-  "Start here": "Einstieg", Levels: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
+  "Start here": "Einstieg", Levels: "Ebenen", Viewpoints: "Viewpoints", Statuses: "Status", Apps: "Apps", Namespaces: "Namespaces", Documentation: "Dokumentation", "All objects": "Alle Objekte", "Views and stories": "Sichten und Rundgänge", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", Fields: "Felder", About: "Über die App", "Entry points": "Einstiegspunkte", Data: "Daten", "For other apps": "Für andere Apps", Extends: "Erweitert", Values: "Werte", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
 };
 const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
-  Fact: "Merkmal", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Level: "Ebene",
-  Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
+  Fact: "Merkmal", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ",
+  "You want to": "Du willst", "Start with": "Beginne mit", "Objects with a purpose": "Objekte mit Zweck", "Public procedures with a summary": "Öffentliche Prozeduren mit Beschreibung", "Pages with a user guide": "Seiten mit Anleitung",
+  Objects: "Objekte", What: "Was",
   "No.": "Nr.", Field: "Feld", Value: "Wert", Caption: "Beschriftung", Purpose: "Zweck", Notes: "Bemerkung", Implementation: "Implementierung",
   Category: "Kategorie", Table: "Tabelle", Fields: "Felder", Address: "Adresse", Events: "Ereignisse", Procedures: "Prozeduren", With: "Durch", "Other apps that use it": "Andere Apps, die es verwenden",
   View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
@@ -277,13 +281,16 @@ const DE_COLUMNS = {
 /** The cells below these columns that are words of BC Atlas, not of the source. */
 const DE_CELLS = {
   "Fact|Value": { Type: "Typ", Caption: "Beschriftung", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Folder: "Ordner", "ID ranges": "ID-Bereiche", Objects: "Objekte" },
-  "Level|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
-    "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of the apps and the namespaces": "über die Seiten der Apps und der Namespaces", "inside the page of each object": "auf der Seite jedes Objekts" }
+  "You want to|Start with": { "know what it is": "wissen, was es ist", "use it": "es benutzen", "build on it": "darauf aufbauen", "change it": "es ändern", "make it better": "es verbessern",
+    "the entry points on the page of each [app](#apps)": "den Einstiegspunkten auf der Seite jeder [App](#apps)",
+    "[User guides](guides/index.md), and the entry points on the page of each [app](#apps)": "den [Anleitungen](guides/index.md) und den Einstiegspunkten auf der Seite jeder [App](#apps)",
+    "[User guides](guides/index.html), and the entry points on the page of each [app](#apps)": "den [Anleitungen](guides/index.html) und den Einstiegspunkten auf der Seite jeder [App](#apps)",
+    "what the page of each [app](#apps) has for other apps": "dem, was die Seite jeder [App](#apps) für andere Apps hat" }
 };
-const DE_CRUMBS = { Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
+const DE_CRUMBS = { "All objects": "Alle Objekte", "Views and stories": "Sichten und Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
 const DE_LINES = {
   "Its procedures, triggers, and events, and what each of them does.": "Seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
-  "The system from the whole down to each procedure, on the levels of the map. Every page links one level up and one level down.": "Das System vom Ganzen bis zur einzelnen Prozedur, auf den Ebenen der Karte. Jede Seite verweist eine Ebene nach oben und eine nach unten.",
+  "How much of each app is documented; tests are not counted. The page of an app says what to describe first.": "Wie viel von jeder App dokumentiert ist; Tests zählen nicht mit. Die Seite einer App sagt, was zuerst zu beschreiben ist.",
   "The same system on each level, in each viewpoint, and by each status: every view is a part of the one graph.": "Dasselbe System auf jeder Ebene, in jedem Viewpoint und nach jedem Status: jede Sicht ist ein Teil des einen Graphen.",
   "What a user finds with the search of Business Central, and the role centers.": "Was ein Benutzer mit der Suche von Business Central findet, und die Rollencenter.",
   "No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.": "Keine Seite und kein Bericht hat eine `UsageCategory`, die Suche von Business Central findet also nichts. Diese Seiten öffnet keine andere Seite.",
@@ -303,6 +310,7 @@ const DE_LINES = {
 /** Lines of which a part comes from the source. */
 const DE_PATTERNS = [
   [/^(\[layers\.json\]\([^)]*\)) lists what this folder holds\.$/u, "$1 listet auf, was dieser Ordner enthält."],
+  [/^Describe first, with a `\/\/\/ <summary>` in the source \(the most used first\): /u, "Zuerst beschreiben, mit `/// <summary>` im Quelltext (die meistverwendeten zuerst): "],
   [/^And ([\d,]+) more, in \[Objects\]\((.+)\)\.$/u, "Und $1 weitere, unter [Objekte]($2)."],
   [/^ {2}- Fix: /u, "  - Lösung: "],
   [/^ {2}- On: /u, "  - Betrifft: "],

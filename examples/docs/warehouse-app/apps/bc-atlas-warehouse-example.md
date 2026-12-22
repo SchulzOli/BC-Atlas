@@ -62,6 +62,14 @@ What is public: another app can call it, subscribe to it, or implement it.
 
 [BCA.Example.Automation](../namespaces/bca-example-automation.md), [BCA.Example.Inventory](../namespaces/bca-example-inventory.md), [BCA.Example.UI](../namespaces/bca-example-ui.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary | Pages with a user guide |
+| --- | --- | --- |
+| 0 of 8 (0%) | 0 of 3 (0%) | 1 of 1 (100%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [codeunit 50101 Warehouse Processor](../objects/codeunit-50101-warehouse-processor.md), [table 50100 Warehouse Request](../objects/table-50100-warehouse-request.md), [page 50110 Warehouse Requests](../objects/page-50110-warehouse-requests.md), [interface Handles Warehouse Activity](../objects/interface-handles-warehouse-activity.md), [codeunit 50120 Warehouse Notifications](../objects/codeunit-50120-warehouse-notifications.md), [enum 50102 Warehouse Handler](../objects/enum-50102-warehouse-handler.md), [pageextension 50111 Warehouse Request Ext.](../objects/pageextension-50111-warehouse-request-ext.md), [permissionset 50121 WAREHOUSE PROCESS](../objects/permissionset-50121-warehouse-process.md).
+
 ## Objects
 
 | Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |

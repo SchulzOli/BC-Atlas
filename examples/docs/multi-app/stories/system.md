@@ -1,6 +1,6 @@
 # What multi-app is
 
-[System](../README.md) › Stories
+[System](../README.md) › [Views and stories](../views.md)
 
 The system from the outside in: how it works, then its apps, hubs, data, events, the user interface, and its health.
 

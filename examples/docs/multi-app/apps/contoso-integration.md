@@ -40,6 +40,14 @@ What is public: another app can call it, subscribe to it, or implement it.
 - objects that are not found
 - undeclared [Contoso Core](contoso-core.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary |
+| --- | --- |
+| 1 of 2 (50%) | 0 of 2 (0%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [codeunit 50201 CON Item Sync](../objects/codeunit-50201-con-item-sync.md).
+
 ## Objects
 
 | Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
