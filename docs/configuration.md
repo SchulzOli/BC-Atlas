@@ -324,7 +324,7 @@ All four sections are read, checked, and applied.
 | `pictures` | `auto` | Pictures of single objects: `auto` (up to 400 objects), `all`, or `none` |
 | `pages` | every page | Per kind (`readme`, `architecture`, `findings`, `index`, `map`, `apps`, `namespaces`, `objects`, `views`, `stories`): `false` leaves it out, a list of names, IDs, or patterns with `*` keeps those |
 | `scope` | the whole system | Only objects that match `apps`, `namespaces`, `types`, and no entry of `exclude` are documented |
-| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `index`, `map`, `app`, `namespace`, `object`, `view`, `story`): the sections to write, in that order |
+| `sections` | every section | Per kind of page (`readme`, `architecture`, `findings`, `index`, `map`, `app`, `data`, `flows`, `permissions`, `operations`, `visibility`, `refactoring`, `namespace`, `object`, `view`, `story`): the sections to write, in that order |
 | `titles` | | A heading in English, and what to call it; `object.Used by` for one kind of page, `README` for the title of the first page |
 | `language` | `en` | `de`: the fixed headings, table headers, labels, and the footer in German |
 | `names` | | The file of a kind of page, with `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}`; links and pictures follow |

@@ -14,6 +14,19 @@ follows [Semantic Versioning](https://semver.org/).
 - **The page of an app is its profile**: its entry points, user guides, and
   data, what other apps can build on (APIs, events, interfaces, public
   procedures) with the apps that do, and what it extends.
+- **Each app in depth**: six more pages per app, read from the code.
+  `data.md` is the data model with keys and relations, `flows.md` what
+  happens from an action, an event, or a job over all apps (calls, events,
+  triggers, written tables, commits), `permissions.md` the permission
+  matrix, `operations.md` install and upgrade, jobs, external services,
+  setup, and telemetry, `visibility.md` what is public and internal and which
+  apps use it, and `refactoring.md` copied code also over apps, codeunits to
+  split, objects in another place, and logic in pages. The page of a table
+  says what writes each field.
+- **Fixed**: a table relation to a field that ends with a dot
+  (`Customer."No."`) lost the dot, so it did not match the primary key. A call through `this` or
+  `Rec` of a page, and a call that only the types of its arguments tell
+  from an overload, now reach their procedure in the flows.
 - **The README next to an `app.json` is a part of the page of the app**, with
   its links and pictures leading to the same files. The one of a repository
   with many apps says on the first page what the system is. Both are part of

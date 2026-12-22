@@ -20,13 +20,14 @@ import path from "node:path";
 import { UsageError } from "../cli/errors.js";
 import { relative } from "./page-text.js";
 import { fences } from "./readme.js";
+import { TOPICS } from "./topics.js";
 
 /** The kinds of page `pages` and `names` speak of. */
-export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "index", "map", "apps", "namespaces", "objects", "views", "stories"]);
+export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "index", "map", "apps", "data", "flows", "permissions", "operations", "visibility", "refactoring", "namespaces", "objects", "views", "stories"]);
 /** The kinds with one page: `pages` takes only true or false for them. */
 const SINGLE = new Set(["readme", "architecture", "findings", "index", "map"]);
 /** The kind of page `sections` and the templates speak of, by the kind of `pages`. */
-const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", index: "index", map: "map", apps: "app", namespaces: "namespace", objects: "object", views: "view", stories: "story" });
+const SECTION_KIND = Object.freeze({ readme: "readme", architecture: "architecture", findings: "findings", index: "index", map: "map", apps: "app", ...Object.fromEntries(TOPICS.map(([kind]) => [kind, kind])), namespaces: "namespace", objects: "object", views: "view", stories: "story" });
 /**
  * The sections (H2) each kind of page can have, in the order they are written. A page has a
  * section only when there is something to say in it. The sections of a story are its steps,
@@ -39,9 +40,15 @@ export const LAYERS_SECTIONS = Object.freeze({
   // The list of every object, and the one of every view and story.
   index: Object.freeze(["Objects"]),
   map: Object.freeze(["Levels", "Viewpoints", "Statuses", "Stories"]),
-  app: Object.freeze(["About", "Entry points", "User guides", "Data", "For other apps", "Extends", "Namespaces", "Depends on", "Used by", "Documentation", "Objects", "Findings"]),
+  app: Object.freeze(["About", "In depth", "Entry points", "User guides", "Data", "For other apps", "Extends", "Namespaces", "Depends on", "Used by", "Documentation", "Objects", "Findings"]),
+  data: Object.freeze(["Tables", "Extended tables", "Relations", "Written in many places"]),
+  flows: Object.freeze(["Actions", "Events of other apps", "In the background"]),
+  permissions: Object.freeze(["Permission sets", "Tables", "Objects", "Rights of code"]),
+  operations: Object.freeze(["Install and upgrade", "Jobs", "External services", "Setup", "Isolated storage", "Telemetry"]),
+  visibility: Object.freeze(["Overview", "Public", "Internal"]),
+  refactoring: Object.freeze(["Copies", "Split up", "Another place", "Logic in pages"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
-  object: Object.freeze(["Fields", "Values", "Inside", "Uses", "Used by", "User guides", "Findings"]),
+  object: Object.freeze(["Fields", "Values", "Written by", "Inside", "Uses", "Used by", "User guides", "Findings"]),
   view: Object.freeze(["Findings"]),
   story: null
 });
@@ -51,6 +58,7 @@ const LAYERS_SCOPE_KEYS = Object.freeze(["apps", "namespaces", "types", "exclude
 /** What a pattern of `names` can hold; a kind with one page has no placeholders. */
 const LAYERS_NAME_PLACEHOLDERS = Object.freeze({
   apps: Object.freeze(["name"]),
+  ...Object.fromEntries(TOPICS.map(([kind]) => [kind, Object.freeze(["name"])])),
   namespaces: Object.freeze(["name", "app"]),
   objects: Object.freeze(["name", "type", "id", "app", "namespace"]),
   views: Object.freeze(["name", "id"]),
@@ -62,6 +70,8 @@ const TEMPLATE_PARTS = new Set(["title", "summary", "picture", "sections", "foot
 const TEMPLATE_SECTION_PARTS = new Set(["section", "body"]);
 /** The titles of the pages there is one of, as `titles` names them. The first page has the name of the system. */
 const FIXED_TITLES = Object.freeze({ readme: "README", architecture: "How it is connected", findings: "Findings", index: "All objects", map: "Views and stories" });
+/** The titles of the topics of an app, by their kind of page. */
+const topicTitles = new Map(TOPICS);
 const PROFILE_KEYS = ["outputDir", "pictures", "pages", "scope", "sections", "titles", "language", "names", "templates"];
 export const DEFAULT_OUTPUT = "docs/atlas";
 
@@ -266,7 +276,15 @@ const DE_HEADINGS = {
   "Start here": "Einstieg", Levels: "Ebenen", Viewpoints: "Viewpoints", Statuses: "Status", Apps: "Apps", Namespaces: "Namespaces", Documentation: "Dokumentation", "All objects": "Alle Objekte", "Views and stories": "Sichten und Rundgänge", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", Fields: "Felder", About: "Über die App", "Entry points": "Einstiegspunkte", Data: "Daten", "For other apps": "Für andere Apps", Extends: "Erweitert", Values: "Werte", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
-  "How it is connected": "Wie es zusammenhängt"
+  "How it is connected": "Wie es zusammenhängt",
+  "In depth": "Im Detail", "Written by": "Geschrieben von",
+  "Data model": "Datenmodell", Flows: "Abläufe", Permissions: "Berechtigungen", Operations: "Betrieb", "Public and internal": "Öffentlich und intern", Refactoring: "Refactoring",
+  Tables: "Tabellen", "Extended tables": "Erweiterte Tabellen", Relations: "Beziehungen", "Written in many places": "An vielen Stellen geschrieben",
+  Actions: "Aktionen", "Events of other apps": "Ereignisse anderer Apps", "In the background": "Im Hintergrund",
+  "Permission sets": "Berechtigungssätze", "Rights of code": "Rechte des Codes",
+  "Install and upgrade": "Installation und Upgrade", Jobs: "Jobs", "External services": "Externe Dienste", Setup: "Einrichtung", "Isolated storage": "Isolierter Speicher", Telemetry: "Telemetrie",
+  Overview: "Übersicht", Public: "Öffentlich", Internal: "Intern",
+  Copies: "Kopien", "Split up": "Aufteilen", "Another place": "Anderer Ort", "Logic in pages": "Logik in Seiten"
 };
 const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
@@ -276,18 +294,44 @@ const DE_COLUMNS = {
   "No.": "Nr.", Field: "Feld", Value: "Wert", Caption: "Beschriftung", Purpose: "Zweck", Notes: "Bemerkung", Implementation: "Implementierung",
   Category: "Kategorie", Table: "Tabelle", Fields: "Felder", Address: "Adresse", Events: "Ereignisse", Procedures: "Prozeduren", With: "Durch", "Other apps that use it": "Andere Apps, die es verwenden",
   View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
-  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
+  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde",
+  Page: "Seite", Pages: "Seiten", Holds: "Enthält", Key: "Schlüssel", "Refers to": "Verweist auf", "Its field": "Dessen Feld", Condition: "Bedingung", "Written by": "Geschrieben von",
+  Flow: "Ablauf", "External service": "Externer Dienst", Writes: "Schreibt", "Permission set": "Berechtigungssatz", Assignable: "Zuweisbar", Includes: "Enthält", Rights: "Rechte",
+  When: "Wann", Triggers: "Trigger", "Run by": "Gestartet durch", Message: "Meldung", "Sent by": "Gesendet von",
+  Level: "Stufe", Internal: "Intern", Where: "Wo", "One place for it": "Ein Ort dafür", Group: "Gruppe", Tables: "Tabellen", Procedure: "Prozedur",
+  "Is in": "Ist in", "Belongs to": "Gehört zu", "Relations there": "Beziehungen dort", "Relations here": "Beziehungen hier"
+};
+/** The cells that are words of BC Atlas below one column, whatever the others of the table are. */
+const DE_VALUES = {
+  Holds: {
+    "Its tables, how they refer to each other, and what writes them": "Ihre Tabellen, wie sie aufeinander verweisen und was sie schreibt",
+    "What happens from an action, an event, or a run in the background": "Was bei einer Aktion, einem Ereignis oder im Hintergrund passiert",
+    "What each permission set lets its users do": "Was jeder Berechtigungssatz erlaubt",
+    "Install and upgrade, jobs, external services, setup, and telemetry": "Installation und Upgrade, Jobs, externe Dienste, Einrichtung und Telemetrie",
+    "What other apps can use, and what stays inside": "Was andere Apps verwenden können und was intern bleibt",
+    "Copies, codeunits to split, objects in another place, and logic in pages": "Kopien, Codeunits zum Aufteilen, Objekte am falschen Ort und Logik in Seiten"
+  },
+  Condition: { yes: "ja" },
+  "External service": { yes: "ja" },
+  Assignable: { yes: "ja", no: "nein" },
+  When: { install: "Installation", upgrade: "Upgrade" },
+  "Run by": { "the job queue": "die Aufgabenwarteschlange", "a session of its own": "eine eigene Sitzung" },
+  Level: { public: "öffentlich", internal: "intern", protected: "geschützt", local: "lokal" },
+  Internal: { "all of it": "ganz" },
+  What: { "whole procedure": "ganze Prozedur", part: "Teil" },
+  "One place for it": { "no app all of them use": "keine App, die alle verwenden" }
 };
 /** The cells below these columns that are words of BC Atlas, not of the source. */
 const DE_CELLS = {
   "Fact|Value": { Type: "Typ", Caption: "Beschriftung", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Folder: "Ordner", "ID ranges": "ID-Bereiche", Objects: "Objekte" },
-  "You want to|Start with": { "know what it is": "wissen, was es ist", "use it": "es benutzen", "build on it": "darauf aufbauen", "change it": "es ändern", "make it better": "es verbessern",
+  "You want to|Start with": { "know what it is": "wissen, was es ist", "use it": "es benutzen", "build on it": "darauf aufbauen", "change it": "es ändern", "know its data, flows, and permissions": "Daten, Abläufe und Berechtigungen kennen", "In depth, on the page of each [app](#apps)": "„Im Detail“ auf der Seite jeder [App](#apps)", "make it better": "es verbessern",
     "the entry points on the page of each [app](#apps)": "den Einstiegspunkten auf der Seite jeder [App](#apps)",
     "[User guides](guides/index.md), and the entry points on the page of each [app](#apps)": "den [Anleitungen](guides/index.md) und den Einstiegspunkten auf der Seite jeder [App](#apps)",
     "[User guides](guides/index.html), and the entry points on the page of each [app](#apps)": "den [Anleitungen](guides/index.html) und den Einstiegspunkten auf der Seite jeder [App](#apps)",
     "what the page of each [app](#apps) has for other apps": "dem, was die Seite jeder [App](#apps) für andere Apps hat" }
 };
-const DE_CRUMBS = { "All objects": "Alle Objekte", "Views and stories": "Sichten und Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt" };
+const DE_CRUMBS = { "All objects": "Alle Objekte", "Views and stories": "Sichten und Rundgänge", Findings: "Befunde", "How it is connected": "Wie es zusammenhängt",
+  "Data model": "Datenmodell", Flows: "Abläufe", Permissions: "Berechtigungen", Operations: "Betrieb", "Public and internal": "Öffentlich und intern" };
 const DE_LINES = {
   "Its procedures, triggers, and events, and what each of them does.": "Seine Prozeduren, Trigger und Ereignisse, und was jedes davon tut.",
   "How much of each app is documented; tests are not counted. The page of an app says what to describe first.": "Wie viel von jeder App dokumentiert ist; Tests zählen nicht mit. Die Seite einer App sagt, was zuerst zu beschreiben ist.",
@@ -305,6 +349,36 @@ const DE_LINES = {
   "The checks found nothing.": "Die Prüfungen haben nichts gefunden.",
   "An app is what is built and installed as one. A line is what one app uses of another: declared in app.json, undeclared (used, but not named there), or unresolved (not found anywhere).": "Eine App ist, was als Ganzes gebaut und installiert wird. Eine Linie ist, was eine App von einer anderen verwendet: deklariert in app.json, nicht deklariert (verwendet, aber dort nicht genannt) oder nicht aufgelöst (nirgends gefunden).",
   "A namespace is how the source itself groups its objects. A line is what the objects of one namespace use of another.": "Ein Namespace ist, wie der Quelltext selbst seine Objekte gruppiert. Eine Linie ist, was die Objekte eines Namespace von einem anderen verwenden.",
+  "The code that sets or validates each field, and the pages a user enters it on.": "Der Code, der jedes Feld setzt oder validiert, und die Seiten, auf denen ein Benutzer es eingibt.",
+  "Every table with its key (PK) and the fields that refer to another table (→).": "Jede Tabelle mit ihrem Schlüssel (PK) und den Feldern, die auf eine andere Tabelle verweisen (→).",
+  "What each table refers to, and which code writes its records.": "Worauf jede Tabelle verweist und welcher Code ihre Datensätze schreibt.",
+  "The tables of other apps this app adds fields to.": "Die Tabellen anderer Apps, denen diese App Felder hinzufügt.",
+  "Each field that takes its value from another table. A condition means: only for some records.": "Jedes Feld, dessen Wert aus einer anderen Tabelle kommt. Eine Bedingung heißt: nur für manche Datensätze.",
+  "The fields more than one object sets: who changes a rule about them has to look at each. The page of a table has every field.": "Die Felder, die mehr als ein Objekt setzt: wer eine Regel dazu ändert, muss jedes davon ansehen. Die Seite einer Tabelle hat alle Felder.",
+  "The way through the code in the order of the source, over objects and apps. Conditions are not evaluated: a flow says what can happen. What writes nothing, raises nothing, and opens nothing is left out, and so is an action that only opens a page.": "Der Weg durch den Code in der Reihenfolge des Quelltexts, über Objekte und Apps hinweg. Bedingungen werden nicht ausgewertet: ein Ablauf sagt, was passieren kann. Was nichts schreibt, auslöst oder öffnet, ist weggelassen, ebenso Aktionen, die nur eine Seite öffnen.",
+  "What a user sets off on a page.": "Was ein Benutzer auf einer Seite auslöst.",
+  "What the app does when another app raises an event.": "Was die App tut, wenn eine andere App ein Ereignis auslöst.",
+  "What runs without a user.": "Was ohne Benutzer läuft.",
+  "The flow goes further than what is told here.": "Der Ablauf geht weiter, als hier erzählt wird.",
+  "What is given to users, and the sets each of them includes.": "Was Benutzern gegeben wird, und welche Sätze jeder davon enthält.",
+  "R reads, I inserts, M modifies, D deletes. A small letter is an indirect right: only through code that has it.": "R liest, I fügt ein, M ändert, D löscht. Ein kleiner Buchstabe ist ein indirektes Recht: nur durch Code, der es hat.",
+  "X: users of the set may run it.": "X: Benutzer mit dem Satz dürfen es ausführen.",
+  "What code may do with data also when its user may not (its `Permissions` property).": "Was Code mit Daten tun darf, auch wenn sein Benutzer es nicht darf (seine Eigenschaft `Permissions`).",
+  "The code that runs when the app is installed or gets a new version.": "Der Code, der läuft, wenn die App installiert wird oder eine neue Version bekommt.",
+  "The code that sends HTTP requests, and the hosts its source names. An address from a setup table is not in it.": "Der Code, der HTTP-Anfragen sendet, und die Hosts, die sein Quelltext nennt. Eine Adresse aus einer Einrichtungstabelle ist nicht dabei.",
+  "The tables with one record that say how the app works, and where to fill them in.": "Die Tabellen mit einem Datensatz, die sagen, wie die App arbeitet, und wo man sie ausfüllt.",
+  "The code that stores values apart from the tables, such as keys and passwords.": "Der Code, der Werte getrennt von den Tabellen speichert, etwa Schlüssel und Passwörter.",
+  "The events it sends, by their ID.": "Die Ereignisse, die sie sendet, nach ihrer ID.",
+  "Orange is public, blue is internal.": "Orange ist öffentlich, Blau ist intern.",
+  "Public: other apps can use it. Internal: only this app. Local: only the object it is in.": "Öffentlich: andere Apps können es verwenden. Intern: nur diese App. Lokal: nur das Objekt, in dem es steht.",
+  "What other apps can call, subscribe to, or implement, and the apps of this workspace that do.": "Was andere Apps aufrufen, abonnieren oder implementieren können, und die Apps dieses Workspace, die es tun.",
+  "What only this app can use, and how many of its objects do.": "Was nur diese App verwenden kann, und wie viele ihrer Objekte es tun.",
+  "Candidates, each with its reason. They come from the structure of the code: whoever knows the app decides.": "Kandidaten, jeder mit seinem Grund. Sie kommen aus der Struktur des Codes: wer die App kennt, entscheidet.",
+  "The same statements in more than one place, the most lines first. A local variable with another name is still the same.": "Dieselben Anweisungen an mehr als einer Stelle, die meisten Zeilen zuerst. Eine lokale Variable mit anderem Namen zählt trotzdem als gleich.",
+  "The same statements in more than one place, the most lines first. A local variable with another name is still the same. Where several apps have a copy, the last column is the closest app all of them depend on: it could hold the one version.": "Dieselben Anweisungen an mehr als einer Stelle, die meisten Zeilen zuerst. Eine lokale Variable mit anderem Namen zählt trotzdem als gleich. Haben mehrere Apps eine Kopie, ist die letzte Spalte die nächste App, von der alle abhängen: sie könnte die eine Fassung enthalten.",
+  "Codeunits with groups of procedures that share nothing: no call, no global variable, no table, and no interface. Each group could be a codeunit of its own.": "Codeunits mit Gruppen von Prozeduren, die nichts teilen: keinen Aufruf, keine globale Variable, keine Tabelle und kein Interface. Jede Gruppe könnte eine eigene Codeunit sein.",
+  "Objects that have more to do with another app or namespace than with their own, counted in the objects they use or are used by.": "Objekte, die mehr mit einer anderen App oder einem anderen Namespace zu tun haben als mit dem eigenen, gezählt in Objekten, die sie verwenden oder die sie verwenden.",
+  "Code in pages that writes data and is long or has many ways through. In a codeunit, other code and a test could use it too.": "Code in Seiten, der Daten schreibt und lang ist oder viele Wege hat. In einer Codeunit könnten ihn auch anderer Code und ein Test verwenden.",
   "_Generated by BC Atlas from the AL source. Do not edit; run `bca docs` again._": "_Von BC Atlas aus dem AL-Quelltext erzeugt. Nicht bearbeiten; `bca docs` erneut ausführen._"
 };
 /** Lines of which a part comes from the source. */
@@ -314,9 +388,30 @@ const DE_PATTERNS = [
   [/^And ([\d,]+) more, in \[Objects\]\((.+)\)\.$/u, "Und $1 weitere, unter [Objekte]($2)."],
   [/^ {2}- Fix: /u, "  - Lösung: "],
   [/^ {2}- On: /u, "  - Betrifft: "],
-  [/^ {2}- Source: /u, "  - Quelle: "]
+  [/^ {2}- Source: /u, "  - Quelle: "],
+  [/^In no permission set: /u, "In keinem Berechtigungssatz: "],
+  [/^The (\d+) tables with the most relations\.$/u, "Die $1 Tabellen mit den meisten Beziehungen."],
+  [/^On: (.*), the job queue\.$/u, "Bei: $1, die Aufgabenwarteschlange."],
+  [/^On: (.*), a session of its own\.$/u, "Bei: $1, eine eigene Sitzung."],
+  [/^On: /u, "Bei: "],
+  [/^(codeunit .*): (\d+) groups(?:, and (\d+) procedures? in none)?\.$/u, (_, object, groups, rest) => `${object}: ${groups} Gruppen${rest ? `, und ${rest} Prozedur${rest === "1" ? "" : "en"} in keiner` : ""}.`],
+  // The steps of a flow.
+  [/^( *- )\*\*commits\*\*$/u, "$1**Commit**"],
+  [/^( *- )asks the user to confirm$/u, "$1fragt den Benutzer"],
+  [/^( *- )calls an external service$/u, "$1ruft einen externen Dienst auf"],
+  [/^( *- )\*\*(inserts|modifies|deletes|renames)\*\* (.*)$/u, (_, pad, verb, what) => `${pad}**${{ inserts: "fügt ein", modifies: "ändert", deletes: "löscht", renames: "benennt um" }[verb]}** ${what.replace(", which runs `", ", mit `")}`],
+  [/^( *- )validates /u, (_, pad) => `${pad}validiert `],
+  // The field of a table, the event or the procedure of an object.
+  [/^( *- (?:validiert|raises|calls) `[^`]*`) of /u, "$1 von "],
+  [/^( *- )runs (?=codeunit )/u, "$1führt aus: "],
+  [/^( *- )starts (.*) in a session of its own( \(as above\))?$/u, "$1startet $2 in einer eigenen Sitzung$3"],
+  [/^( *- )opens (?=page |report |xmlport )/u, "$1öffnet "],
+  [/^( *- )raises (.*?)(, heard by:|, which nothing here listens to)$/u, (_, pad, what, end) => `${pad}löst aus: ${what}${end === ", heard by:" ? ", darauf hören:" : ", hier hört niemand darauf"}`],
+  [/^( *- )calls (`.*), which is one of:$/u, "$1ruft auf: $2, das ist eines von:"],
+  [/^( *- )calls (?=`)/u, "$1ruft auf: "],
+  [/ \(as above\)$/u, " (wie oben)"]
 ];
-const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS, share: "$1 von $2 ($3)" } };
+const LANGUAGES = { de: { headings: DE_HEADINGS, holders: DE_HOLDERS, columns: DE_COLUMNS, values: DE_VALUES, cells: DE_CELLS, crumbs: DE_CRUMBS, lines: DE_LINES, patterns: DE_PATTERNS, share: "$1 von $2 ($3)" } };
 
 const cellsOf = (line) => line.replace(/^\|\s?/u, "").replace(/\s?\|$/u, "").split(" | ");
 const isRule = (line) => /^\|(?: -{3}:? \|)+$/u.test(line ?? "");
@@ -327,6 +422,7 @@ const SHARE = /(?<=\| )([\d,]+) of ([\d,]+) \((\d+%)\)(?= \|)/u;
 function translate(text, words) {
   const lines = text.split("\n");
   let columns;
+  let below = [];
   let fenced = false;
   return lines.map((line, at) => {
     if (line.startsWith("```")) fenced = !fenced;
@@ -335,15 +431,17 @@ function translate(text, words) {
       if (isRule(lines[at + 1])) {
         const head = cellsOf(line);
         columns = words.cells[head.join("|")];
+        below = head.map((name) => words.values[name]);
         return `| ${head.map((name) => words.columns[name] ?? name).join(" | ")} |`;
       }
       if (isRule(line)) return line;
       // How much is documented: "3 of 12 (25%)".
       if (SHARE.test(line)) return line.replace(new RegExp(SHARE, "gu"), words.share);
-      if (!columns) return line;
-      return `| ${cellsOf(line).map((value) => columns[value] ?? value).join(" | ")} |`;
+      if (!columns && !below.some(Boolean)) return line;
+      return `| ${cellsOf(line).map((value, column) => columns?.[value] ?? below[column]?.[value] ?? value).join(" | ")} |`;
     }
     columns = undefined;
+    below = [];
     if (words.lines[line]) return words.lines[line];
     if (line.startsWith("[System](") && line.includes(" › ")) {
       return line.split(" › ").map((part) => words.crumbs[part] ?? part).join(" › ");
@@ -447,6 +545,8 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
   // What the pages there is one of are called now, for the links that name them.
   const called = new Map([...pages].filter(([, page]) => page.kind !== "readme" && FIXED_TITLES[page.kind]).map(([file, page]) => [file, [FIXED_TITLES[page.kind], title(page.kind, FIXED_TITLES[page.kind])]]));
 
+  for (const [file, { kind }] of pages) if (topicTitles.has(kind)) called.set(file, [topicTitles.get(kind), title(kind, topicTitles.get(kind))]);
+
   const result = new Map();
   for (const [file, text] of files) {
     if (!to.has(file)) continue;
@@ -481,6 +581,7 @@ export function applyProfile(files, pages, pictures, profile, { system = "" } = 
     });
     const made = (block, own = false) => relink(words && !own ? translate(block, words) : block).replace(/\n{3,}/gu, "\n\n").replace(/^\n+|\n+$/gu, "");
     const heading = page.kind === "readme" ? profile.titles.README ?? parsed.title
+      : topicTitles.has(page.kind) ? `${title(kind, topicTitles.get(page.kind))}: ${page.name}`
       : FIXED_TITLES[page.kind] ? title(kind, parsed.title)
         : words && ["app", "namespace"].includes(kind) ? parsed.title.replace(/^(App|Namespace) /u, (_, holder) => `${words.holders[holder]} `) : parsed.title;
     const parts = { title: heading, summary: made(parsed.summary), plain: made(parsed.plain), picture: made(parsed.picture), footer: made(parsed.footer) };

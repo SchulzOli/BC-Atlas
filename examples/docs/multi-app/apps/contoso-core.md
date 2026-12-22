@@ -32,6 +32,13 @@ A quote, an order, and an export must not calculate a price in three ways.
 - To **change** a price, subscribe to `OnAfterCalculate`.
 - To **replace** the calculation, implement `CON Price Calculation`.
 
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Data model](contoso-core/data.md) | Its tables, how they refer to each other, and what writes them |
+| [Public and internal](contoso-core/visibility.md) | What other apps can use, and what stays inside |
+
 ## Entry points
 
 No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.

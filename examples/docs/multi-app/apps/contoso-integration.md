@@ -19,6 +19,12 @@ The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other
 
 ![Contoso Integration](contoso-integration.svg)
 
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Public and internal](contoso-integration/visibility.md) | What other apps can use, and what stays inside |
+
 ## For other apps
 
 What is public: another app can call it, subscribe to it, or implement it.

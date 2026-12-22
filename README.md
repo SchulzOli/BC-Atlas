@@ -36,6 +36,7 @@ bca docs                    # writes docs/atlas: the documentation of the reposi
 | --- | --- |
 | `README.md` | **How it works**: application interfaces, application components, and data objects in one picture; every app with what it is for, where to start, and how much of each app is documented. |
 | `apps/<app>.md` | **What an app is**: its README, its entry points, its data, and what other apps can build on. |
+| `apps/<app>/` | **An app in depth**: its data model, what happens from each action (flows), its permissions, how it runs, what is public and internal, and what to refactor. |
 | `objects.md` | **Where an object is**: every object of every app by its name, with its purpose. |
 | `architecture.md` | **How it is connected**: the apps and what each uses of the others (declared, undeclared, not found), and the namespaces and what depends on what. |
 | `findings.md` | **What the health check found**, on which objects. |

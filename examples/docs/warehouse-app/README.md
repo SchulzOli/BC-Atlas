@@ -25,6 +25,7 @@
 | know what it is | [What BC Atlas Warehouse Example is](stories/system.md), [How it is connected](architecture.md) |
 | use it | [User guides](guides/index.md), and the entry points on the page of each [app](#apps) |
 | build on it | what the page of each [app](#apps) has for other apps |
+| know its data, flows, and permissions | In depth, on the page of each [app](#apps) |
 | change it | [All objects](objects.md), [Views and stories](views.md) |
 | make it better | [Findings](findings.md), [What to fix](stories/fix.md), [Documentation](#documentation) |
 

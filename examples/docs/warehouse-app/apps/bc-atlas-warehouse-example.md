@@ -13,6 +13,15 @@ The app BC Atlas Warehouse Example holds 9 objects (3 codeunits, 1 enum, 1 inter
 
 ![BC Atlas Warehouse Example](bc-atlas-warehouse-example.svg)
 
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Data model](bc-atlas-warehouse-example/data.md) | Its tables, how they refer to each other, and what writes them |
+| [Flows](bc-atlas-warehouse-example/flows.md) | What happens from an action, an event, or a run in the background |
+| [Permissions](bc-atlas-warehouse-example/permissions.md) | What each permission set lets its users do |
+| [Public and internal](bc-atlas-warehouse-example/visibility.md) | What other apps can use, and what stays inside |
+
 ## Entry points
 
 What a user finds with the search of Business Central, and the role centers.

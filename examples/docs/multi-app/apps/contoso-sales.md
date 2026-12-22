@@ -19,6 +19,15 @@ The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 ta
 
 ![Contoso Sales](contoso-sales.svg)
 
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Data model](contoso-sales/data.md) | Its tables, how they refer to each other, and what writes them |
+| [Flows](contoso-sales/flows.md) | What happens from an action, an event, or a run in the background |
+| [Permissions](contoso-sales/permissions.md) | What each permission set lets its users do |
+| [Public and internal](contoso-sales/visibility.md) | What other apps can use, and what stays inside |
+
 ## Entry points
 
 No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.

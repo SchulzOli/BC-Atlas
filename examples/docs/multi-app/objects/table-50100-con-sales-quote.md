@@ -29,6 +29,17 @@ The table CON Sales Quote of the app Contoso Sales has 17 lines. It relates 1 ot
 | 3 | Quantity | `Decimal` |  | Specifies how many the customer asks for. |  |
 | 4 | Amount | `Decimal` | Quote Amount | Specifies the price of the quantity, after discount. |  |
 
+## Written by
+
+The code that sets or validates each field, and the pages a user enters it on.
+
+| Field | Code | Pages |
+| --- | --- | --- |
+| No. |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Item No. |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Quantity |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Amount | [CON Quote Mgt.](codeunit-50100-con-quote-mgt.md) (`Recalculate`) | [CON Sales Quote](page-50100-con-sales-quote.md) |
+
 ## Uses
 
 - **relates** [table 50000 CON Item](table-50000-con-item.md)

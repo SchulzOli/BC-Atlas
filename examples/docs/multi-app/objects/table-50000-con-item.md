@@ -29,6 +29,15 @@ The table CON Item of the app Contoso Core has 17 lines. It relates 1 other obje
 | 3 | Unit Price | `Decimal` |  |
 | 4 | Price Group | `Code[10]` | from `"CON Price Group".Code` |
 
+## Written by
+
+The code that sets or validates each field, and the pages a user enters it on.
+
+| Field | Pages |
+| --- | --- |
+| No. | [CON Item Card](page-50000-con-item-card.md) |
+| Description | [CON Item Card](page-50000-con-item-card.md) |
+
 ## Uses
 
 - **relates** [table 50001 CON Price Group](table-50001-con-price-group.md)
