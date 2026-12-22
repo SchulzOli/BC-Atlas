@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Core](../apps/contoso-core.md) › [Contoso.Core.Items](../namespaces/contoso-core-items.md)
 
+A discount that a group of items has in common.
+
 The table CON Price Group of the app Contoso Core has 15 lines. It uses no other object, and 2 objects use it.
 
 | Fact | Value |
@@ -17,6 +19,13 @@ The table CON Price Group of the app Contoso Core has 15 lines. It uses no other
 | Source | `core/Items.al:21` |
 
 ![Inside CON Price Group](table-50001-con-price-group.svg)
+
+## Fields
+
+| No. | Field | Type | Notes |
+| ---: | --- | --- | --- |
+| 1 | Code | `Code[10]` | primary key |
+| 2 | Discount % | `Decimal` |  |
 
 ## Used by
 

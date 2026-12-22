@@ -2,6 +2,10 @@
 
 [System](../README.md) › Apps
 
+Quotes for customers.
+
+Quotes for customers, with the amount calculated from the prices of Contoso Core.
+
 The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 table). It depends on 1 other app, and 1 other app depends on it.
 
 | Fact | Value |
@@ -26,12 +30,12 @@ The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 ta
 
 ## Objects
 
-| Object | Type | ID | Namespace | Lines | Uses | Used by | Findings |
-| --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | codeunit | 50100 | Contoso.Sales.Quotes | 16 | 2 | 3 | 1 (info) |
-| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | page | 50100 | Contoso.Sales.Quotes | 32 | 2 | 1 |  |
-| [CON Sales](../objects/permissionset-50100-con-sales.md) | permissionset | 50100 | Contoso.Sales.Quotes | 7 | 3 | 0 |  |
-| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | table | 50100 | Contoso.Sales.Quotes | 17 | 1 | 4 |  |
+| Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | Calculates the amount of a quote and rounds its prices. | codeunit | 50100 | Contoso.Sales.Quotes | 16 | 2 | 3 | 1 (info) |
+| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | Enters a quote and calculates its amount. | page | 50100 | Contoso.Sales.Quotes | 32 | 2 | 1 |  |
+| [CON Sales](../objects/permissionset-50100-con-sales.md) |  | permissionset | 50100 | Contoso.Sales.Quotes | 7 | 3 | 0 |  |
+| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | What a customer is offered: an item, how much of it, and for which amount. | table | 50100 | Contoso.Sales.Quotes | 17 | 1 | 4 |  |
 
 ## Findings
 

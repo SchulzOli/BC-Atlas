@@ -2,7 +2,7 @@ namespace Contoso.Sales.Quotes;
 
 using Contoso.Core.Items;
 using Contoso.Core.Pricing;
-
+/// <summary>What a customer is offered: an item, how much of it, and for which amount.</summary>
 table 50100 "CON Sales Quote"
 {
     DataClassification = CustomerContent;
@@ -11,8 +11,8 @@ table 50100 "CON Sales Quote"
     {
         field(1; "No."; Code[20]) { }
         field(2; "Item No."; Code[20]) { TableRelation = "CON Item"."No."; }
-        field(3; Quantity; Decimal) { }
-        field(4; Amount; Decimal) { }
+        field(3; Quantity; Decimal) { ToolTip = 'Specifies how many the customer asks for.'; }
+        field(4; Amount; Decimal) { Caption = 'Quote Amount'; ToolTip = 'Specifies the price of the quantity, after discount.'; }
     }
 
     keys
@@ -20,7 +20,7 @@ table 50100 "CON Sales Quote"
         key(PK; "No.") { Clustered = true; }
     }
 }
-
+/// <summary>Calculates the amount of a quote and rounds its prices.</summary>
 codeunit 50100 "CON Quote Mgt."
 {
     procedure Recalculate(var Quote: Record "CON Sales Quote")
@@ -37,7 +37,7 @@ codeunit 50100 "CON Quote Mgt."
         Price := Round(Price, 0.01);
     end;
 }
-
+/// <summary>Enters a quote and calculates its amount.</summary>
 page 50100 "CON Sales Quote"
 {
     PageType = Document;

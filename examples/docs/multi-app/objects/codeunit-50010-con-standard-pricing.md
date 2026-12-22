@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Core](../apps/contoso-core.md) › [Contoso.Core.Pricing](../namespaces/contoso-core-pricing.md)
 
+The price of the item, less the discount of its price group.
+
 The codeunit CON Standard Pricing of the app Contoso Core has 1 member in 13 lines. It implements, reads, uses 3 other objects, and 1 object uses it.
 
 | Fact | Value |

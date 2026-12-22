@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Sales](../apps/contoso-sales.md) › [Contoso.Sales.Quotes](../namespaces/contoso-sales-quotes.md)
 
+Enters a quote and calculates its amount.
+
 The page CON Sales Quote of the app Contoso Sales has 1 member in 32 lines. It calls, source, uses 2 other objects, and 1 object uses it.
 
 | Fact | Value |
@@ -18,6 +20,15 @@ The page CON Sales Quote of the app Contoso Sales has 1 member in 32 lines. It c
 | Source | `sales/Quotes.al:41` |
 
 ![Inside CON Sales Quote](page-50100-con-sales-quote.svg)
+
+## Fields
+
+| Field | Caption | Purpose |
+| --- | --- | --- |
+| No. |  |  |
+| Item No. |  |  |
+| Quantity |  | Specifies how many the customer asks for. |
+| Amount | Quote Amount | Specifies the price of the quantity, after discount. |
 
 ## Inside
 

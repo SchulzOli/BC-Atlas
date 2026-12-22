@@ -3,6 +3,9 @@
   "name": "Contoso Core",
   "publisher": "BC Atlas contributors",
   "version": "1.0.0.0",
+  "brief": "Items and their prices.",
+  "description": "The items every other app of Contoso works with, and one place that says what an item costs.",
+  "idRanges": [{ "from": 50000, "to": 50099 }],
   "runtime": "13.0",
   "dependencies": []
 }

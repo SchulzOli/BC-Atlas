@@ -32,7 +32,7 @@ test("the layers are pages from the system down to each procedure, and every lin
   const system = files.get("README.md");
   assert.match(system, /^# multi-app\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Landscape\]\(system\.svg\)/u);
   assert.match(files.get("system.svg"), /^<svg /u);
-  assert.ok(system.includes("| [Contoso Integration](apps/contoso-integration.md) | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |"), "what no app holds is not named like an app");
+  assert.ok(system.includes("| [Contoso Integration](apps/contoso-integration.md) | Exchange with other systems. | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |"), "what no app holds is not named like an app");
   assert.ok(system.includes("| [Contoso.Core.Pricing](namespaces/contoso-core-pricing.md) | Contoso Core | 3 | depends on [Contoso.Core.Items](namespaces/contoso-core-items.md) | 3 (info) |"));
   assert.match(system, /\| \[Information Structure\]\(views\/information\.md\) \| 8 \| 9 \| Data objects and the code that reads, writes, relates, and extends them\. \|/u);
   assert.match(system, /- \[What to fix\]\(stories\/fix\.md\)/u);
@@ -41,7 +41,7 @@ test("the layers are pages from the system down to each procedure, and every lin
   const namespace = files.get("namespaces/contoso-core-items.md");
   assert.ok(namespace.startsWith("# Namespace Contoso.Core.Items\n\n[System](../README.md) › Namespaces\n\nThe namespace Contoso.Core.Items holds 3 objects (2 tables, 1 page). It depends on no other namespace, and 3 other namespaces depend on it.\n"));
   assert.ok(namespace.includes("![Contoso.Core.Items](contoso-core-items.svg)"));
-  assert.ok(namespace.includes("| [CON Item](../objects/table-50000-con-item.md) | table | 50000 | 17 | 1 | 4 |  |"));
+  assert.ok(namespace.includes("| [CON Item](../objects/table-50000-con-item.md) | What Contoso sells, with its price and price group. | table | 50000 | 17 | 1 | 4 |  |"));
   assert.ok(files.get("apps/contoso-core.md").includes("## Namespaces\n\n[Contoso.Core.Items](../namespaces/contoso-core-items.md), [Contoso.Core.Pricing](../namespaces/contoso-core-pricing.md)\n"));
 
   // An object, the way up, what it uses, and what each procedure does.

@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Sales](../apps/contoso-sales.md) › [Contoso.Sales.Quotes](../namespaces/contoso-sales-quotes.md)
 
+Calculates the amount of a quote and rounds its prices.
+
 The codeunit CON Quote Mgt. of the app Contoso Sales has 2 members in 16 lines. It calls, subscribes, uses, writes 2 other objects, and 3 objects use it.
 
 | Fact | Value |

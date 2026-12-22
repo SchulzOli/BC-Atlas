@@ -2,6 +2,10 @@
 
 [System](../README.md) › Apps
 
+Exchange with other systems.
+
+Takes items from other systems and hands quotes over to them.
+
 The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other apps, and none depends on it.
 
 | Fact | Value |
@@ -24,10 +28,10 @@ The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other
 
 ## Objects
 
-| Object | Type | ID | Namespace | Lines | Uses | Used by | Findings |
-| --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | codeunit | 50200 | Contoso.Integration | 15 | 3 | 0 | 1 (info) |
-| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) | codeunit | 50201 | Contoso.Integration | 10 | 1 | 0 | 2 (warning) |
+| Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | Hands a quote over to another system, with its amount up to date. | codeunit | 50200 | Contoso.Integration | 15 | 3 | 0 | 1 (info) |
+| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) |  | codeunit | 50201 | Contoso.Integration | 10 | 1 | 0 | 2 (warning) |
 
 ## Findings
 

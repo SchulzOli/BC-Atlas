@@ -2,8 +2,6 @@
 
 [System](../README.md) › [BC Atlas Warehouse Example](../apps/bc-atlas-warehouse-example.md) › [BCA.Example.UI](../namespaces/bca-example-ui.md)
 
-Warehouse Requests
-
 The page Warehouse Requests of the app BC Atlas Warehouse Example has 1 member in 58 lines. It calls, source, uses 2 other objects, and 3 objects use it.
 
 | Fact | Value |
@@ -20,6 +18,14 @@ The page Warehouse Requests of the app BC Atlas Warehouse Example has 1 member i
 | Source | `WarehouseUI.al:5` |
 
 ![Inside Warehouse Requests](page-50110-warehouse-requests.svg)
+
+## Fields
+
+| Field | Caption | Purpose |
+| --- | --- | --- |
+| EntryNo | Entry No. | Specifies the number that identifies the warehouse request. |
+| Description |  | Specifies what the warehouse needs to do. |
+| Processed |  | Specifies whether the request has been processed. |
 
 ## Inside
 

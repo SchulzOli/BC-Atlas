@@ -3,6 +3,9 @@
   "name": "Contoso Integration",
   "publisher": "BC Atlas contributors",
   "version": "1.0.0.0",
+  "brief": "Exchange with other systems.",
+  "description": "Takes items from other systems and hands quotes over to them.",
+  "idRanges": [{ "from": 50200, "to": 50299 }],
   "runtime": "13.0",
   "dependencies": [
     {

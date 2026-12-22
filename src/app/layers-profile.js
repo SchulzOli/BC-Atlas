@@ -18,6 +18,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { UsageError } from "../cli/errors.js";
+import { relative } from "./page-text.js";
 
 /** The kinds of page `pages` and `names` speak of. */
 export const LAYERS_PAGE_KINDS = Object.freeze(["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
@@ -36,7 +37,7 @@ export const LAYERS_SECTIONS = Object.freeze({
   findings: Object.freeze(["Error", "Warning", "Info"]),
   app: Object.freeze(["Namespaces", "Depends on", "Used by", "Objects", "Findings"]),
   namespace: Object.freeze(["Depends on", "Used by", "Objects", "Findings"]),
-  object: Object.freeze(["Inside", "Uses", "Used by", "User guides", "Findings"]),
+  object: Object.freeze(["Fields", "Values", "Inside", "Uses", "Used by", "User guides", "Findings"]),
   view: Object.freeze(["Findings"]),
   story: null
 });
@@ -260,19 +261,20 @@ export function profileInScope(profile, node) {
 const DE_HEADINGS = {
   "Start here": "Einstieg", Levels: "Ebenen", Apps: "Apps", Namespaces: "Namespaces", Views: "Sichten", Stories: "Rundgänge", Findings: "Befunde",
   "Read from": "Gelesen aus",
-  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
+  "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Inside: "Innenleben", Fields: "Felder", Values: "Werte", "User guides": "Anleitungen", Objects: "Objekte", Error: "Fehler", Warning: "Warnungen", Info: "Hinweise",
   "How it is connected": "Wie es zusammenhängt"
 };
 const DE_HOLDERS = { App: "App", Namespace: "Namespace" };
 const DE_COLUMNS = {
-  Fact: "Merkmal", Value: "Wert", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Level: "Ebene",
+  Fact: "Merkmal", Member: "Element", Kind: "Art", Lines: "Zeilen", Complexity: "Komplexität", Does: "Tut", Object: "Objekt", Type: "Typ", Level: "Ebene",
   Objects: "Objekte", What: "Was", Count: "Anzahl", Where: "Wo",
+  "No.": "Nr.", Field: "Feld", Value: "Wert", Caption: "Beschriftung", Purpose: "Zweck", Notes: "Bemerkung", Implementation: "Implementierung",
   View: "Sicht", Nodes: "Knoten", Node: "Knoten", Group: "Gruppe", Relations: "Beziehungen", Shows: "Zeigt", Source: "Quelle",
   "Depends on": "Hängt ab von", "Used by": "Verwendet von", Uses: "Verwendet", Findings: "Befunde"
 };
 /** The cells below these columns that are words of BC Atlas, not of the source. */
 const DE_CELLS = {
-  "Fact|Value": { Type: "Typ", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Objects: "Objekte" },
+  "Fact|Value": { Type: "Typ", Caption: "Beschriftung", Visibility: "Sichtbarkeit", Lines: "Zeilen", Procedures: "Prozeduren", Complexity: "Komplexität", Uses: "Verwendet", "Used by": "Verwendet von", Source: "Quelle", Publisher: "Herausgeber", Objects: "Objekte" },
   "Level|Count|Where": { Objects: "Objekte", "Procedures, triggers, and events": "Prozeduren, Trigger und Ereignisse", "this page": "diese Seite", "[below](#apps)": "[unten](#apps)", "[below](#namespaces)": "[unten](#namespaces)",
     "none: the objects have no namespace": "keine: die Objekte haben keinen Namespace", "from the pages of the apps and the namespaces": "über die Seiten der Apps und der Namespaces", "inside the page of each object": "auf der Seite jedes Objekts" }
 };
@@ -328,15 +330,6 @@ function translate(text, words) {
 }
 
 // ------------------------------------------------------------------ pages
-/** A path from one page of the folder to another. */
-function relative(from, to) {
-  const here = from.split("/").slice(0, -1);
-  const there = to.split("/");
-  let shared = 0;
-  while (shared < here.length && shared < there.length - 1 && here[shared] === there[shared]) shared++;
-  return [...new Array(here.length - shared).fill(".."), ...there.slice(shared)].join("/") || ".";
-}
-
 /** The anchor of a heading in a Markdown page, as GitHub and Azure DevOps make it. */
 const anchor = (title) => String(title).trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/gu, "-");
 const PICTURE = /^!\[[^\]]*\]\([^)\s]+\.svg\)$/u;

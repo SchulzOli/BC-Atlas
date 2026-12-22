@@ -2,6 +2,10 @@
 
 [System](../README.md) › Apps
 
+Items and their prices.
+
+The items every other app of Contoso works with, and one place that says what an item costs.
+
 The app Contoso Core holds 6 objects (2 codeunits, 2 tables, 1 interface, 1 page). It depends on no other app, and 2 other apps depend on it.
 
 | Fact | Value |
@@ -23,14 +27,14 @@ The app Contoso Core holds 6 objects (2 codeunits, 2 tables, 1 interface, 1 page
 
 ## Objects
 
-| Object | Type | ID | Namespace | Lines | Uses | Used by | Findings |
-| --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Standard Pricing](../objects/codeunit-50010-con-standard-pricing.md) | codeunit | 50010 | Contoso.Core.Pricing | 13 | 3 | 1 | 1 (info) |
-| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) | codeunit | 50011 | Contoso.Core.Pricing | 17 | 1 | 1 | 1 (info) |
-| [CON Price Calculation](../objects/interface-con-price-calculation.md) | interface |  | Contoso.Core.Pricing | 4 | 0 | 1 | 1 (info) |
-| [CON Item Card](../objects/page-50000-con-item-card.md) | page | 50000 | Contoso.Core.Items | 14 | 1 | 0 |  |
-| [CON Item](../objects/table-50000-con-item.md) | table | 50000 | Contoso.Core.Items | 17 | 1 | 4 |  |
-| [CON Price Group](../objects/table-50001-con-price-group.md) | table | 50001 | Contoso.Core.Items | 15 | 0 | 2 |  |
+| Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Standard Pricing](../objects/codeunit-50010-con-standard-pricing.md) | The price of the item, less the discount of its price group. | codeunit | 50010 | Contoso.Core.Pricing | 13 | 3 | 1 | 1 (info) |
+| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) |  | codeunit | 50011 | Contoso.Core.Pricing | 17 | 1 | 1 | 1 (info) |
+| [CON Price Calculation](../objects/interface-con-price-calculation.md) | How the price of an item is found. | interface |  | Contoso.Core.Pricing | 4 | 0 | 1 | 1 (info) |
+| [CON Item Card](../objects/page-50000-con-item-card.md) | Shows and edits one item. | page | 50000 | Contoso.Core.Items | 14 | 1 | 0 |  |
+| [CON Item](../objects/table-50000-con-item.md) | What Contoso sells, with its price and price group. | table | 50000 | Contoso.Core.Items | 17 | 1 | 4 |  |
+| [CON Price Group](../objects/table-50001-con-price-group.md) | A discount that a group of items has in common. | table | 50001 | Contoso.Core.Items | 15 | 0 | 2 |  |
 
 ## Findings
 

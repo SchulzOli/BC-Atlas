@@ -1,7 +1,7 @@
 namespace Contoso.Integration;
 
 using Contoso.Sales.Quotes;
-
+/// <summary>Hands a quote over to another system, with its amount up to date.</summary>
 codeunit 50200 "CON Quote Export"
 {
     procedure Export(var Quote: Record "CON Sales Quote")

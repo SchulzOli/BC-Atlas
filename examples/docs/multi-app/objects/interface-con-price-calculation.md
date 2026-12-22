@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Core](../apps/contoso-core.md) › [Contoso.Core.Pricing](../namespaces/contoso-core-pricing.md)
 
+How the price of an item is found. Implement it to calculate prices in another way.
+
 The interface CON Price Calculation of the app Contoso Core has 1 member in 4 lines. It uses no other object, and 1 object uses it.
 
 | Fact | Value |

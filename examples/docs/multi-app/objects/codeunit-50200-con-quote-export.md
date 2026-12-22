@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Integration](../apps/contoso-integration.md) › [Contoso.Integration](../namespaces/contoso-integration.md)
 
+Hands a quote over to another system, with its amount up to date.
+
 The codeunit CON Quote Export of the app Contoso Integration has 1 member in 15 lines. It calls, reads, uses, writes 3 other objects, and nothing in this workspace uses it.
 
 | Fact | Value |

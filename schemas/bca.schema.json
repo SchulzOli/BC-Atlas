@@ -865,6 +865,8 @@
               "uniqueItems": true,
               "items": {
                 "enum": [
+                  "Fields",
+                  "Values",
                   "Inside",
                   "Uses",
                   "Used by",
@@ -1186,6 +1188,8 @@
                     "uniqueItems": true,
                     "items": {
                       "enum": [
+                        "Fields",
+                        "Values",
                         "Inside",
                         "Uses",
                         "Used by",

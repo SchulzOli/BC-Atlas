@@ -1,5 +1,5 @@
 namespace Contoso.Core.Items;
-
+/// <summary>What Contoso sells, with its price and price group.</summary>
 table 50000 "CON Item"
 {
     DataClassification = CustomerContent;
@@ -17,7 +17,7 @@ table 50000 "CON Item"
         key(PK; "No.") { Clustered = true; }
     }
 }
-
+/// <summary>A discount that a group of items has in common.</summary>
 table 50001 "CON Price Group"
 {
     DataClassification = CustomerContent;
@@ -33,7 +33,7 @@ table 50001 "CON Price Group"
         key(PK; Code) { Clustered = true; }
     }
 }
-
+/// <summary>Shows and edits one item.</summary>
 page 50000 "CON Item Card"
 {
     PageType = Card;

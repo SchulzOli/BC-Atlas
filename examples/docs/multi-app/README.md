@@ -24,11 +24,11 @@ The system from the whole down to each procedure, on the levels of the map. Ever
 
 ## Apps
 
-| App | Version | Objects | Depends on | Findings |
-| --- | --- | ---: | --- | --- |
-| [Contoso Core](apps/contoso-core.md) | 1.0.0.0 | 6 |  | 3 (info) |
-| [Contoso Integration](apps/contoso-integration.md) | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |
-| [Contoso Sales](apps/contoso-sales.md) | 1.0.0.0 | 4 | declared [Contoso Core](apps/contoso-core.md) | 1 (info) |
+| App | Purpose | Version | Objects | Depends on | Findings |
+| --- | --- | --- | ---: | --- | --- |
+| [Contoso Core](apps/contoso-core.md) | Items and their prices. | 1.0.0.0 | 6 |  | 3 (info) |
+| [Contoso Integration](apps/contoso-integration.md) | Exchange with other systems. | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |
+| [Contoso Sales](apps/contoso-sales.md) | Quotes for customers. | 1.0.0.0 | 4 | declared [Contoso Core](apps/contoso-core.md) | 1 (info) |
 
 ## Namespaces
 

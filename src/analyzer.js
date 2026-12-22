@@ -211,7 +211,12 @@ async function manifestAt(candidate, boundary, cache) {
   if (cache.has(candidate)) return cache.get(candidate);
   let app;
   try {
-    const data = JSON.parse(await fs.readFile(candidate, "utf8"));
+    // AL tools write app.json with a byte order mark, which JSON.parse does not take.
+    const data = JSON.parse((await fs.readFile(candidate, "utf8")).replace(/^\uFEFF/u, ""));
+    // What the app says about itself; a manifest from a template has these keys with nothing in them.
+    const said = Object.fromEntries(["brief", "description", "application", "platform", "runtime"]
+      .map((key) => [key, typeof data[key] === "string" ? data[key].trim() : ""]).filter(([, value]) => value));
+    const idRanges = (Array.isArray(data.idRanges) ? data.idRanges : [data.idRange]).filter((range) => range?.from !== undefined && range?.to !== undefined).map(({ from, to }) => ({ from, to }));
     app = {
       id: data.id,
       name: data.name,
@@ -219,7 +224,9 @@ async function manifestAt(candidate, boundary, cache) {
       version: data.version,
       path: path.relative(boundary, candidate).replaceAll("\\", "/") || "app.json",
       root: path.dirname(candidate),
-      dependencies: data.dependencies ?? []
+      dependencies: data.dependencies ?? [],
+      ...said,
+      ...(idRanges.length ? { idRanges } : {})
     };
   } catch {
     app = undefined;
