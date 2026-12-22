@@ -23,6 +23,8 @@ import { AL_TYPE_ELEMENTS, ELEMENTS, ELEMENT_DEFINITIONS, KIND_ELEMENTS, RELATIO
 import { RELATION_STYLES, SYMBOLS } from "../styles.js";
 import { createLooks } from "../looks.js";
 import { analyzeVisibility, LEVEL_COLORS } from "../visibility.js";
+import { purposeOf } from "../coverage.js";
+import { appKey } from "../graph/lenses/dependency.js";
 
 const NEUTRAL = "#64748B";
 const SEVERITY_COLORS = { error: "#C0392B", warning: "#B7791F", info: "#2A78D6" };
@@ -261,7 +263,8 @@ async function structure(workspace, graph) {
       canBe: level?.canBe,
       why: level?.why,
       caption: meta?.caption,
-      about: meta?.documentation,
+      // What it is for: its /// summary, else what its teaching tip or its description says.
+      about: purposeOf(object),
       access: meta?.access,
       obsolete: meta?.obsolete?.state,
       // A test codeunit tests the app; it is not part of how the app works.
@@ -291,7 +294,8 @@ async function structure(workspace, graph) {
     if (from && to && from !== to) graph.edge(from, to, "depends on", edge.weight ?? 1);
   }
 
-  // Apps and what they use of each other.
+  // Apps and what they use of each other; what each is for is in its app.json.
+  const manifests = new Map((model.apps ?? []).map((app) => [appKey(app), app]));
   for (const app of levels.app.nodes) {
     const own = app.origin === "workspace";
     if (!own && !levels.app.edges.some((edge) => edge.source === app.id || edge.target === app.id)) continue;
@@ -302,6 +306,8 @@ async function structure(workspace, graph) {
       color: own ? KIND_COLORS.app : "#94A3B8",
       origin: own ? "This workspace" : "Dependencies",
       external: own ? undefined : true,
+      about: own ? manifests.get(app.id)?.description ?? manifests.get(app.id)?.brief : undefined,
+      brief: own ? manifests.get(app.id)?.brief : undefined,
       publisher: app.publisher,
       version: app.version,
       objects: app.objectCount

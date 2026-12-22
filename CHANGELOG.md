@@ -6,6 +6,47 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.32.0 - 2026-12-22
+
+- **The documentation says what things are for.** Every list has a
+  **Purpose** column: the `/// <summary>` of an object, else its
+  `AboutText`, `Description`, or caption; for an app the `brief` or
+  `description` of its `app.json`. The page of an object shows its fields or
+  values with captions and tooltips, and the summary of each procedure.
+- **The page of an app is its profile**: its entry points, user guides, and
+  data, what other apps can build on (APIs, events, interfaces, public
+  procedures) with the apps that do, and what it extends.
+- **Each app in depth**: six more pages per app, read from the code.
+  `data.md` is the data model with keys and relations, `flows.md` what
+  happens from an action, an event, or a job over all apps (calls, events,
+  triggers, written tables, commits), `permissions.md` the permission
+  matrix, `operations.md` install and upgrade, jobs, external services,
+  setup, and telemetry, `visibility.md` what is public and internal and which
+  apps use it, and `refactoring.md` copied code also over apps, codeunits to
+  split, objects in another place, and logic in pages. The page of a table
+  says what writes each field.
+- **Fixed**: a table relation to a field that ends with a dot
+  (`Customer."No."`) lost the dot, so it did not match the primary key. A call through `this` or
+  `Rec` of a page, and a call that only the types of its arguments tell
+  from an overload, now reach their procedure in the flows.
+- **Less memory and time for the pictures**: the same map in the color of
+  another status keeps its layout, and ELK, which lays out the data model and
+  the flows, runs in a process of its own that ends when they are drawn.
+- **The README next to an `app.json` is a part of the page of the app**, with
+  its links and pictures leading to the same files. The one of a repository
+  with many apps says on the first page what the system is. Both are part of
+  `bca docs --check`.
+- **The first page leads with the apps** and says where to start by what
+  someone wants. Every object by its name is on `objects.md`; every view and
+  story is on `views.md`.
+- **How much is documented, per app**: objects with a purpose, public
+  procedures with a summary, and pages with a user guide, on the first page
+  and in `bca check`. The page of an app says what to describe first.
+- **Changed in the profile (`docs` in `.bca.json`)**: the first page no
+  longer has the sections `Levels`, `Views`, and `Stories`: take them out of
+  `docs.sections.readme`. New kinds of pages are `index` (`objects.md`) and
+  `map` (`views.md`). The next `bca docs` writes most pages again.
+
 ## 0.31.0 - 2026-12-14
 
 - **A group shows its cohesion and its coupling.** Until now the area of a

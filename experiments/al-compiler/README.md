@@ -75,3 +75,29 @@ quoted name of a qualified type). The same comparison afterwards:
 The 15: fields in the link of a page part (9), constants in filters (4), and
 a field a table extension adds (2). On all of BCApps the resolved references
 went from 24280 to 28361.
+
+## Calls and field assignments (for the flows and the data model)
+
+The pages `flows.md` and `data.md` of `bca docs` follow single calls and
+assignments, not only pairs of objects. A fourth argument of `extract` writes
+what the compiler binds each of them to, and `calls.js` compares by file,
+line, object, and name:
+
+```bash
+dotnet out/extract.dll <app folder> - "" calls.json
+node calls.js <app folder> calls.json
+```
+
+| System Application | Compiler | BC Atlas | Found by both |
+|---|---:|---:|---:|
+| Calls to a procedure in the source, at first | 10110 | 10734 | 9132 (90.3 %) |
+| The same, now | 10110 | 11620 | 9869 (97.6 %) |
+| Assignments to a field of a table | 1147 | 810 | 791 |
+
+What came of it: overloads are told apart by the types of the arguments, and
+`this.Impl.Do()` and `Rec.Do()` on a page reach their procedure. Of the 241
+calls that are missing, most need the type of an expression. Of the 356
+assignments, 289 go to a temporary record, which BC Atlas leaves out on
+purpose. The compiler had no symbols of the platform here, and it binds no
+call whose arguments it does not know; that may be why BC Atlas has 1751
+more, but these were only looked at in samples.

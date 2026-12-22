@@ -30,18 +30,19 @@ test("the layers are pages from the system down to each procedure, and every lin
 
   // The system, with its picture, and the way down to every layer.
   const system = files.get("README.md");
-  assert.match(system, /^# multi-app\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Landscape\]\(system\.svg\)/u);
+  assert.match(system, /^# multi-app\n\nQuotes for customers, from the items of Contoso Core to the systems that take them over\.\n\n12 objects in 3 apps, 26 relations\. Health passed: 0 errors, 1 warning, 7 info\.\n\n!\[Landscape\]\(system\.svg\)/u);
   assert.match(files.get("system.svg"), /^<svg /u);
-  assert.ok(system.includes("| [Contoso Integration](apps/contoso-integration.md) | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |"), "what no app holds is not named like an app");
-  assert.ok(system.includes("| [Contoso.Core.Pricing](namespaces/contoso-core-pricing.md) | Contoso Core | 3 | depends on [Contoso.Core.Items](namespaces/contoso-core-items.md) | 3 (info) |"));
-  assert.match(system, /\| \[Information Structure\]\(views\/information\.md\) \| 8 \| 9 \| Data objects and the code that reads, writes, relates, and extends them\. \|/u);
-  assert.match(system, /- \[What to fix\]\(stories\/fix\.md\)/u);
+  assert.ok(system.includes("| [Contoso Integration](apps/contoso-integration.md) | Exchange with other systems. | 1.0.0.0 | 2 | declared [Contoso Sales](apps/contoso-sales.md), objects that are not found, undeclared [Contoso Core](apps/contoso-core.md) | 3 (warning) |"), "what no app holds is not named like an app");
+  assert.doesNotMatch(system, /\n## (?:Namespaces|Views|Stories|Levels)\n/u, "with many apps the first page is about the apps");
+  const map = files.get("views.md");
+  assert.match(map, /\| \[Information Structure\]\(views\/information\.md\) \| 8 \| 9 \| Data objects and the code that reads, writes, relates, and extends them\. \|/u);
+  assert.match(map, /- \[What to fix\]\(stories\/fix\.md\)/u);
 
   // An app and a namespace, each explained, drawn, and linked to its objects.
   const namespace = files.get("namespaces/contoso-core-items.md");
   assert.ok(namespace.startsWith("# Namespace Contoso.Core.Items\n\n[System](../README.md) › Namespaces\n\nThe namespace Contoso.Core.Items holds 3 objects (2 tables, 1 page). It depends on no other namespace, and 3 other namespaces depend on it.\n"));
   assert.ok(namespace.includes("![Contoso.Core.Items](contoso-core-items.svg)"));
-  assert.ok(namespace.includes("| [CON Item](../objects/table-50000-con-item.md) | table | 50000 | 17 | 1 | 4 |  |"));
+  assert.ok(namespace.includes("| [CON Item](../objects/table-50000-con-item.md) | What Contoso sells, with its price and price group. | table | 50000 | 17 | 1 | 4 |  |"));
   assert.ok(files.get("apps/contoso-core.md").includes("## Namespaces\n\n[Contoso.Core.Items](../namespaces/contoso-core-items.md), [Contoso.Core.Pricing](../namespaces/contoso-core-pricing.md)\n"));
 
   // An object, the way up, what it uses, and what each procedure does.
@@ -52,8 +53,8 @@ test("the layers are pages from the system down to each procedure, and every lin
   assert.match(files.get("objects/table-50000-con-item.md"), /## Used by\n\n(?:- .+\n)*- \*\*writes\*\* \[codeunit 50201 CON Item Sync\]\(codeunit-50201-con-item-sync\.md\)/u);
 
   // Across the layers: views, stories, findings, and the graph itself.
-  assert.match(files.get("views/information.md"), /^# multi-app: Information Structure\n\n\[System\]\(\.\.\/README\.md\) › Views\n\n!\[Information Structure\]\(information\.svg\)/u);
-  assert.match(files.get("stories/fix.md"), /\[System\]\(\.\.\/README\.md\) › Stories/u);
+  assert.match(files.get("views/information.md"), /^# multi-app: Information Structure\n\n\[System\]\(\.\.\/README\.md\) › \[Views and stories\]\(\.\.\/views\.md\)\n\n!\[Information Structure\]\(information\.svg\)/u);
+  assert.match(files.get("stories/fix.md"), /\[System\]\(\.\.\/README\.md\) › \[Views and stories\]\(\.\.\/views\.md\)/u);
   assert.ok(files.get("findings.md").startsWith("# Findings\n\n[System](README.md) › Findings\n\n0 errors, 1 warning, 7 info.\n\n## Warning\n\n- **warning** `undeclared-app-dependency`: Contoso Integration uses Contoso Core (3 relations) without naming it in the dependencies of its app.json\n  - Fix: Add Contoso Core to \"dependencies\" in integration/app.json, or remove the use.\n  - On: [CON Item Sync](objects/codeunit-50201-con-item-sync.md)\n  - Source: `integration/ItemSync.al:10`\n\n## Info\n\n- **info** `undocumented-public-api`: codeunit 50010 CON Standard Pricing: 1 public procedure(s) without a /// summary: UnitPrice\n  - On: [CON Standard Pricing](objects/codeunit-50010-con-standard-pricing.md)\n  - Source: `core/Pricing.al:12`\n"));
   assert.ok(!files.has("atlas.json") && !files.has("view.html"), "the model has one file format, written by bca export");
 
@@ -74,10 +75,10 @@ test("the layers are pages from the system down to each procedure, and every lin
 
 test("the pages say how it is connected: the apps and the namespaces, and what depends on what", async () => {
   const { files } = await buildLayers(new Workspace(multi, {}, { live: false }));
-  // The first page leads there: how it works, how it is connected, down the layers.
+  // The first page leads there: first the apps, then where to start, by what someone wants.
   const start = files.get("README.md");
-  assert.ok(start.includes("\n## Start here\n\n1. **How it works**: the picture above, and [what is in it](views/landscape.md).\n2. **[How it is connected](architecture.md)**: 3 apps, 4 namespaces, and what depends on what.\n3. **Down the levels**: from the apps to each procedure, below.\n"));
-  assert.ok(start.indexOf("## Start here") < start.indexOf("## Levels"));
+  assert.ok(start.includes("| know what it is | [What multi-app is](stories/system.md), [How it is connected](architecture.md) |\n"));
+  assert.ok(start.indexOf("## Apps") < start.indexOf("## Start here"));
 
   const connected = files.get("architecture.md");
   assert.ok(connected.startsWith("# How it is connected\n\n[System](README.md) › How it is connected\n\n3 apps, 4 namespaces.\n"));

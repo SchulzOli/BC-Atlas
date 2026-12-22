@@ -22,6 +22,9 @@ Read from
   Unresolved     0
   Cycles         0
 
+Documented in the source
+  BC Atlas Warehouse Example  objects 0 of 8 (0%), public procedures 0 of 3 (0%)
+
 Most connected objects
   codeunit 50101 Warehouse Processor               in   4  out   2
   ...
@@ -36,6 +39,12 @@ Result: PASSED - 0 error(s), 0 warning(s), 2 info (fail on: error)
 The report names what it read, and every finding is a line with its
 severity and its rule. A hint that many findings of a rule share is said once,
 below the last of them (`These 2: ...`).
+
+**Documented in the source** compares the apps of the repository: how many
+objects say what they are for, and how many public procedures have a `///`
+summary. With `check.documentation` it also counts the pages with a user
+guide. It is a number, not a rule: it never fails the check. Tests and apps
+of tests are not counted. In the JSON report it is `documentation`.
 
 ## Rules
 

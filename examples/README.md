@@ -31,7 +31,8 @@ The app's `Translations` folder contains a German XLIFF file; try
 release, approve, order, with its AL UI tests in `processes`.
 
 `multi-app` is a workspace with three apps that depend on each other, one of
-them without declaring it. `npm run examples` writes its
+them without declaring it. The repository and one app have a README, which
+the pages take over. `npm run examples` writes its
 [documentation](./docs/multi-app/README.md):
 
 ```sh

@@ -2,15 +2,57 @@
 
 [System](../README.md) › Apps
 
+Quotes for customers.
+
+Quotes for customers, with the amount calculated from the prices of Contoso Core.
+
 The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 table). It depends on 1 other app, and 1 other app depends on it.
 
 | Fact | Value |
 | --- | --- |
 | Publisher | BC Atlas contributors |
 | Version | 1.0.0.0 |
+| Folder | `sales` |
+| ID ranges | 50100–50199 |
+| Runtime | 13.0 |
 | Objects | 4 |
 
 ![Contoso Sales](contoso-sales.svg)
+
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Data model](contoso-sales/data.md) | Its tables, how they refer to each other, and what writes them |
+| [Flows](contoso-sales/flows.md) | What happens from an action, an event, or a run in the background |
+| [Permissions](contoso-sales/permissions.md) | What each permission set lets its users do |
+| [Public and internal](contoso-sales/visibility.md) | What other apps can use, and what stays inside |
+
+## Entry points
+
+No page or report has a `UsageCategory`, so the search of Business Central finds none. These pages are opened by no other page.
+
+| Object | Type | Purpose |
+| --- | --- | --- |
+| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | page | Enters a quote and calculates its amount. |
+
+## Data
+
+The tables of the app, the most used first.
+
+| Table | Purpose | Fields | Used by | Other apps that use it |
+| --- | --- | ---: | ---: | --- |
+| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | What a customer is offered: an item, how much of it, and for which amount. | 4 | 4 | [Contoso Integration](contoso-integration.md) |
+
+## For other apps
+
+What is public: another app can call it, subscribe to it, or implement it.
+
+### Public procedures
+
+| Codeunit | Purpose | Procedures | Other apps that use it |
+| --- | --- | --- | --- |
+| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | Calculates the amount of a quote and rounds its prices. | `Recalculate` | [Contoso Integration](contoso-integration.md) |
 
 ## Namespaces
 
@@ -24,14 +66,22 @@ The app Contoso Sales holds 4 objects (1 codeunit, 1 page, 1 permissionset, 1 ta
 
 - declared [Contoso Integration](contoso-integration.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary |
+| --- | --- |
+| 3 of 4 (75%) | 0 of 1 (0%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [permissionset 50100 CON Sales](../objects/permissionset-50100-con-sales.md).
+
 ## Objects
 
-| Object | Type | ID | Namespace | Lines | Uses | Used by | Findings |
-| --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | codeunit | 50100 | Contoso.Sales.Quotes | 16 | 2 | 3 | 1 (info) |
-| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | page | 50100 | Contoso.Sales.Quotes | 32 | 2 | 1 |  |
-| [CON Sales](../objects/permissionset-50100-con-sales.md) | permissionset | 50100 | Contoso.Sales.Quotes | 7 | 3 | 0 |  |
-| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | table | 50100 | Contoso.Sales.Quotes | 17 | 1 | 4 |  |
+| Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | Calculates the amount of a quote and rounds its prices. | codeunit | 50100 | Contoso.Sales.Quotes | 16 | 2 | 3 | 1 (info) |
+| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | Enters a quote and calculates its amount. | page | 50100 | Contoso.Sales.Quotes | 32 | 2 | 1 |  |
+| [CON Sales](../objects/permissionset-50100-con-sales.md) |  | permissionset | 50100 | Contoso.Sales.Quotes | 7 | 3 | 0 |  |
+| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | What a customer is offered: an item, how much of it, and for which amount. | table | 50100 | Contoso.Sales.Quotes | 17 | 1 | 4 |  |
 
 ## Findings
 

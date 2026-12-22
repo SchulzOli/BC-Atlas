@@ -21,11 +21,11 @@ The namespace Contoso.Core.Pricing holds 3 objects (2 codeunits, 1 interface). I
 
 ## Objects
 
-| Object | Type | ID | Lines | Uses | Used by | Findings |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Standard Pricing](../objects/codeunit-50010-con-standard-pricing.md) | codeunit | 50010 | 13 | 3 | 1 | 1 (info) |
-| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) | codeunit | 50011 | 17 | 1 | 1 | 1 (info) |
-| [CON Price Calculation](../objects/interface-con-price-calculation.md) | interface |  | 4 | 0 | 1 | 1 (info) |
+| Object | Purpose | Type | ID | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Standard Pricing](../objects/codeunit-50010-con-standard-pricing.md) | The price of the item, less the discount of its price group. | codeunit | 50010 | 13 | 3 | 1 | 1 (info) |
+| [CON Pricing Mgt.](../objects/codeunit-50011-con-pricing-mgt.md) |  | codeunit | 50011 | 17 | 1 | 1 | 1 (info) |
+| [CON Price Calculation](../objects/interface-con-price-calculation.md) | How the price of an item is found. | interface |  | 4 | 0 | 1 | 1 (info) |
 
 ## Findings
 

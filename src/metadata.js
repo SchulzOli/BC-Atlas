@@ -155,6 +155,8 @@ export function objectMetadata(object) {
     captionComment: caption?.comment,
     documentation: object.documentation,
     description: alText(properties.get("description"))?.text,
+    // The text of the teaching tip of a page: what it is for, in the words of its user.
+    aboutText: alText(properties.get("abouttext"))?.text,
     access: access ?? (["codeunit", "table", "page", "report", "query", "xmlport", "enum", "interface", "permissionset"].includes(object.type) ? "public" : undefined),
     extensible: bool(properties.get("extensible")),
     obsolete: obsoleteOf(properties),

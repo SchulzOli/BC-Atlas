@@ -1,6 +1,6 @@
 # multi-app: Application Cooperation
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Application Cooperation](cooperation.svg)
 

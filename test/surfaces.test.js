@@ -85,7 +85,7 @@ test("the data of a view has no schema of our own, and the pages name the levels
 
   const { files } = await buildLayers(workspace, { pictures: "none" });
   for (const [file, text] of files) if (file.endsWith(".md")) assert.doesNotMatch(text, /\bLayer \d/u, file);
-  assert.match(files.get("README.md"), /\n## Levels\n\n[^\n]+\n\n\| Level \| Count \| Where \|\n\| --- \| ---: \| --- \|\n\| System \| 1 \| this page \|\n\| Apps \| 3 \| \[below\]\(#apps\) \|/u);
+  assert.match(files.get("views.md"), /\n## Levels\n\n\| View \| Nodes \| Relations \| Shows \|\n\| --- \| ---: \| ---: \| --- \|\n\| \[Landscape\]\(views\/landscape\.md\) \|/u);
   assert.match(files.get("apps/contoso-core.md"), /^# App Contoso Core\n\n\[System\]\(\.\.\/README\.md\) › Apps\n/u);
 });
 

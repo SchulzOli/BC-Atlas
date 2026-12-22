@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Landscape
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Landscape](landscape.svg)
 

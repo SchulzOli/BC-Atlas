@@ -2,7 +2,8 @@
 
 `bca docs` writes the documentation of a system in layers: from the whole
 down to each procedure, one page per part, each with a picture and a sentence
-that says what it is. It is generated from the AL source alone, the same
+that says what it is. It is generated from the AL source, the `app.json`,
+and the [README of each app](#the-page-of-an-app): the same
 graph the [BC Atlas view](./vscode.md#the-bc-atlas-view) shows, and it is
 kept in sync: a run changes only the pages whose source changed.
 
@@ -15,7 +16,7 @@ It answers two questions, on two pages:
 
 | Question | Page |
 | --- | --- |
-| How does it work? | `README.md`: the [overview](./vscode.md#the-overview-how-it-works) as a picture, and where to go from there |
+| How does it work? | `README.md`: the [overview](./vscode.md#the-overview-how-it-works) as a picture, the apps with their purpose, and where to go from there |
 | How is it connected? | `architecture.md` |
 
 ```sh
@@ -46,16 +47,19 @@ The pages follow the levels of the map, and name them as the map does:
 
 | Level | Page | Holds |
 | --- | --- | --- |
-| System | `README.md` | What the system is in numbers, its picture, the way to every other layer, views, stories, findings, and what it was read from |
-| Apps | `apps/<app>.md` | The objects of an app, the apps it depends on, and its namespaces |
+| System | `README.md` | [The first page](#the-first-page): the apps and what each is for, where to start, how much is documented, findings, and what it was read from |
+| Apps | `apps/<app>.md` | [The profile of an app](#the-page-of-an-app): what it is for, how it is used, its data, what other apps can build on, and its objects |
+| | `apps/<app>/<topic>.md` | [An app in depth](#an-app-in-depth): its data model, flows, permissions, operations, what is public and internal, and where its code could be cleaner |
 | Namespaces | `namespaces/<name>.md` | The objects of a namespace and what it uses |
-| Objects | `objects/<type>-<id>-<name>.md` | What an object is, its facts, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
-| Procedures | inside the page of the object | Every procedure, trigger, and event with its signature, size, and what it reads, writes, and calls |
+| Objects | `objects/<type>-<id>-<name>.md` | What an object is for, its facts, its fields or values, what writes each field of a table, what it uses and what uses it, the user guides that show a page, its findings with the fix, and its place in the source |
+| Procedures | inside the page of the object | Every procedure, trigger, and event with its signature, its `/// <summary>`, its size, and what it reads, writes, and calls |
 
 Across the layers:
 
 | Page | Holds |
 | --- | --- |
+| `objects.md` | Every object of every app by its name, without the affix of the app (`CON Item` is under I), with its purpose |
+| `views.md` | Every view and every story |
 | `views/<view>.md` | The map as pages, each with its picture: every level (landscape, apps, modules, objects), every viewpoint on the level of the objects (information, cooperation, structure, usage, process, motivation, implementation, organization), and every status (health, guides, permissions, coupling, visibility) |
 | `stories/<story>.md` | The generated walks through the system: what it is, and what to fix when there are findings |
 | `architecture.md` | [How it is connected](#how-it-is-connected): apps and namespaces, each with a picture |
@@ -67,10 +71,98 @@ Every page links one layer up and one layer down: an object names its app
 and namespace; an app and a namespace list their objects; a procedure links
 to the objects it touches. Pictures are SVG diagrams, drawn by BC Atlas itself.
 
+**What something is for.** Lists have a **Purpose** column, and a page begins
+with the whole text. For an object it is its `/// <summary>`, else the
+`AboutText` of the page, the `Description`, or the caption of a permission
+set; for an app the `brief` of its `app.json`, else the `description`, else
+the first paragraph of its README. A list where nothing has one has no such
+column.
+
 **User guides.** The page of a page lists the user guides from the AL UI
 tests that show it, with the steps that happen there and who performs them,
 each as a link into `guides/`. Every guide has an **In the system** section
 with links back to the pages of the system it uses.
+
+## The first page
+
+- **Apps.** Every app with its purpose, its version, how many objects it
+  has, and what it depends on. An app of tests (it holds test codeunits, and
+  is named so or holds little else) comes last.
+- **Start here.** The pages by what someone wants: know what it is, use it,
+  build on it, change it, make it better.
+- **Documentation.** How much of each app is documented, and of all of them:
+  objects with a purpose, public procedures with a `/// <summary>` (of public
+  codeunits and interfaces, as the rule
+  [`undocumented-public-api`](./health-checks.md) counts them), and pages
+  with a user guide. Tests are not counted. `bca check` reports the same.
+
+With one app, its namespaces are here too. With many they are on the pages of
+the apps, and all of them in `architecture.md`. The README of a repository
+with many apps says what the system is: its first paragraph stands at the
+top.
+
+## The page of an app
+
+| Section | Holds |
+| --- | --- |
+| About | The `README.md` next to the `app.json`: why the app is there, what the source does not say |
+| In depth | The pages below: its data, its flows, and so on |
+| Entry points | The pages and reports the search of Business Central finds (`UsageCategory`); when there is none, the pages no other page opens |
+| User guides | The guides that show its pages |
+| Data | Its tables, the most used first |
+| For other apps | What is public: APIs, events, interfaces and extensible enums, and public procedures, each with the other apps that use it |
+| Extends | The objects of other apps it extends |
+| Documentation | How much of it is documented, and which objects to describe first: those most others use |
+
+After these: its namespaces, the apps it depends on and that depend on it,
+its objects, and its findings.
+
+**The README of an app** is included as the team wrote it. Its title is left
+out, its headings go below the ones of the page, and its relative links and
+pictures lead to the same files from where the page is; a link to another app
+leads to the page of that app. It is part of the sync: when it changes,
+`bca docs --check` fails until the next run. A README that `bca docs` wrote
+itself is not read. To leave it out, name the other sections in
+[`sections`](#sections).
+
+## An app in depth
+
+Each app has up to six more pages, about one side of it each. They are read
+from the code itself, and a page is written only when there is something to
+say. An app of tests has none, and what a test does counts nowhere.
+
+| Page | Holds |
+| --- | --- |
+| `apps/<app>/data.md` | **Data model.** A picture of the tables with their keys and relations; what each table refers to and which code writes it; the tables of other apps it adds fields to; the fields that more than one object sets |
+| `apps/<app>/flows.md` | **Flows.** What happens from an action on a page, from an event of another app, and in the background: the calls over objects and apps, the events and who listens, the tables written with the triggers that run, and each `Commit` |
+| `apps/<app>/permissions.md` | **Permissions.** Tables and objects by permission set, with the rights of included sets and of permission set extensions; the tables in no set; the rights of code (`Permissions` property) |
+| `apps/<app>/operations.md` | **Operations.** Install and upgrade code, jobs, the code that calls external services and the hosts it names, setup tables with their pages, isolated storage, and telemetry by its ID |
+| `apps/<app>/visibility.md` | **Public and internal.** How much is on each level, what other apps can use with the apps that do, and what is internal |
+| `apps/<app>/refactoring.md` | **Refactoring.** Candidates, each with its reason |
+
+**Flows** follow the source from top to bottom. Conditions are not
+evaluated: a flow says what can happen, not what happens for one record.
+Calls without an effect (nothing written, raised, or opened) are left out. The
+table has every flow; the 30 that do most are told step by step. A call
+that could reach several overloads is told only when the types of its
+arguments decide it.
+
+**Written by**, on the page of a table, says for every field which code sets
+or validates it and on which pages a user enters it. A temporary record is
+not the table, so it does not count. Neither does a write through a
+`RecordRef`, which names no field.
+
+**Refactoring** has four kinds of candidates. They come from the structure of
+the code, so whoever knows the app decides:
+
+| Section | A candidate is |
+| --- | --- |
+| Copies | The same statements in more than one place, also under other names of the local variables: a whole procedure of 5 statements or more, or 10 statements in a row. When several apps have a copy, it names the closest app all of them depend on: the place for one version |
+| Split up | A codeunit with groups of procedures (3 or more, 40 lines or more) that share no call, no global variable, no table, and no interface |
+| Another place | An object that has more to do with another app or namespace than with its own. What uses its own app cannot move alone, so it is not named |
+| Logic in pages | Code in a page that writes data and is long (25 lines) or has many ways through (complexity 6) |
+
+Upgrade code and obsolete code are not named.
 
 ## What is written, and how: the documentation profile
 
@@ -85,7 +177,7 @@ nothing; the error says what is wrong and what can be chosen.
     "outputDir": "docs/atlas",
     "pages": { "stories": false, "views": ["information", "cooperation"] },
     "scope": { "apps": ["Contoso Sales"], "types": ["table", "codeunit", "page"], "exclude": ["*Test*"] },
-    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps", "Views"] },
+    "sections": { "object": ["Inside", "Uses", "Used by"], "readme": ["Start here", "Apps"] },
     "titles": { "Used by": "Who uses it", "README": "Our system" },
     "language": "de",
     "names": { "objects": "objekte/{type}/{name}.md", "readme": "index.md" },
@@ -111,17 +203,20 @@ nothing; the error says what is wrong and what can be chosen.
 ### Pages
 
 `pages` has one key per kind of page: `readme`, `architecture`, `findings`,
-`apps`, `namespaces`, `objects`, `views`, `stories`.
+`index` (`objects.md`), `map` (`views.md`), `apps`, `data`, `flows`,
+`permissions`, `operations`, `visibility`, `refactoring`, `namespaces`,
+`objects`, `views`, `stories`. For the six topics of an app a list names apps:
+`"refactoring": ["Contoso Core"]`.
 
 - `false` leaves the kind out.
 - A list keeps the pages of the kind that match one entry: by name
   (`"CON Item*"`), by ID (`"50000"`, `"data"`), or by type and name
   (`"table CON Item"`). `*` and `?` are wildcards; case does not matter.
-  The three kinds with one page take only `true` or `false`.
+  The five kinds with one page take only `true` or `false`.
 
 A page that is not written is still named where it was linked, as text
-without a link. A view or a story that is left out is also left out of the
-lists of the first page.
+without a link. A view or a story that is left out is also left out of
+`views.md`.
 
 ### Scope
 
@@ -154,12 +249,20 @@ is an error that lists the ones it has:
 
 | Kind of page | Sections |
 | --- | --- |
-| `readme` | Start here, Levels, Apps, Namespaces, Views, Stories, Findings, Read from |
+| `readme` | Apps, Namespaces, Start here, Documentation, Findings, Read from |
 | `architecture` | Apps, Namespaces |
 | `findings` | Error, Warning, Info |
-| `app` | Namespaces, Depends on, Used by, Objects, Findings |
+| `index` | Objects |
+| `map` | Levels, Viewpoints, Statuses, Stories |
+| `app` | About, In depth, Entry points, User guides, Data, For other apps, Extends, Namespaces, Depends on, Used by, Documentation, Objects, Findings |
+| `data` | Tables, Extended tables, Relations, Written in many places |
+| `flows` | Actions, Events of other apps, In the background |
+| `permissions` | Permission sets, Tables, Objects, Rights of code |
+| `operations` | Install and upgrade, Jobs, External services, Setup, Isolated storage, Telemetry |
+| `visibility` | Overview, Public, Internal |
+| `refactoring` | Copies, Split up, Another place, Logic in pages |
 | `namespace` | Depends on, Used by, Objects, Findings |
-| `object` | Inside, Uses, Used by, Findings |
+| `object` | Fields, Values, Written by, Inside, Uses, Used by, User guides, Findings |
 | `view` | Findings |
 | `story` | Its steps (`1. <title>`); `[]` leaves what stands above them |
 
@@ -186,11 +289,11 @@ page in German. `titles` goes over it.
 
 | In German | Stays as it is |
 | --- | --- |
-| The titles of `architecture.md`, `findings.md`, and every section heading | The sentences made from the source: what a part is and holds, the numbers of the first page, the list under **Start here** |
-| Table headers, the names of the facts, the table of the levels | The message and fix of a finding |
+| The titles of `architecture.md`, `findings.md`, and every section heading | The sentences made from the source: what a part is and holds, the numbers of the first page |
+| Table headers, the names of the facts, the table under **Start here** | The message and fix of a finding |
 | The way up at the top of a page (`Apps`, `Namespaces`) | The pages of views and stories, except their table headers and section headings |
 | The fixed sentences that explain a section, and the footer | Names from the source and its words: object types, relation kinds (`reads`, `writes`), severities |
-| The labels `Fix`, `On`, `Source` | |
+| The labels `Fix`, `On`, `Source` | What your team wrote: the README of an app, summaries, captions |
 
 ### Names
 
@@ -200,7 +303,9 @@ pages. A pattern ends with `.md` and can hold folders.
 | Kind | Default | Placeholders |
 | --- | --- | --- |
 | `readme`, `architecture`, `findings` | `README.md`, `architecture.md`, `findings.md` | none |
+| `index`, `map` | `objects.md`, `views.md` | none |
 | `apps` | `apps/{name}.md` | `{name}` |
+| `data`, `flows`, `permissions`, `operations`, `visibility`, `refactoring` | `apps/{name}/data.md` and so on | `{name}` (the app) |
 | `namespaces` | `namespaces/{name}.md` | `{name}`, `{app}` |
 | `objects` | `objects/{type}-{id}-{name}.md` | `{name}`, `{type}`, `{id}`, `{app}`, `{namespace}` |
 | `views`, `stories` | `views/{id}.md`, `stories/{id}.md` | `{id}`, `{name}` (the title) |
@@ -219,7 +324,7 @@ Two pages that would get one file are an error that names both; add
 
 `templates` is a folder, relative to the project, with a Markdown file per
 kind of page you want to lay out yourself: `readme.md`, `architecture.md`,
-`findings.md`, `app.md`, `namespace.md`, `object.md`, `view.md`, `story.md`. A kind without a file is written as
+`findings.md`, `index.md`, `map.md`, `app.md`, `namespace.md`, `object.md`, `view.md`, `story.md`. A kind without a file is written as
 always; other files in the folder are ignored.
 
 ```markdown

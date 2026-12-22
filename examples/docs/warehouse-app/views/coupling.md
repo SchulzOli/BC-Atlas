@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Coupling, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Coupling](coupling.svg)
 

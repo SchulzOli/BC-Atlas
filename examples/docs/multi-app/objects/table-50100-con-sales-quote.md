@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Sales](../apps/contoso-sales.md) › [Contoso.Sales.Quotes](../namespaces/contoso-sales-quotes.md)
 
+What a customer is offered: an item, how much of it, and for which amount.
+
 The table CON Sales Quote of the app Contoso Sales has 17 lines. It relates 1 other object, and 4 objects use it.
 
 | Fact | Value |
@@ -17,6 +19,26 @@ The table CON Sales Quote of the app Contoso Sales has 17 lines. It relates 1 ot
 | Source | `sales/Quotes.al:6` |
 
 ![Inside CON Sales Quote](table-50100-con-sales-quote.svg)
+
+## Fields
+
+| No. | Field | Type | Caption | Purpose | Notes |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | No. | `Code[20]` |  |  | primary key |
+| 2 | Item No. | `Code[20]` |  |  | from `"CON Item"."No."` |
+| 3 | Quantity | `Decimal` |  | Specifies how many the customer asks for. |  |
+| 4 | Amount | `Decimal` | Quote Amount | Specifies the price of the quantity, after discount. |  |
+
+## Written by
+
+The code that sets or validates each field, and the pages a user enters it on.
+
+| Field | Code | Pages |
+| --- | --- | --- |
+| No. |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Item No. |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Quantity |  | [CON Sales Quote](page-50100-con-sales-quote.md) |
+| Amount | [CON Quote Mgt.](codeunit-50100-con-quote-mgt.md) (`Recalculate`) | [CON Sales Quote](page-50100-con-sales-quote.md) |
 
 ## Uses
 

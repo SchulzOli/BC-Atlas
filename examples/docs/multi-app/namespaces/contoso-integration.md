@@ -18,10 +18,10 @@ The namespace Contoso.Integration holds 2 objects (2 codeunits). It depends on 2
 
 ## Objects
 
-| Object | Type | ID | Lines | Uses | Used by | Findings |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | codeunit | 50200 | 15 | 3 | 0 | 1 (info) |
-| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) | codeunit | 50201 | 10 | 1 | 0 | 2 (warning) |
+| Object | Purpose | Type | ID | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | Hands a quote over to another system, with its amount up to date. | codeunit | 50200 | 15 | 3 | 0 | 1 (info) |
+| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) |  | codeunit | 50201 | 10 | 1 | 0 | 2 (warning) |
 
 ## Findings
 

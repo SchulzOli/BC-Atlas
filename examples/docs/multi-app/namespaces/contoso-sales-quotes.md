@@ -22,12 +22,12 @@ The namespace Contoso.Sales.Quotes holds 4 objects (1 codeunit, 1 page, 1 permis
 
 ## Objects
 
-| Object | Type | ID | Lines | Uses | Used by | Findings |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | codeunit | 50100 | 16 | 2 | 3 | 1 (info) |
-| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | page | 50100 | 32 | 2 | 1 |  |
-| [CON Sales](../objects/permissionset-50100-con-sales.md) | permissionset | 50100 | 7 | 3 | 0 |  |
-| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | table | 50100 | 17 | 1 | 4 |  |
+| Object | Purpose | Type | ID | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Mgt.](../objects/codeunit-50100-con-quote-mgt.md) | Calculates the amount of a quote and rounds its prices. | codeunit | 50100 | 16 | 2 | 3 | 1 (info) |
+| [CON Sales Quote](../objects/page-50100-con-sales-quote.md) | Enters a quote and calculates its amount. | page | 50100 | 32 | 2 | 1 |  |
+| [CON Sales](../objects/permissionset-50100-con-sales.md) |  | permissionset | 50100 | 7 | 3 | 0 |  |
+| [CON Sales Quote](../objects/table-50100-con-sales-quote.md) | What a customer is offered: an item, how much of it, and for which amount. | table | 50100 | 17 | 1 | 4 |  |
 
 ## Findings
 

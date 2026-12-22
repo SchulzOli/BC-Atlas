@@ -1,6 +1,6 @@
 # multi-app: Cohesion, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Cohesion](cohesion.svg)
 

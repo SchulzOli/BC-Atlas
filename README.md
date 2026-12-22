@@ -34,12 +34,15 @@ bca docs                    # writes docs/atlas: the documentation of the reposi
 
 | Page | Answers |
 | --- | --- |
-| `README.md` | **How it works**: application interfaces, application components, and data objects in one picture, and the way down to every app, namespace, object, and procedure. |
+| `README.md` | **How it works**: application interfaces, application components, and data objects in one picture; every app with what it is for, where to start, and how much of each app is documented. |
+| `apps/<app>.md` | **What an app is**: its README, its entry points, its data, and what other apps can build on. |
+| `apps/<app>/` | **An app in depth**: its data model, what happens from each action (flows), its permissions, how it runs, what is public and internal, and what to refactor. |
+| `objects.md` | **Where an object is**: every object of every app by its name, with its purpose. |
 | `architecture.md` | **How it is connected**: the apps and what each uses of the others (declared, undeclared, not found), and the namespaces and what depends on what. |
 | `findings.md` | **What the health check found**, on which objects. |
 | `guides/index.md` | **How it is used**: a user guide per documented AL UI test. |
 
-The pages are generated from the AL source and its UI tests alone, and the same source gives
+The pages are generated from the AL source, its UI tests, and the README of each app alone, and the same source gives
 the same pages, so they can be kept in sync:
 
 ```sh

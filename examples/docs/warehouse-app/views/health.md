@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Health, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Health](health.svg)
 

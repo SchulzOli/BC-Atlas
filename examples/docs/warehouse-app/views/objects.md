@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Objects](objects.svg)
 

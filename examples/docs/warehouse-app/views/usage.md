@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Application Usage
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Application Usage](usage.svg)
 

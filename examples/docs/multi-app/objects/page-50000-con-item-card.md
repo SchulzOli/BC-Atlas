@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Core](../apps/contoso-core.md) › [Contoso.Core.Items](../namespaces/contoso-core-items.md)
 
+Shows and edits one item.
+
 The page CON Item Card of the app Contoso Core has 14 lines. It source 1 other object, and nothing in this workspace uses it.
 
 | Fact | Value |
@@ -17,6 +19,13 @@ The page CON Item Card of the app Contoso Core has 14 lines. It source 1 other o
 | Source | `core/Items.al:37` |
 
 ![Inside CON Item Card](page-50000-con-item-card.svg)
+
+## Fields
+
+| Field |
+| --- |
+| No. |
+| Description |
 
 ## Uses
 

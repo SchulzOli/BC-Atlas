@@ -15,8 +15,8 @@ const { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wri
 const path = require("node:path");
 const esbuild = require("esbuild");
 
-// Started by the extension (worker, page, CLI, MCP server).
-const ENGINE_ENTRIES = ["src/cli.js", "src/mcp.js", "src/app/worker.js", "src/app/page.js"];
+// Started by the extension (worker, page, CLI, MCP server), and the process that lays out diagrams.
+const ENGINE_ENTRIES = ["src/cli.js", "src/mcp.js", "src/app/worker.js", "src/app/page.js", "src/diagram/elk-process.js"];
 // Browser scripts and styles the engine inlines into pages; they are read, not imported.
 const ENGINE_ASSETS = ["src/app/ui/", "src/ui/"];
 // Load files relative to themselves (the wasm of resvg and tree-sitter), so

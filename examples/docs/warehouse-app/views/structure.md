@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Application Structure
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Application Structure](structure.svg)
 

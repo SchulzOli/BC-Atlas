@@ -3,6 +3,7 @@
 // the boxes, labels placed on their relation. The result is a drawing with
 // absolute coordinates for the SVG renderer.
 import { cachedLayout } from "./layout-cache.js";
+import { elkLayout } from "./elk.js";
 import { textWidth, wrap } from "./text.js";
 
 export const STYLE = Object.freeze({
@@ -30,13 +31,6 @@ const LABELLED_EDGES = 300;
 // beyond it they would detour around whole groups, so they become curves.
 const ORTHOGONAL_EDGES = 120;
 const DIRECTIONS = { right: "RIGHT", down: "DOWN", left: "LEFT", up: "UP" };
-
-let elk;
-/** ELK loads on the first layout the cache does not have: a 1.6 MB script that takes about 150 ms. */
-async function elkLayout(graph) {
-  elk ??= import("elkjs/lib/elk.bundled.js").then(({ default: ELK }) => new ELK());
-  return (await elk).layout(graph);
-}
 
 /** Lines of a node: its kind and ID, its name, then its details (or, with titleFirst, the name first). */
 function nodeLines(node) {

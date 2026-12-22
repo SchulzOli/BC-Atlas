@@ -1,6 +1,6 @@
 # BC Atlas Warehouse Example: Implementation and Deployment
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Implementation and Deployment](implementation.svg)
 

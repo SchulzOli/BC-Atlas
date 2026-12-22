@@ -2,15 +2,39 @@
 
 [System](../README.md) › Apps
 
+Exchange with other systems.
+
+Takes items from other systems and hands quotes over to them.
+
 The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other apps, and none depends on it.
 
 | Fact | Value |
 | --- | --- |
 | Publisher | BC Atlas contributors |
 | Version | 1.0.0.0 |
+| Folder | `integration` |
+| ID ranges | 50200–50299 |
+| Runtime | 13.0 |
 | Objects | 2 |
 
 ![Contoso Integration](contoso-integration.svg)
+
+## In depth
+
+| Page | Holds |
+| --- | --- |
+| [Public and internal](contoso-integration/visibility.md) | What other apps can use, and what stays inside |
+
+## For other apps
+
+What is public: another app can call it, subscribe to it, or implement it.
+
+### Public procedures
+
+| Codeunit | Purpose | Procedures |
+| --- | --- | --- |
+| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) |  | `Sync` |
+| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | Hands a quote over to another system, with its amount up to date. | `Export` |
 
 ## Namespaces
 
@@ -22,12 +46,20 @@ The app Contoso Integration holds 2 objects (2 codeunits). It depends on 3 other
 - objects that are not found
 - undeclared [Contoso Core](contoso-core.md)
 
+## Documentation
+
+| Objects with a purpose | Public procedures with a summary |
+| --- | --- |
+| 1 of 2 (50%) | 0 of 2 (0%) |
+
+Describe first, with a `/// <summary>` in the source (the most used first): [codeunit 50201 CON Item Sync](../objects/codeunit-50201-con-item-sync.md).
+
 ## Objects
 
-| Object | Type | ID | Namespace | Lines | Uses | Used by | Findings |
-| --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | codeunit | 50200 | Contoso.Integration | 15 | 3 | 0 | 1 (info) |
-| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) | codeunit | 50201 | Contoso.Integration | 10 | 1 | 0 | 2 (warning) |
+| Object | Purpose | Type | ID | Namespace | Lines | Uses | Used by | Findings |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| [CON Quote Export](../objects/codeunit-50200-con-quote-export.md) | Hands a quote over to another system, with its amount up to date. | codeunit | 50200 | Contoso.Integration | 15 | 3 | 0 | 1 (info) |
+| [CON Item Sync](../objects/codeunit-50201-con-item-sync.md) |  | codeunit | 50201 | Contoso.Integration | 10 | 1 | 0 | 2 (warning) |
 
 ## Findings
 

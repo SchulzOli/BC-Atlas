@@ -2,6 +2,8 @@
 
 [System](../README.md) › [Contoso Core](../apps/contoso-core.md) › [Contoso.Core.Items](../namespaces/contoso-core-items.md)
 
+What Contoso sells, with its price and price group.
+
 The table CON Item of the app Contoso Core has 17 lines. It relates 1 other object, and 4 objects use it.
 
 | Fact | Value |
@@ -17,6 +19,24 @@ The table CON Item of the app Contoso Core has 17 lines. It relates 1 other obje
 | Source | `core/Items.al:3` |
 
 ![Inside CON Item](table-50000-con-item.svg)
+
+## Fields
+
+| No. | Field | Type | Notes |
+| ---: | --- | --- | --- |
+| 1 | No. | `Code[20]` | primary key |
+| 2 | Description | `Text[100]` |  |
+| 3 | Unit Price | `Decimal` |  |
+| 4 | Price Group | `Code[10]` | from `"CON Price Group".Code` |
+
+## Written by
+
+The code that sets or validates each field, and the pages a user enters it on.
+
+| Field | Pages |
+| --- | --- |
+| No. | [CON Item Card](page-50000-con-item-card.md) |
+| Description | [CON Item Card](page-50000-con-item-card.md) |
 
 ## Uses
 

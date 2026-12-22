@@ -18,6 +18,24 @@ The table Warehouse Request of the app BC Atlas Warehouse Example has 19 lines. 
 
 ![Inside Warehouse Request](table-50100-warehouse-request.svg)
 
+## Fields
+
+| No. | Field | Type | Notes |
+| ---: | --- | --- | --- |
+| 1 | Entry No. | `Integer` | primary key |
+| 2 | Description | `Text[100]` |  |
+| 3 | Processed | `Boolean` |  |
+
+## Written by
+
+The code that sets or validates each field, and the pages a user enters it on.
+
+| Field | Code | Pages |
+| --- | --- | --- |
+| Entry No. |  | [Warehouse Requests](page-50110-warehouse-requests.md) |
+| Description |  | [Warehouse Requests](page-50110-warehouse-requests.md) |
+| Processed | [Warehouse Processor](codeunit-50101-warehouse-processor.md) (`Process`) |  |
+
 ## Used by
 
 - **permits** [codeunit 50101 Warehouse Processor](codeunit-50101-warehouse-processor.md), [codeunit 50122 WarehouseUITests](codeunit-50122-warehouseuitests.md), [permissionset 50121 WAREHOUSE PROCESS](permissionset-50121-warehouse-process.md)

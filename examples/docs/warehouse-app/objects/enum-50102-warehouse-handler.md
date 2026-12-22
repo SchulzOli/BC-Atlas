@@ -18,6 +18,12 @@ The enum Warehouse Handler of the app BC Atlas Warehouse Example has 7 lines. It
 
 ![Inside Warehouse Handler](enum-50102-warehouse-handler.svg)
 
+## Values
+
+| No. | Value | Implementation |
+| ---: | --- | --- |
+| 0 | Default | `"Handles Warehouse Activity" = "Warehouse Processor"` |
+
 ## Uses
 
 - **implements** [interface Handles Warehouse Activity](interface-handles-warehouse-activity.md)

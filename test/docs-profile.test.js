@@ -55,7 +55,7 @@ test("without settings the pages are the ones of today, byte for byte", async ()
     const committed = readFileSync(path.join(root, "examples", "docs", "multi-app", file), "utf8");
     assert.deepEqual(headings(plain.files.get(file)), headings(committed), file);
   }
-  assert.deepEqual(plain.fixed, { readme: "README.md", architecture: "architecture.md", findings: "findings.md" });
+  assert.deepEqual(plain.fixed, { readme: "README.md", architecture: "architecture.md", findings: "findings.md", index: "objects.md", map: "views.md" });
   assert.equal(plain.manifest.start, undefined);
   assert.equal(plain.manifest.profile, undefined);
 });
@@ -72,12 +72,12 @@ test("pages: a kind of page is left out, or only the named ones are written, and
 
   // What has no page is still named, as text.
   const readme = files.get("README.md");
-  assert.deepEqual(headings(readme), ["Start here", "Levels", "Apps", "Namespaces", "Views", "Findings", "Read from"]);
+  assert.deepEqual(headings(readme), ["Apps", "Start here", "Documentation", "Findings", "Read from"]);
   assert.match(readme, /\n## Findings\n\n0 errors, 1 warning, 7 info\.\n/u);
-  assert.match(readme, /\| Contoso\.Sales\.Quotes \| Contoso Sales \| 4 \|/u);
-  assert.match(readme, /\| \[Information Structure\]\(views\/information\.md\) \|/u);
-  assert.doesNotMatch(readme, /views\/cooperation\.md/u);
-  assert.match(files.get("namespaces/contoso-core-items.md"), /\| CON Item \| table \| 50000 \|/u);
+  assert.match(files.get("architecture.md"), /\| Contoso\.Sales\.Quotes \| Contoso Sales \| 4 \|/u);
+  assert.match(files.get("views.md"), /\| \[Information Structure\]\(views\/information\.md\) \|/u);
+  assert.doesNotMatch(files.get("views.md"), /views\/cooperation\.md|## Stories/u);
+  assert.match(files.get("namespaces/contoso-core-items.md"), /\| CON Item \| What Contoso sells, with its price and price group\. \| table \| 50000 \|/u);
   assert.deepEqual(JSON.parse(files.get("layers.json")).files, written.slice().sort());
 
   // Without the first page, the others name the system without a link.
@@ -87,9 +87,9 @@ test("pages: a kind of page is left out, or only the named ones are written, and
   assert.match(headless.files.get("findings.md"), /^# Findings\n\nSystem › Findings\n/u);
   assertLinks(headless.files);
 
-  assert.throws(() => layersProfile({ pages: { object: false } }), /docs\.pages\.object in \.bca\.json is not known; docs\.pages has: readme, architecture, findings, apps, namespaces, objects, views, stories/u);
+  assert.throws(() => layersProfile({ pages: { object: false } }), /docs\.pages\.object in \.bca\.json is not known; docs\.pages has: readme, architecture, findings, index, map, apps, data, flows, permissions, operations, visibility, refactoring, namespaces, objects, views, stories/u);
   assert.throws(() => layersProfile({ pages: { readme: ["a"] } }), /docs\.pages\.readme in \.bca\.json must be true or false/u);
-  assert.deepEqual(LAYERS_PAGE_KINDS, ["readme", "architecture", "findings", "apps", "namespaces", "objects", "views", "stories"]);
+  assert.deepEqual(LAYERS_PAGE_KINDS, ["readme", "architecture", "findings", "index", "map", "apps", "data", "flows", "permissions", "operations", "visibility", "refactoring", "namespaces", "objects", "views", "stories"]);
 });
 
 test("scope: only the objects of the scope are documented, and the holders that have one", async () => {
@@ -116,7 +116,7 @@ test("scope: only the objects of the scope are documented, and the holders that 
   assert.match(files.get("architecture.md"), /\| \[Contoso Sales\]\(apps\/contoso-sales\.md\) \| 3 \| \[Contoso Core\]\(apps\/contoso-core\.md\) \(declared, 5 relations\) \| Contoso Integration \(declared, 4 relations\) \|/u);
 
   const byNamespace = await build({ scope: { namespaces: ["Contoso.Integration"] } });
-  assert.deepEqual([...byNamespace.files.keys()].filter((file) => /^(?:apps|namespaces|objects)\//u.test(file)).sort(), ["apps/contoso-integration.md", "namespaces/contoso-integration.md", "objects/codeunit-50200-con-quote-export.md", "objects/codeunit-50201-con-item-sync.md"]);
+  assert.deepEqual([...byNamespace.files.keys()].filter((file) => /^(?:apps|namespaces|objects)\//u.test(file)).sort(), ["apps/contoso-integration.md", "apps/contoso-integration/visibility.md", "namespaces/contoso-integration.md", "objects/codeunit-50200-con-quote-export.md", "objects/codeunit-50201-con-item-sync.md"]);
   assertLinks(byNamespace.files);
 
   assert.throws(() => layersProfile({ scope: { app: ["x"] } }), /docs\.scope\.app in \.bca\.json is not known; docs\.scope has: apps, namespaces, types, exclude/u);
@@ -125,9 +125,9 @@ test("scope: only the objects of the scope are documented, and the holders that 
 
 test("sections: the named sections, in the named order, and a name that is not a section is an error", async () => {
   const plain = await build({});
-  const { files } = await build({ sections: { object: ["Used by", "Findings", "Uses", "Inside"], app: ["Objects", "Depends on"], readme: ["Levels", "Start here", "Apps"], findings: ["Info", "Error"] } });
+  const { files } = await build({ sections: { object: ["Used by", "Findings", "Uses", "Inside"], app: ["Objects", "Depends on"], readme: ["Start here", "Findings"], findings: ["Info", "Error"] } });
   const item = files.get("objects/table-50000-con-item.md");
-  assert.deepEqual(headings(plain.files.get("objects/table-50000-con-item.md")), ["Uses", "Used by"]);
+  assert.deepEqual(headings(plain.files.get("objects/table-50000-con-item.md")), ["Fields", "Written by", "Uses", "Used by"]);
   // A section the page does not have (Inside: a table without procedures) is skipped.
   assert.deepEqual(headings(item), ["Used by", "Uses"]);
   assert.deepEqual(headings(files.get("objects/codeunit-50201-con-item-sync.md")), ["Findings", "Uses", "Inside"]);
@@ -143,18 +143,19 @@ test("sections: the named sections, in the named order, and a name that is not a
   assert.equal(files.get("namespaces/contoso-core-items.md"), plain.files.get("namespaces/contoso-core-items.md"));
   // The first page: a link to a section that is gone is text, and where the graph is stays at the end.
   const readme = files.get("README.md");
-  assert.deepEqual(headings(readme), ["Levels", "Start here", "Apps"]);
-  assert.match(readme, /\| Apps \| 3 \| \[below\]\(#apps\) \|\n\| Namespaces \| 4 \| below \|/u);
+  assert.deepEqual(headings(readme), ["Start here", "Findings"]);
+  assert.match(readme, /\| use it \| the entry points on the page of each app \|/u);
   assert.match(readme, /\n\n\[layers\.json\]\(layers\.json\) lists what this folder holds\.\n\n_Generated by BC Atlas/u);
   assertLinks(files);
 
   assert.throws(() => layersProfile({ sections: { object: ["Inside", "Usage"] } }),
-    /docs\.sections\.object in \.bca\.json: "Usage" is not a section of the page of an object; it has: Inside, Uses, Used by, User guides, Findings/u);
-  assert.throws(() => layersProfile({ sections: { objects: ["Inside"] } }), /docs\.sections\.objects in \.bca\.json is not known; docs\.sections has: readme, architecture, findings, app, namespace, object, view, story/u);
+    /docs\.sections\.object in \.bca\.json: "Usage" is not a section of the page of an object; it has: Fields, Values, Written by, Inside, Uses, Used by, User guides, Findings/u);
+  assert.throws(() => layersProfile({ sections: { objects: ["Inside"] } }), /docs\.sections\.objects in \.bca\.json is not known; docs\.sections has: readme, architecture, findings, index, map, app, data, flows, permissions, operations, visibility, refactoring, namespace, object, view, story/u);
   // The catalog names every section the pages have.
   for (const [file, text] of plain.files) {
     if (!file.endsWith(".md") || file.startsWith("stories/")) continue;
-    const kind = { apps: "app", namespaces: "namespace", objects: "object", views: "view" }[file.split("/")[0]] ?? file.replace(".md", "").replace("README", "readme");
+    const topic = /^apps\/[^/]+\/(\w+)\.md$/u.exec(file)?.[1];
+    const kind = topic ?? { apps: "app", namespaces: "namespace", objects: "object", views: "view" }[file.split("/")[0]] ?? { "README.md": "readme", "objects.md": "index", "views.md": "map" }[file] ?? file.replace(".md", "");
     for (const title of headings(text)) assert.ok(LAYERS_SECTIONS[kind].includes(title), `${file}: ${title}`);
   }
   assert.equal(LAYERS_SECTIONS.story, null);
@@ -163,21 +164,23 @@ test("sections: the named sections, in the named order, and a name that is not a
 test("titles and language: other headings, and the fixed headings and labels in German", async () => {
   const titled = await build({ titles: { "Used by": "Who uses it", "object.Uses": "Needs", README: "Our system", "How it is connected": "Architecture", Apps: "Applications" } });
   assert.match(titled.files.get("README.md"), /^# Our system\n/u);
-  assert.deepEqual(headings(titled.files.get("objects/table-50000-con-item.md")), ["Needs", "Who uses it"]);
+  assert.deepEqual(headings(titled.files.get("objects/table-50000-con-item.md")), ["Fields", "Written by", "Needs", "Who uses it"]);
   assert.ok(headings(titled.files.get("apps/contoso-core.md")).includes("Who uses it"));
   // The links that name a page or a section follow.
   assert.match(titled.files.get("architecture.md"), /^# Architecture\n\n\[System\]\(README\.md\) › How it is connected\n/u);
-  assert.match(titled.files.get("README.md"), /\n2\. \*\*\[Architecture\]\(architecture\.md\)\*\*: 3 apps/u);
-  assert.match(titled.files.get("README.md"), /\| Apps \| 3 \| \[below\]\(#applications\) \|/u);
+  assert.match(titled.files.get("README.md"), /, \[Architecture\]\(architecture\.md\) \|/u);
+  assert.match(titled.files.get("README.md"), /on the page of each \[app\]\(#applications\) \|/u);
   assert.match(titled.files.get("README.md"), /\n## Applications\n/u);
   assertLinks(titled.files);
 
   const { files } = await build({ language: "de", titles: { Findings: "Auffälligkeiten" } });
   const readme = files.get("README.md");
-  assert.match(readme, /^# multi-app\n\n12 objects in 3 apps/u);
-  assert.deepEqual(headings(readme), ["Einstieg", "Ebenen", "Apps", "Namespaces", "Sichten", "Rundgänge", "Auffälligkeiten", "Gelesen aus"]);
-  assert.match(readme, /\| Ebene \| Anzahl \| Wo \|\n\| --- \| ---: \| --- \|\n\| System \| 1 \| diese Seite \|\n\| Apps \| 3 \| \[unten\]\(#apps\) \|\n\| Namespaces \| 4 \| \[unten\]\(#namespaces\) \|\n\| Objekte \| 12 \| über die Seiten der Apps und der Namespaces \|/u);
-  assert.match(readme, /\n2\. \*\*\[Wie es zusammenhängt\]\(architecture\.md\)\*\*: /u);
+  assert.match(readme, /^# multi-app\n\nQuotes for customers, .+\n\n12 objects in 3 apps/u);
+  assert.deepEqual(headings(readme), ["Apps", "Einstieg", "Dokumentation", "Auffälligkeiten", "Gelesen aus"]);
+  assert.match(readme, /\| Du willst \| Beginne mit \|/u);
+  assert.match(files.get("views.md"), /^# Sichten und Rundgänge\n\n\[System\]\(README\.md\) › Sichten und Rundgänge\n/u);
+  assert.deepEqual(headings(files.get("views.md")), ["Ebenen", "Viewpoints", "Status", "Rundgänge"]);
+  assert.match(readme, /, \[Wie es zusammenhängt\]\(architecture\.md\) \|\n\| es benutzen \| den Einstiegspunkten auf der Seite jeder \[App\]\(#apps\) \|/u);
   assert.match(readme, /\n\[layers\.json\]\(layers\.json\) listet auf, was dieser Ordner enthält\.\n\n_Von BC Atlas aus dem AL-Quelltext erzeugt\. Nicht bearbeiten; `bca docs` erneut ausführen\._\n$/u);
   const object = files.get("objects/codeunit-50201-con-item-sync.md");
   assert.deepEqual(headings(object), ["Innenleben", "Verwendet", "Auffälligkeiten"]);
@@ -205,7 +208,7 @@ test("names: the files have the names of the patterns, and every link and pictur
   assert.ok(!written.some((file) => /^(?:objects|views|stories|namespaces)\/|^README|^architecture/u.test(file)), "nothing is left under its old name");
   assert.deepEqual(manifest.files, written.slice().sort());
   assert.equal(manifest.start, "start/index.md");
-  assert.deepEqual(fixed, { readme: "start/index.md", architecture: "architektur.md", findings: "findings.md" });
+  assert.deepEqual(fixed, { readme: "start/index.md", architecture: "architektur.md", findings: "findings.md", index: "objects.md", map: "views.md" });
   // Every link and every picture leads to a file that is written.
   assertLinks(files);
   assert.match(files.get("start/index.md"), /!\[Landscape\]\(system\.svg\)/u);
@@ -240,9 +243,9 @@ test("templates: a page is laid out by the template of its kind, and a template 
     assert.match(item, /\nAsk the team before you change it\.\n\n_Generated by BC Atlas from the AL source\. Do not edit; run `bca docs` again\._\n$/u);
     assert.doesNotMatch(item, /\{\{|\n{3}/u);
     const readme = readFileSync(path.join(folder, "pages", "README.md"), "utf8");
-    assert.match(readme, /^# bc-atlas-layers-profile-\w+\n\n## Apps\n\n\| App \| Version \|/u);
+    assert.match(readme, /^# bc-atlas-layers-profile-\w+\n\n## Apps\n\n\| App \| Purpose \| Version \|/u);
     assert.match(readme, /\n\[layers\.json\]\(layers\.json\) lists what this folder holds\.\n\n_Generated by BC Atlas/u);
-    assert.doesNotMatch(readme, /## Levels/u);
+    assert.doesNotMatch(readme, /## Start here/u);
     // A kind without a template is written as always.
     assert.match(readFileSync(path.join(folder, "pages", "namespaces", "contoso-core-items.md"), "utf8"), /^# Namespace Contoso\.Core\.Items\n\n\[System\]\(\.\.\/README\.md\) › Namespaces\n/u);
 
@@ -261,7 +264,7 @@ test("templates: a page is laid out by the template of its kind, and a template 
     writeFileSync(path.join(folder, "docs", "templates", "app.md"), "# {{title}}\n\n{{owner}}\n");
     await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md holds the placeholder \{\{owner\}\}, which is not known\. A template has: \{\{title\}\}, \{\{summary\}\}, \{\{picture\}\}, \{\{sections\}\}, \{\{footer\}\}, \{\{section "<name>"\}\}, \{\{body "<name>"\}\}, \{\{name\}\}/u);
     writeFileSync(path.join(folder, "docs", "templates", "app.md"), "# {{title}}\n\n{{section \"Inside\"}}\n");
-    await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md asks for the section "Inside" \(\{\{section "Inside"\}\}\), which the page of an app does not have; it has: Namespaces, Depends on/u);
+    await assert.rejects(syncLayers(folder, {}), /The template docs\/templates\/app\.md asks for the section "Inside" \(\{\{section "Inside"\}\}\), which the page of an app does not have; it has: About, In depth, Entry points, User guides, Data, For other apps, Extends, Namespaces, Depends on/u);
     assert.match(readFileSync(path.join(folder, "pages", "apps", "contoso-core.md"), "utf8"), /^# App Contoso Core\n/u);
     writeFileSync(path.join(folder, ".bca.json"), JSON.stringify({ docs: { templates: "docs/none" } }));
     await assert.rejects(syncLayers(folder, {}), /docs\.templates in \.bca\.json: the folder docs\/none is not found in the project/u);

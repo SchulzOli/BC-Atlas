@@ -3,6 +3,9 @@
   "name": "Contoso Sales",
   "publisher": "BC Atlas contributors",
   "version": "1.0.0.0",
+  "brief": "Quotes for customers.",
+  "description": "Quotes for customers, with the amount calculated from the prices of Contoso Core.",
+  "idRanges": [{ "from": 50100, "to": 50199 }],
   "runtime": "13.0",
   "dependencies": [
     {

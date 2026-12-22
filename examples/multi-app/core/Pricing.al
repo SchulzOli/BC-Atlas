@@ -1,12 +1,12 @@
 namespace Contoso.Core.Pricing;
 
 using Contoso.Core.Items;
-
+/// <summary>How the price of an item is found. Implement it to calculate prices in another way.</summary>
 interface "CON Price Calculation"
 {
     procedure UnitPrice(ItemNo: Code[20]): Decimal;
 }
-
+/// <summary>The price of the item, less the discount of its price group.</summary>
 codeunit 50010 "CON Standard Pricing" implements "CON Price Calculation"
 {
     procedure UnitPrice(ItemNo: Code[20]): Decimal

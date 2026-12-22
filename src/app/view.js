@@ -266,6 +266,8 @@ function storyText(atlas, story) {
 
 // What is looked up in an atlas is made once per atlas: the documentation asks for a view of every object.
 const indexes = new WeakMap();
+/** One function for all pictures: with it, the same graph keeps its boxes (drawing in graph-draw.js). */
+const labelWidth = (text) => textWidth(text, 12);
 const indexOf = (atlas) => indexes.get(atlas) ?? indexes.set(atlas, S.index(atlas)).get(atlas);
 
 /**
@@ -353,7 +355,7 @@ export async function renderView(workspace, options = {}) {
     sizes: S.sizeValues(scene, found, state.size, flags.degree),
     selected: state.sel && scene.place.has(state.sel) ? scene.place.get(state.sel) : -1,
     look: { ...LOOKS[theme], font: FONT },
-    measure: (text) => textWidth(text, 12)
+    measure: labelWidth
   });
   if (format === "svg") return result(`${svg}\n`);
   const { svgToPng } = await import("../diagram/png.js");

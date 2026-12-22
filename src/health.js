@@ -1,4 +1,5 @@
 import { appKey } from "./graph/lenses/dependency.js";
+import { documentationCoverage, isTestApp, shareText } from "./coverage.js";
 import { qualityFindings } from "./quality-rules.js";
 import { FAIL_LEVELS, SEVERITIES } from "./capabilities.js";
 import { analyzeContractFallbacks } from "./contract-analysis.js";
@@ -124,6 +125,18 @@ function unpermittedTables(model, objects, severity) {
         ...(object.file && !String(object.file).includes("#") ? { file: object.file } : {}),
         ...(object.location?.line ? { line: object.location.line } : {})
       }));
+}
+
+/** How much of each app is documented, by app; an app that tests others is not one to document. */
+function documentationByApp(objects, guides) {
+  const apps = new Map();
+  for (const object of objects) (apps.get(appKey(object.app)) ?? apps.set(appKey(object.app), []).get(appKey(object.app))).push(object);
+  return [...apps.values()].map((own) => ({ app: own[0].app?.name ?? "(no app.json)", own })).filter(({ app, own }) => !isTestApp(app, own))
+    .sort((a, b) => a.app.localeCompare(b.app))
+    .map(({ app, own }) => {
+      const { missing: _missing, ...shares } = documentationCoverage(own, guides);
+      return { app, ...shares };
+    });
 }
 
 /**
@@ -279,6 +292,7 @@ export function assessHealth(model, settings = {}, { levels, guides } = {}) {
     },
     counts,
     hubs,
+    documentation: documentationByApp(objects, guides),
     findings,
     // Every rule with its severity, its threshold, and its findings: what Setup shows.
     rules: rulesOf(settings, findings),
@@ -363,6 +377,15 @@ export function formatHealthText(report, { limit = 50, sources = [] } = {}) {
     `  Cycles         ${summary.cycles}`,
     ""
   ];
+  const documented = report.documentation ?? [];
+  if (documented.length) {
+    const longest = Math.max(...documented.map(({ app }) => app.length));
+    lines.push("Documented in the source");
+    for (const { app, objects, procedures, pages } of documented) {
+      lines.push(`  ${app.padEnd(longest)}  ${[["objects", objects], ["public procedures", procedures], ["pages with a guide", pages]].filter(([, share]) => share?.total).map(([name, share]) => `${name} ${shareText(share)}`).join(", ") || "nothing to document"}`);
+    }
+    lines.push("");
+  }
   if (report.hubs.length) {
     lines.push("Most connected objects");
     for (const hub of report.hubs.slice(0, 5)) {
@@ -421,6 +444,13 @@ export function formatHealthMarkdown(report, { heading = "## Architecture health
   if (Object.keys(summary.objectsByType).length) {
     lines.push("| Object type | Count |", "| --- | --- |");
     for (const [type, count] of Object.entries(summary.objectsByType)) lines.push(`| ${type} | ${count} |`);
+    lines.push("");
+  }
+  const documented = report.documentation ?? [];
+  if (documented.length) {
+    const pages = documented.some((app) => app.pages);
+    lines.push(`| Documented in the source | Objects | Public procedures |${pages ? " Pages with a guide |" : ""}`, `| --- | --- | --- |${pages ? " --- |" : ""}`);
+    for (const row of documented) lines.push(`| ${escapeCell(row.app)} | ${shareText(row.objects)} | ${shareText(row.procedures)} |${pages ? ` ${shareText(row.pages)} |` : ""}`);
     lines.push("");
   }
   if (report.hubs.length) {

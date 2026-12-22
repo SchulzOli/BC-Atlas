@@ -1,6 +1,6 @@
 # multi-app: Apps
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Apps](apps.svg)
 

@@ -59,3 +59,24 @@ var result = new {
 };
 Console.Error.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
 if (args.Length > 1 && args[1] != "-") File.WriteAllText(args[1], JsonSerializer.Serialize(new { objects = objects.Select(Key).OrderBy(k => k), edges = edges.OrderBy(e => e.Key).Select(e => new[] { e.Key.Item1, e.Key.Item2, e.Value.ToString(), where[e.Key] }) }));
+
+// A fourth argument: what every call reaches and which field every assignment writes, for calls.js.
+if (args.Length > 3) {
+    var calls = new System.Collections.Concurrent.ConcurrentBag<string[]>();
+    Parallel.ForEach(trees, tree => {
+        var model = compilation.GetSemanticModel(tree);
+        string At(SyntaxNode node) => $"{Path.GetRelativePath(root, tree.FilePath).Replace('\\', '/')}:{tree.GetLineSpan(node.Span).StartLinePosition.Line + 1}";
+        ISymbol Symbol(SyntaxNode node) { try { return model.GetSymbolInfo(node).Symbol; } catch { return null; } }
+        foreach (var call in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()) {
+            var name = call.Expression is MemberAccessExpressionSyntax member ? member.Name : call.Expression;
+            if (Symbol(name) is ISymbol symbol && Owner(symbol) is IApplicationObjectTypeSymbol owner && owner.DeclaringSyntaxReference != null) calls.Add(new[] { "call", At(call), Key(owner), symbol.Name });
+        }
+        foreach (var node in tree.GetRoot().DescendantNodes()) {
+            var target = node is AssignmentStatementSyntax set ? set.Target : node is CompoundAssignmentStatementSyntax more ? more.Target : null;
+            if (target == null) continue;
+            var name = target is MemberAccessExpressionSyntax member ? member.Name : target;
+            if (Symbol(name) is ISymbol symbol && symbol.Kind == SymbolKind.Field && Owner(symbol) is IApplicationObjectTypeSymbol owner && owner.DeclaringSyntaxReference != null) calls.Add(new[] { "field", At(node), Key(owner), symbol.Name });
+        }
+    });
+    File.WriteAllText(args[3], JsonSerializer.Serialize(calls.OrderBy(c => c[1]).ThenBy(c => c[3])));
+}

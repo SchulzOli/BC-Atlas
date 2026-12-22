@@ -1,6 +1,6 @@
 # multi-app: Permissions, Objects
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Permissions](permissions.svg)
 

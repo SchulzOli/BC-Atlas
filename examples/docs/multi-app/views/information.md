@@ -1,6 +1,6 @@
 # multi-app: Information Structure
 
-[System](../README.md) › Views
+[System](../README.md) › [Views and stories](../views.md)
 
 ![Information Structure](information.svg)
 
